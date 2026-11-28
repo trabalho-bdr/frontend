@@ -24,7 +24,6 @@ const Descobertas = lazy(() => import('./pages/Descobertas.jsx'));
 const ProportionalStory = lazy(() => import('./components/exhibition/ProportionalStory.jsx'));
 const PeopleStory = lazy(() => import('./components/exhibition/PeopleStory.jsx'));
 const PartyStory = lazy(() => import('./components/exhibition/PartyStory.jsx'));
-const LegendaInvestigation = lazy(() => import('./components/exhibition/LegendaInvestigation.jsx'));
 const ExhibitionMethod = lazy(() => import('./pages/ExhibitionMethod.jsx'));
 const MoneySection = lazy(() => import('./pages/MoneySection.jsx'));
 const ResearchPage = lazy(() => import('./pages/ResearchPage.jsx'));
@@ -446,27 +445,29 @@ export default function App() {
               ) : (
                 <>
                   <ResearchPage question={5} onGo={go} embedded />
-                  <Explore title="Comparar as duas eleições mais recentes">
-                    <LegendaInvestigation onGo={go} />
+                </>
+              )}
+              {story === 'representacao' && (
+                <>
+                  {' '}
+                  <Explore title="Consultar candidaturas por partido">
+                    <MuralCampanhas
+                      mode={mode}
+                      onResearch={goResearch}
+                      onOpenCandidate={openCampaign}
+                      initialScope={{
+                        ano: route.context?.q1_ano,
+                        cargo: route.context?.q1_cargo,
+                        uf: route.context?.q1_uf,
+                        partido: route.context?.q1_partido,
+                      }}
+                    />
+                    <Explore title="Ver os painéis BDR de legenda">
+                      <PaineisBDR question={5} />
+                    </Explore>
                   </Explore>
                 </>
               )}
-              <Explore title="Consultar candidaturas por partido">
-                <MuralCampanhas
-                  mode={mode}
-                  onResearch={goResearch}
-                  onOpenCandidate={openCampaign}
-                  initialScope={{
-                    ano: route.context?.q1_ano,
-                    cargo: route.context?.q1_cargo,
-                    uf: route.context?.q1_uf,
-                    partido: route.context?.q1_partido,
-                  }}
-                />
-                <Explore title="Ver os painéis BDR de legenda">
-                  <PaineisBDR question={5} />
-                </Explore>
-              </Explore>
             </ThemeSection>
           )}
           {page === 'campanhas' && (

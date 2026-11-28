@@ -1,3 +1,4 @@
+import VotosLegenda from '../components/VotosLegenda.jsx';
 import ExplorationWorkbench from '../components/exhibition/ExplorationWorkbench.jsx';
 import ResearchCharts from '../components/exhibition/ResearchCharts.jsx';
 import { questionDestinations } from '../data/exhibition.js';
@@ -87,6 +88,7 @@ export default function ResearchPage({ question, onGo, embedded = false }) {
         </p>
       </section>
     );
+  if (q === 5) return <VotosLegenda />;
   return <Question key={q} q={q} definition={definition} onGo={onGo} embedded={embedded} />;
 }
 
