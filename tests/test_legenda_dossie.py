@@ -3,7 +3,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'server'))
-from legenda_investigacao import _legenda_resultados, legenda_disputa, legenda_panorama
+from legenda_investigacao import (_legenda_resultados, legenda_disputa, legenda_panorama,
+                                  historico_partidos, resumo_partidos, ranking_territorios)
 from fastapi import HTTPException
 
 
@@ -34,12 +35,24 @@ class LegendaDossieTests(unittest.TestCase):
         with patch('legenda_investigacao.read',side_effect=run):
             result=legenda_disputa(2024,'VEREADOR','CE','1')
             panorama=legenda_panorama()
+            history=historico_partidos('VEREADOR','CE','')
+            summary=resumo_partidos(2024,'VEREADOR','CE','')
+            ranking=ranking_territorios(2024,'VEREADOR','CE','municipios','')
+            party_ranking=ranking_territorios(2024,'VEREADOR','CE','municipios','2')
         self.assertEqual(result['candidaturas'],2)
         self.assertEqual(sum(p['legenda'] for p in result['partidos']),100)
         self.assertEqual(result['comparacoes'][0]['eleito']['nome'],'Ana')
         self.assertEqual(result['comparacoes'][0]['nao_eleito']['nome'],'Bia')
         self.assertEqual(len(panorama['rows']),1)
         self.assertEqual(panorama['rows'][0]['legenda'],1000)
+        self.assertEqual({r['partido'] for r in history['rows']},{'A','B'})
+        self.assertEqual(sum(p['cadeiras'] for p in summary['partidos']),2)
+        self.assertEqual(sum(p['legenda'] for p in summary['partidos']),1000)
+        self.assertEqual(len(ranking['rows']),2)
+        city=next(r for r in ranking['rows'] if r['id']=='1')
+        self.assertAlmostEqual(city['valor'],100*100/900)
+        self.assertEqual(city['cadeiras'],1)
+        self.assertEqual(next(r for r in party_ranking['rows'] if r['id']=='1')['valor'],0)
 
     def test_totals_not_multiplied_and_pairs_strictly_lower(self):
         votes=[{'id_partido':1,'partido':'A','legenda':100,'nominais':500},
@@ -71,6 +84,36 @@ class LegendaDossieTests(unittest.TestCase):
                      dict(ano=2022,cargo='VEREADOR',uf='CE',municipio='1'),
                      dict(ano=2024,cargo='VEREADOR',uf='SP',municipio='1')]:
             with self.assertRaises(HTTPException):legenda_disputa(**args)
+
+    def test_rankings_and_history_validate_territory_and_party(self):
+        for call in [lambda: historico_partidos('DEPUTADO FEDERAL','CE','1'),
+                     lambda: resumo_partidos(2022,'VEREADOR'),
+                     lambda: ranking_territorios(2024,'VEREADOR','','municipios'),
+                     lambda: ranking_territorios(2022,'DEPUTADO FEDERAL','CE','municipios'),
+                     lambda: ranking_territorios(2024,'VEREADOR','CE','municipios',"1' OR 1=1")]:
+            with self.assertRaises(HTTPException):call()
+
+    def test_rankings_accept_real_party_hashes_as_bound_values(self):
+        identifiers=['7e2cec5c02d27447221fa2896422f0c9','f539d020af4d4d8c88d290e8f9763204']
+        for party_id in identifiers:
+            with self.subTest(party_id=party_id):
+                with patch('legenda_investigacao.read',return_value=[]) as query:
+                    result=ranking_territorios(2020,'VEREADOR','','estados',party_id)
+                self.assertEqual(result['rows'],[])
+                self.assertEqual(query.call_count,2)
+                for args,_ in query.call_args_list:
+                    sql,params=args
+                    self.assertEqual(sql.count('?'),len(params))
+                    self.assertEqual(params[-2:],[party_id,party_id])
+                    self.assertNotIn(party_id,sql)
+
+    def test_rankings_reject_malformed_party_identifiers_before_querying(self):
+        for party_id in ["1' OR 1=1",'a'*33,'xyz', 'a'*31, '7e2cec5c02d27447221fa2896422f0c9;']:
+            with self.subTest(party_id=party_id):
+                with patch('legenda_investigacao.read') as query:
+                    with self.assertRaises(HTTPException):
+                        ranking_territorios(2020,'VEREADOR','','estados',party_id)
+                    query.assert_not_called()
 
     def test_readonly_queries_and_parameter_binding(self):
         queries=[]

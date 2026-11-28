@@ -2,94 +2,53 @@
   --vl-paper: #f3f1eb;
   --vl-white: #fffdf7;
   --vl-ink: #26352d;
-  --vl-muted: #606b64;
-  --vl-line: #d6dcd5;
+  --vl-muted: #626d65;
+  --vl-line: #d3d9d1;
   --vl-green: #236345;
-  --vl-orange: #8a441e;
-  --vl-nominal: #acbdb0;
-  --vl-soft: #e6f0e9;
-  max-width: 1160px;
+  --vl-orange: #974b28;
+  --vl-nominal: #aebfb1;
+  --vl-soft: #e6eee7;
+  max-width: 1060px;
   margin: auto;
+  font:
+    16px/1.5 Arial,
+    sans-serif;
   color: var(--vl-ink);
-  font-family: Arial, sans-serif;
-  font-size: 16px;
-  line-height: 1.5;
 }
 .vl-dossier * {
   box-sizing: border-box;
 }
 .vl-dossier h3,
-.vl-dossier h4 {
-  margin: 0;
+.vl-dossier h4,
+.vl-dossier h5 {
   text-transform: none;
   letter-spacing: normal;
   font-style: normal;
+  margin: 0;
 }
 .vl-dossier h3 {
   font:
-    30px/1.2 Georgia,
+    26px/1.25 Georgia,
     serif;
 }
 .vl-dossier h4 {
-  font-size: 19px;
+  font-size: 18px;
 }
 .vl-dossier p {
   color: var(--vl-muted);
   margin: 8px 0;
 }
-.vl-sheet {
-  border: 1px solid var(--vl-line);
-  background: var(--vl-white);
-  padding: 28px;
-  margin: 22px 0;
-}
-.vl-heading {
-  display: flex;
-  justify-content: space-between;
-  gap: 18px;
-  align-items: start;
-}
-.vl-heading small {
-  color: var(--vl-muted);
-  font-size: 12px;
-}
-.vl-timeline {
-  margin-top: 24px;
-}
-.vl-timeline + .vl-timeline {
-  border-top: 1px solid var(--vl-line);
-  padding-top: 20px;
-}
-.vl-series {
-  display: flex;
-  gap: 20px;
-  font-size: 13px;
-  margin: 10px 0;
-}
-.vl-series span {
-  border-bottom: 3px solid var(--vl-green);
-}
-.vl-series .vl-series-1 {
-  border-color: var(--vl-orange);
-}
-.vl-line {
-  width: 100%;
-  min-width: 0;
-}
-.vl-foot {
-  font-size: 12px;
-}
 .vl-dossier button,
 .vl-dossier select {
   font: inherit;
-  letter-spacing: normal;
-  text-transform: none;
-  min-height: 44px;
-  border: 1px solid var(--vl-line);
-  padding: 9px 13px;
   color: var(--vl-ink);
+  border: 1px solid var(--vl-line);
   background: var(--vl-white);
+  min-height: 44px;
+  padding: 10px 13px;
   border-radius: 0;
+  text-transform: none;
+  letter-spacing: normal;
 }
 .vl-dossier button {
   cursor: pointer;
@@ -97,33 +56,19 @@
 .vl-dossier button:hover {
   background: var(--vl-soft);
 }
+.vl-dossier button:disabled,
+.vl-dossier select:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
 .vl-dossier :focus-visible {
   outline: 3px solid var(--vl-orange);
-  outline-offset: 3px;
+  outline-offset: 4px;
 }
-.vl-territory {
-  border-bottom: 1px solid var(--vl-line);
-  padding: 18px 0;
+.vl-dossier [hidden] {
+  display: none !important;
 }
-.vl-territory summary,
-.vl-method summary {
-  cursor: pointer;
-}
-.vl-territory summary span {
-  font-size: 13px;
-  color: var(--vl-muted);
-  margin-left: 15px;
-}
-.vl-filters {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
-  margin-top: 16px;
-}
-.vl-filters label,
-.vl-pair-select {
-  display: grid;
-  gap: 6px;
+.vl-dossier label {
   font-size: 13px;
   min-width: 0;
 }
@@ -131,59 +76,242 @@
   width: 100%;
   min-width: 0;
 }
-.vl-state {
-  padding: 28px 0;
+.vl-scope {
+  border-top: 1px solid var(--vl-ink);
+  border-bottom: 1px solid var(--vl-line);
 }
-.vl-legend {
+.vl-scope > summary {
   display: flex;
-  gap: 20px;
+  justify-content: space-between;
+  gap: 24px;
+  align-items: center;
+  padding: 18px 0;
+  font-size: 14px;
+  list-style: none;
+  cursor: pointer;
+}
+.vl-scope > summary::-webkit-details-marker {
+  display: none;
+}
+.vl-scope > summary b {
+  font-size: 13px;
+  font-weight: normal;
+  color: var(--vl-green);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  white-space: nowrap;
+}
+.vl-scope > button {
+  font-size: 13px;
+  margin-bottom: 18px;
+}
+.vl-breadcrumbs {
+  display: flex;
+  gap: 8px;
   align-items: center;
   flex-wrap: wrap;
   font-size: 13px;
-  margin: 20px 0;
+}
+.vl-breadcrumbs button {
+  border: 0;
+  padding: 4px 0;
+  background: none;
+  color: var(--vl-green);
+  text-decoration: underline;
+  min-height: 35px;
+}
+.vl-filters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 15px 0;
+}
+.vl-filters label {
+  display: grid;
+  gap: 6px;
+}
+.vl-filters small {
+  font-size: 11px;
+  color: var(--vl-muted);
+}
+.vl-sheet {
+  padding: 26px 0;
+  margin-top: 18px;
+}
+.vl-sheet + .vl-sheet {
+  border-top: 1px solid var(--vl-line);
+  margin-top: 8px;
+}
+.vl-state {
+  padding: 24px 0;
+  font-size: 14px;
+}
+.vl-state button {
+  font-size: 12px;
+  padding: 7px 10px;
+}
+.vl-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+}
+.vl-reference-control {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--vl-muted);
+  margin: 18px 0 6px;
+}
+.vl-reference-control label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+}
+.vl-reference-control input {
+  accent-color: var(--vl-green);
+  width: 16px;
+  height: 16px;
+}
+.vl-history-scroll {
+  overflow-x: auto;
+}
+.vl-history {
+  display: block;
+  width: 100%;
+  min-width: 700px;
+  font:
+    13px Arial,
+    sans-serif;
+  overflow: visible;
+}
+.vl-gridline {
+  stroke: var(--vl-line);
+  stroke-width: 1;
+}
+.vl-selected-year {
+  stroke: var(--vl-muted);
+  stroke-width: 1;
+  stroke-dasharray: 3 6;
+  opacity: 0.4;
+}
+.vl-tick {
+  fill: var(--vl-muted);
+  font-size: 11px;
+}
+.vl-trend {
+  stroke: var(--vl-series);
+  stroke-width: 2;
+  fill: none;
+}
+.vl-reference {
+  stroke-dasharray: 7 5;
+}
+.vl-point {
+  cursor: pointer;
+}
+.vl-point circle {
+  fill: var(--vl-series);
+}
+.vl-point .vl-hit {
+  fill: transparent;
+}
+.vl-label-guide {
+  stroke: var(--vl-series);
+  stroke-width: 1;
+  fill: none;
+}
+.vl-end-label {
+  fill: var(--vl-series);
+  font-size: 12px;
+}
+.vl-year-controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  font-size: 12px;
+  color: var(--vl-muted);
+  margin-top: 12px;
+}
+.vl-year-controls > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: end;
+}
+.vl-year-controls button {
+  font-size: 12px;
+  min-height: 36px;
+  padding: 6px 12px;
+}
+.vl-year-controls button[aria-pressed='true'] {
+  background: var(--vl-green);
+  color: var(--vl-white);
+  border-color: var(--vl-green);
+}
+.vl-foot {
+  font-size: 12px;
+}
+.vl-legend {
+  display: flex;
+  gap: 22px;
+  font-size: 12px;
+  flex-wrap: wrap;
+  margin: 20px 0 12px;
 }
 .vl-legend > span {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
 }
 .vl-legend i {
-  display: inline-block;
-  width: 13px;
-  height: 13px;
+  width: 11px;
+  height: 11px;
   background: var(--vl-nominal);
 }
-.vl-legend > span:nth-child(2) i {
+.vl-legend > span + span i {
   background: var(--vl-green);
-}
-.vl-legend label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-left: auto;
 }
 .vl-party {
   border-top: 1px solid var(--vl-line);
-  padding: 22px 0;
 }
-.vl-party-top {
+.vl-dossier .vl-party-row {
   display: grid;
-  grid-template-columns: 100px minmax(0, 1fr) 90px;
-  gap: 20px;
+  grid-template-columns: 90px minmax(0, 1fr) 75px 20px;
   align-items: center;
+  gap: 20px;
+  width: 100%;
+  padding: 22px 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+.vl-party-row > strong {
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.vl-party-votes {
+  display: block;
+  min-width: 0;
 }
 .vl-meter {
-  height: 28px;
+  display: block;
+  height: 24px;
   background: var(--vl-paper);
 }
 .vl-meter > i {
-  display: block;
   height: 100%;
+  display: block;
   background: var(--vl-green);
 }
-.vl-composition > div {
-  display: flex;
+.vl-composition > span {
   height: 100%;
+  display: flex;
 }
 .vl-composition i {
   display: block;
@@ -196,20 +324,40 @@
 .vl-counts {
   display: flex;
   justify-content: space-between;
-  font-size: 13px;
   gap: 12px;
+  font-size: 12px;
+  color: var(--vl-muted);
   margin-top: 5px;
+}
+.vl-seat-count {
+  text-align: right;
+}
+.vl-seat-count b {
+  display: block;
+  font:
+    28px/1 Georgia,
+    serif;
+}
+.vl-seat-count > span {
+  font-size: 11px;
+  color: var(--vl-muted);
+}
+.vl-chevron {
+  font-size: 23px;
+  color: var(--vl-green);
+  text-align: right;
 }
 .vl-seats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  margin-top: 18px;
+  gap: 14px;
+  padding: 0 0 20px 110px;
 }
-.vl-seats button {
+.vl-dossier .vl-seats button {
+  padding: 12px 0;
   border: 0;
-  border-top: 3px solid var(--vl-green);
-  padding: 13px 8px;
+  border-top: 2px solid var(--vl-green);
+  background: none;
   text-align: left;
   overflow-wrap: anywhere;
 }
@@ -217,6 +365,9 @@
 .vl-seats b,
 .vl-seats span {
   display: block;
+}
+.vl-seats strong {
+  font-size: 14px;
 }
 .vl-seats b {
   font-size: 18px;
@@ -226,17 +377,48 @@
   font-size: 12px;
   color: var(--vl-muted);
 }
-.vl-compare-button {
-  margin-top: 20px;
+.vl-territories {
+  padding: 0 0 18px 110px;
+}
+.vl-dossier .vl-territories > button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 115px 90px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 0;
+  border: 0;
+  border-top: 1px solid var(--vl-line);
+  background: none;
+  text-align: left;
+  font-size: 14px;
+}
+.vl-territories small {
+  font-size: 12px;
+  color: var(--vl-muted);
+}
+.vl-territories strong {
+  text-align: right;
+  font-size: 13px;
 }
 .vl-comparison {
-  border-top: 2px solid var(--vl-line);
+  border-top: 1px solid var(--vl-line);
   padding-top: 22px;
-  margin-top: 24px;
+  margin-top: 20px;
+}
+.vl-compare-action {
+  font-size: 13px !important;
+  margin-top: 18px;
+}
+.vl-heading button {
+  font-size: 12px;
+  padding: 7px 12px;
+  min-height: 36px;
 }
 .vl-pair-select {
+  display: grid;
+  gap: 8px;
   margin: 20px 0;
-  max-width: 100%;
 }
 .vl-pair-row {
   padding: 18px 0;
@@ -246,93 +428,274 @@
   display: flex;
   justify-content: space-between;
   gap: 15px;
-  margin-bottom: 10px;
-}
-.vl-pair-row span {
-  color: var(--vl-muted);
   font-size: 13px;
+  margin-bottom: 10px;
 }
 .vl-pair-row b {
   display: block;
-  margin-top: 6px;
+  margin-top: 5px;
+}
+.vl-pair-row span {
+  color: var(--vl-muted);
 }
 .vl-out .vl-meter > i {
   background: var(--vl-orange);
 }
 .vl-method {
   border-top: 1px solid var(--vl-line);
+  padding: 20px 0;
+  font-size: 12px;
+}
+.vl-method summary {
+  cursor: pointer;
+  color: var(--vl-muted);
+}
+.vl-method p {
+  max-width: 800px;
+}
+.vl-table {
+  overflow: auto;
+}
+.vl-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.vl-table th,
+.vl-table td {
+  text-align: left;
+  padding: 8px;
+  border-bottom: 1px solid var(--vl-line);
+}
+.vl-method > button {
+  margin-top: 15px;
+  font-size: 12px;
+}
+.vl-ranking {
+  border-top: 1px solid var(--vl-line);
+  margin-top: 22px;
+}
+.vl-ranking > summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  cursor: pointer;
   padding: 16px 0;
-  margin-top: 20px;
+  font-size: 14px;
+}
+.vl-ranking > summary > span {
+  color: var(--vl-green);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.vl-ranking small {
+  font-size: 11px;
+  color: var(--vl-muted);
+}
+.vl-rank-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  align-items: end;
+  margin: 8px 0 18px;
+}
+.vl-rank-heading h4 {
+  font:
+    22px Georgia,
+    serif;
+}
+.vl-rank-heading label {
+  display: grid;
+  gap: 6px;
+  font-size: 11px;
+  min-width: 200px;
+}
+.vl-rank-heading select {
+  font-size: 12px;
+  min-height: 38px;
+}
+.vl-rank-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 36px;
+}
+.vl-rank-grid h5 {
+  font-size: 12px;
+  font-weight: normal;
+  margin: 8px 0;
+  color: var(--vl-muted);
+}
+.vl-dossier .vl-rank-row {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) 65px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  border: 0;
+  border-top: 1px solid var(--vl-line);
+  padding: 13px 0;
+  background: none;
+  text-align: left;
+}
+.vl-rank-row > span {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.vl-rank-row strong {
   font-size: 13px;
+  font-weight: normal;
+}
+.vl-rank-track {
+  height: 8px;
+  background: var(--vl-paper);
+}
+.vl-rank-track > i {
+  display: block;
+  height: 100%;
+  background: var(--vl-green);
+}
+.vl-rank-low .vl-rank-track > i {
+  background: var(--vl-nominal);
+}
+.vl-rank-row b {
+  font-size: 13px;
+  text-align: right;
+  font-weight: normal;
+  font-variant-numeric: tabular-nums;
 }
 @media (max-width: 700px) {
-  .vl-sheet {
-    padding: 18px;
-  }
   .vl-dossier h3 {
-    font-size: 25px;
+    font-size: 23px;
   }
-  .vl-heading {
-    flex-wrap: wrap;
+  .vl-scope > summary {
+    gap: 12px;
+    align-items: start;
   }
-  .vl-filters {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .vl-party-top {
-    grid-template-columns: 1fr;
-    gap: 9px;
-  }
-  .vl-party-top > strong {
-    font-size: 13px;
-  }
-  .vl-seats {
-    grid-template-columns: 1fr;
-    gap: 0;
-  }
-  .vl-seats button {
-    border-top: 1px solid var(--vl-line);
-    padding: 12px 0;
-  }
-  .vl-counts {
+  .vl-scope > summary > span {
+    max-width: 65%;
     font-size: 12px;
   }
-  .vl-legend label {
-    margin-left: 0;
-    width: 100%;
+  .vl-filters {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .vl-dossier .vl-party-row {
+    grid-template-columns: 1fr 50px 15px;
+    gap: 10px;
+    padding: 18px 0;
+  }
+  .vl-party-votes {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  .vl-seat-count {
+    grid-row: 1;
+    grid-column: 2;
+  }
+  .vl-chevron {
+    grid-row: 1;
+    grid-column: 3;
+  }
+  .vl-seat-count b {
+    font-size: 24px;
+  }
+  .vl-counts {
+    font-size: 11px;
+  }
+  .vl-seats {
+    padding-left: 0;
+    grid-template-columns: 1fr;
+  }
+  .vl-dossier .vl-seats button {
+    border-top: 1px solid var(--vl-line);
+  }
+  .vl-territories {
+    padding-left: 0;
+  }
+  .vl-dossier .vl-territories > button {
+    grid-template-columns: minmax(0, 1fr) 75px 65px;
+    gap: 6px;
+    font-size: 12px;
+  }
+  .vl-territories small {
+    font-size: 10px;
   }
   .vl-pair-row > div:first-child {
     display: block;
   }
-  .vl-pair-row span {
+  .vl-year-controls {
     display: block;
   }
-  .vl-territory summary span {
-    display: block;
-    margin: 5px 0 0;
+  .vl-year-controls > div {
+    margin-top: 8px;
+    justify-content: start;
   }
-  .vl-series {
-    gap: 12px;
-    font-size: 12px;
+  .vl-sheet {
+    padding: 22px 0;
+  }
+  .vl-rank-grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .vl-rank-heading {
+    display: block;
+  }
+  .vl-rank-heading label {
+    margin-top: 14px;
+  }
+  .vl-rank-heading h4 {
+    font-size: 20px;
+  }
+  .vl-heading {
+    align-items: start;
+  }
+  .vl-heading h4 {
+    font-size: 16px;
   }
 }
 
-.vl-history-table {
-  margin-top: 12px;
+.vl-history-rows {
+  min-width: 680px;
+}
+.vl-history-column {
+  fill: var(--vl-muted);
+  font-size: 12px;
+}
+.vl-history-column.vl-active-year {
+  fill: var(--vl-green);
+  font-weight: bold;
+}
+.vl-year-band {
+  fill: var(--vl-soft);
+  opacity: 0.65;
+}
+.vl-row-name {
+  fill: var(--vl-ink);
   font-size: 13px;
+  font-weight: bold;
 }
-.vl-history-table summary {
-  cursor: pointer;
+.vl-row-value {
+  fill: var(--vl-ink);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
-.vl-history-table > div {
-  overflow: auto;
+.vl-missing-value {
+  fill: var(--vl-muted);
+  font-size: 12px;
 }
-.vl-history-table table {
-  width: 100%;
-  border-collapse: collapse;
+.vl-row-baseline {
+  stroke: var(--vl-line);
+  stroke-width: 1;
+  stroke-dasharray: 2 5;
+  opacity: 0.6;
 }
-.vl-history-table th,
-.vl-history-table td {
-  text-align: left;
-  padding: 8px;
-  border-bottom: 1px solid var(--vl-line);
+.vl-history-row:hover {
+  background: var(--vl-soft);
+}
+.vl-history-row .vl-trend {
+  stroke-width: 2;
+}
+.vl-history-row .vl-reference {
+  stroke-dasharray: 5 4;
 }
