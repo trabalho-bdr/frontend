@@ -15,7 +15,14 @@ import {
 import useElectionOptions from '../features/questions/q09_publicidade/useElectionOptions.js';
 import './question-nine.css';
 
-const offices = { ...OFFICES_BY_YEAR, 2026: OFFICES_BY_YEAR[2022] };
+const president = { value: 'PRESIDENTE', label: 'Presidente' };
+const officeOptions = [...ALL_OFFICES, president];
+const offices = {
+  ...OFFICES_BY_YEAR,
+  2018: [...OFFICES_BY_YEAR[2018], president.value],
+  2022: [...OFFICES_BY_YEAR[2022], president.value],
+  2026: [...OFFICES_BY_YEAR[2022], president.value],
+};
 const states = ['CE', 'MA', 'MS', 'RJ', 'RN', 'RS'];
 
 function normalize(scope) {
@@ -105,7 +112,7 @@ export default function QuestionNineShell() {
               value={scope.cargo}
               onChange={(e) => change({ cargo: e.target.value, partido: '' })}
             >
-              {ALL_OFFICES.filter((office) => offices[scope.ano].includes(office.value)).map(
+              {officeOptions.filter((office) => offices[scope.ano].includes(office.value)).map(
                 (office) => (
                   <option key={office.value} value={office.value}>
                     {office.label}
