@@ -415,17 +415,6 @@ export default function App() {
                   onStory={(next) => go('arquivo', next)}
                 />
               )}
-              {(!story || story === 'trajetorias') && (
-                <Explore title="Consultar a trajetória de uma pessoa">
-                  <p>
-                    Encontre uma pessoa no acervo e consulte suas eleições em sequência no perfil,
-                    com diferenças de partido, cargo e resultado.
-                  </p>
-                  <button className="catalog-back" onClick={() => go('candidatos')}>
-                    Encontrar uma pessoa →
-                  </button>
-                </Explore>
-              )}
             </ThemeSection>
           )}
           {page === 'partidos' && (

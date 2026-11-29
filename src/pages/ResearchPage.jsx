@@ -217,6 +217,23 @@ function Question({ q, definition, onGo, embedded }) {
     rows = data?.rows || [],
     points = (data?.points || rows).filter((r) => r.x != null && r.y != null),
     summary = data?.summary;
+  if (q === 10)
+    return (
+      <section className="research-detail">
+        {!embedded && (
+          <button className="catalog-back" onClick={() => onGo('perguntas')}>
+            ← As dez perguntas
+          </button>
+        )}
+        <ElectoralHero
+          data={data}
+          loading={state.loading}
+          error={state.error}
+          scope={{ cargo, uf, partido: party, municipio: town }}
+          onGo={onGo}
+        />
+      </section>
+    );
   const plottablePoints = points.map((p) => ({
       ...p,
       z: Number.isFinite(p.eleitores) ? p.eleitores : 0,
@@ -260,31 +277,21 @@ function Question({ q, definition, onGo, embedded }) {
           ← As dez perguntas
         </button>
       )}
-      {q === 10 ? (
-        <ElectoralHero
-          data={data}
-          loading={state.loading}
-          error={state.error}
-          scope={{ cargo, uf, partido: party, municipio: town }}
-          onGo={onGo}
-        />
-      ) : (
-        <Lead
-          kicker={
-            embedded
-              ? definition.theme.toUpperCase()
-              : 'PERGUNTA ' + String(q).padStart(2, '0') + ' / ' + definition.theme.toUpperCase()
-          }
-          question={definition.title}
-          discovery={
-            state.loading
-              ? 'Conferindo os dados deste recorte…'
-              : state.error
-                ? 'A consulta não respondeu. Nenhuma conclusão foi preenchida.'
-                : describe(data, q)
-          }
-        />
-      )}
+      <Lead
+        kicker={
+          embedded
+            ? definition.theme.toUpperCase()
+            : 'PERGUNTA ' + String(q).padStart(2, '0') + ' / ' + definition.theme.toUpperCase()
+        }
+        question={definition.title}
+        discovery={
+          state.loading
+            ? 'Conferindo os dados deste recorte…'
+            : state.error
+              ? 'A consulta não respondeu. Nenhuma conclusão foi preenchida.'
+              : describe(data, q)
+        }
+      />
       {definition.original && (
         <details className="research-original">
           <summary>Pergunta original da pesquisa</summary>

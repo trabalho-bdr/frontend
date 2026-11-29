@@ -1,6 +1,6 @@
 # Q10 · Uma vida nas urnas
 
-A abertura editorial entra nas rotas da Questão 10 pelo `ResearchPage.jsx`. As análises, filtros e ferramentas de pesquisa de trajetórias vêm depois da abertura.
+A Questão 10 apresenta somente a abertura editorial nas rotas que usam `ResearchPage.jsx`. Cada ficha ainda permite abrir o perfil completo no catálogo.
 
 - `ElectoralHero.jsx` apresenta a abertura, os três indicadores e o fichário. O resultado de `/api/pesquisa/10` fornece o número de pessoas identificadas e os anos mínimo e máximo observados no recorte. 2002–2026 indica apenas o período previsto.
 - `ElectoralCard.jsx` usa o retrato oficial do catálogo quando disponível e as iniciais como alternativa. As fichas vêm de `/api/catalogo/pessoas`, ordenadas pelos registros mais antigos no recorte e limitadas a três pessoas. São exemplos editoriais, sem pretensão de representatividade. Os dados detalhados de cada ficha consideram o histórico registrado da pessoa.
