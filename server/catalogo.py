@@ -544,17 +544,22 @@ def municipalities(
     q: str = Query("", max_length=80),
     limit: int = Query(24, ge=1, le=48),
     offset: int = Query(0, ge=0, le=2000),
+    completo: bool = False,
 ):
     if uf not in UFS:
         raise HTTPException(422, "UF fora da cobertura.")
     params = [uf, "%" + q + "%"]
+    page_sql = query_sql("catalog/sql/catalogo_municipalities_01.sql", fragment_0=DB)
+    if completo:
+        max_rows = 1500
+        rows = read(page_sql, [*params, max_rows + 1, 0])
+        if len(rows) > max_rows:
+            raise HTTPException(503, "A lista de municípios excede o limite de consulta completa.")
+        return payload(rows=rows, total=len(rows), limit=max_rows, offset=0, uf=uf)
     total = read(query_sql("catalog/sql/catalogo_municipalities_02.sql", fragment_0=DB), params)[0][
         "total"
     ]
-    rows = read(
-        query_sql("catalog/sql/catalogo_municipalities_01.sql", fragment_0=DB),
-        params + [limit, offset],
-    )
+    rows = read(page_sql, params + [limit, offset])
     return payload(rows=rows, total=total, limit=limit, offset=offset, uf=uf)
 
 
