@@ -19,7 +19,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .consultas_apuracao import consulta
 from . import q2, q9, q9_evolucao
-from questions.q09_publicidade import cloud
+from questions.q09_publicidade import cloud, digital
 
 RAIZ = Path(__file__).resolve().parents[1]
 
@@ -367,6 +367,34 @@ def historico_publicidade_q9(
     return _resumo_q9_cache(
         BANCO, ano, cargo, uf, "sugeridas", int(time.monotonic() // 180),
         id_municipio=id_municipio, partido=partido, historico=True,
+    )
+
+
+@lru_cache(maxsize=32)
+def _reportagem_q9_cache(banco, janela, ano, cargo, uf, id_municipio, partido, criterio):
+    reportagem = digital.consultar_reportagem(
+        _consultar, ano, cargo, uf, id_municipio, partido, criterio
+    )
+    if reportagem.get("ranking") and _query_runner is not None:
+        from catalogo import attach_photos
+
+        attach_photos(reportagem["ranking"])
+    return reportagem
+
+
+@app.get("/q9/publicidade-digital")
+def publicidade_digital_q9(
+    ano: int | None = None,
+    cargo: str | None = None,
+    uf: str | None = None,
+    id_municipio: str | None = None,
+    partido: str | None = None,
+    criterio: Literal["sugeridas", "explicitas"] = "sugeridas",
+):
+    if (ano is None) != (cargo is None):
+        raise HTTPException(422, "Informe ano e cargo juntos para consultar o ranking.")
+    return _reportagem_q9_cache(
+        BANCO, int(time.monotonic() // 180), ano, cargo, uf, id_municipio, partido, criterio
     )
 
 

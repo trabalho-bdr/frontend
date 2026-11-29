@@ -159,7 +159,9 @@ def _classificar(categoria):
     )
 
 
-def _normalizacao_do_recorte(consultar, refs):
+def _normalizacao_do_recorte(
+    consultar, refs, fonte_categorias="unnest(?::VARCHAR[]) AS recorte(categoria)"
+):
     """Reusa a definição instalada, trocando só a entrada da view gerada.
 
     A view global aplica regex sobre todas as descrições de despesas antes
@@ -199,6 +201,7 @@ def _normalizacao_do_recorte(consultar, refs):
         fragment_1=refs["vw_q9_aliases_categorias"],
         fragment_2=schema,
         fragment_3=definicao[entrada.end() :].rstrip().rstrip(";"),
+        fragment_4=fonte_categorias,
     )
 
 

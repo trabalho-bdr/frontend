@@ -8,6 +8,7 @@ import {
 } from '../components/exhibition/publicityScope.js';
 import MoneyInvestigation from '../features/questions/q09_publicidade/MoneyInvestigation.jsx';
 import AdvertisingHistory from '../features/questions/q09_publicidade/AdvertisingHistory.jsx';
+import DigitalStory from '../features/questions/q09_publicidade/DigitalStory.jsx';
 import AdvertisingWordCloud from '../features/questions/q09_publicidade/AdvertisingWordCloud.jsx';
 import {
   loadMunicipalities,
@@ -186,6 +187,7 @@ export default function QuestionNineShell({ onGo }) {
         <>
           <MoneyInvestigation scope={scope} />
           <AdvertisingHistory scope={scope} />
+          <DigitalStory scope={scope} onGo={onGo} />
           <AdvertisingWordCloud scope={scope} onGo={onGo} />
         </>
       )}
