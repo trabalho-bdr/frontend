@@ -31,6 +31,7 @@ function TrajectoryStudy({ profile, name, elections }) {
 
 export default function CandidateTrajectoryExplorer({ scope, onGo, withFilters = false }) {
   const [text, setText] = useState('');
+  const [suggesting, setSuggesting] = useState(false);
   const [query, setQuery] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [page, setPage] = useState(0);
@@ -53,6 +54,19 @@ export default function CandidateTrajectoryExplorer({ scope, onGo, withFilters =
       [field]: value,
     }));
   const scopeKey = catalogQuery({ ...scope, ano: '' });
+  const suggestions = useCatalog(
+    'pessoas',
+    {
+      ...(withFilters ? draft : scope),
+      ano: '',
+      longitudinal: true,
+      q: text.trim(),
+      ordem: 'nome',
+      limit: 5,
+    },
+    suggesting && text.trim().length >= 2 && !/^\d+$/.test(text.trim()),
+    300,
+  );
   const results = useCatalog(
     'pessoas',
     {
@@ -101,6 +115,7 @@ export default function CandidateTrajectoryExplorer({ scope, onGo, withFilters =
         onSubmit={(event) => {
           event.preventDefault();
           if (text.trim().length < 2 && (!withFilters || text.trim())) return;
+          setSuggesting(false);
           setQuery(text.trim());
           if (withFilters) setApplied(draft);
           setSubmitted(true);
@@ -109,18 +124,53 @@ export default function CandidateTrajectoryExplorer({ scope, onGo, withFilters =
           results.retry();
         }}
       >
-        <label>
-          Nome do candidato
-          <input
-            type="search"
-            value={text}
-            onChange={(event) => setText(event.target.value)}
-            placeholder="Nome civil ou de urna"
-            minLength={2}
-            maxLength={80}
-            required={!withFilters}
-          />
-        </label>
+        <div
+          className="trajectory-name-search"
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) setSuggesting(false);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') setSuggesting(false);
+          }}
+        >
+          <label>
+            Nome do candidato
+            <input
+              type="search"
+              value={text}
+              autoComplete="off"
+              onFocus={() => setSuggesting(true)}
+              onChange={(event) => {
+                setText(event.target.value);
+                setSuggesting(true);
+              }}
+              placeholder="Nome civil ou de urna"
+              minLength={2}
+              maxLength={80}
+              required={!withFilters}
+            />
+          </label>
+          {suggesting && suggestions.data?.rows?.length > 0 && (
+            <ul className="trajectory-name-suggestions" aria-label="Sugestões de nomes">
+              {suggestions.data.rows.map((row) => (
+                <li key={row.id_candidato}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSuggesting(false);
+                      setText(row.nome_pessoa || row.nome);
+                      setSubmitted(false);
+                      setSelected(row);
+                    }}
+                  >
+                    <strong>{row.nome_pessoa || row.nome}</strong>
+                    <small>{[row.nome_civil, row.uf].filter(Boolean).join(' · ')}</small>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
         {withFilters && (
           <>
             <label>

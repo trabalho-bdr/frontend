@@ -161,3 +161,27 @@
     padding: 12px;
   }
 }
+.trajectory-name-search {
+  position: relative;
+  min-width: 0;
+}
+.trajectory-name-suggestions {
+  position: absolute;
+  z-index: 5;
+  inset-inline: 0;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 18rem;
+  overflow-y: auto;
+  background: #fffaf0;
+  box-shadow: 0 6px 12px #352c2522;
+}
+.trajectory-name-suggestions button {
+  width: 100%;
+  text-align: left;
+}
+.trajectory-name-suggestions small {
+  display: block;
+  font-weight: 400;
+}
