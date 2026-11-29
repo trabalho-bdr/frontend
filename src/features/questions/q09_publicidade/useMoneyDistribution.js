@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { request } from '../../../data/client.js';
 import { buildDespesasQuery } from '../../../components/exhibition/publicityScope.js';
-import { moneyDistribution } from './moneyDistribution.js';
+import { campaignMetrics, moneyDistribution } from './moneyDistribution.js';
 
 export default function useMoneyDistribution(scope) {
   const [attempt, retry] = useState(0);
@@ -27,7 +27,11 @@ export default function useMoneyDistribution(scope) {
           return;
         }
         const rows = moneyDistribution(data);
-        publish(rows.length ? { status: 'ready', rows } : { status: 'incompatible' });
+        publish(
+          rows.length
+            ? { status: 'ready', rows, metrics: campaignMetrics(data.resumo) }
+            : { status: 'incompatible' },
+        );
       } catch {
         publish({ status: 'error' });
       }

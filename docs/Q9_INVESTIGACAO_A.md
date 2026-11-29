@@ -29,3 +29,11 @@ O seletor agora usa `GET /api/catalogo/estados/{uf}/municipios`, cujos SQLs `cat
 Trocar a UF limpa município e partido. Trocar ano ou cargo limpa partido e conserva o município se o novo cargo também for municipal. O componente compartilhado `SearchSelect` permite pesquisar localmente e selecionar com setas, Enter e Escape. A lista usa rolagem interna e os pedidos anteriores são cancelados quando o recorte muda.
 
 O prefixo `q1_` é o contrato de contexto compartilhado entre `App`, `routes.js` e `investigationContext.js`. A Q9 continua a ler e escrever o recorte nesse formato para preservar links e transições existentes. Chaves como `etapa` vêm da navegação compartilhada e `criterio` pode vir da apresentação legada. Esta investigação mantém seu critério explícito, independentemente dessas chaves.
+
+## Cédula proporcional e leitura financeira
+
+A cédula usa a mesma partição da barra de 100%. A posição da faixa é a soma das participações anteriores, e sua largura é calculada antes do arredondamento. Barra e lista compartilham a seleção. A lista mantém os segmentos estreitos acessíveis. A descoberta abaixo da cédula usa o maior valor do recorte e identifica empates. A observação sobre modalidade não informada aparece a partir de 5% do total, um limiar editorial.
+
+A API existente `GET /api/bdr/q9/despesas` usa `repository_resumo_01.sql` para agregar os registros por candidatura e descrição, e o repositório agrupa cada valor elegível uma vez por grupo e categoria padronizada. A composição interna usa `categorias[].valor`, agrega rótulos iguais de grupos distintos e divide pelo valor da modalidade. Duplicatas de grupo e categoria, valores negativos e divergências em centavos impedem a visualização proporcional. Nesses casos, a interface mantém os nomes disponíveis.
+
+As métricas usam `resumo.publicidade`, `resumo.candidaturas` e `resumo.total_campanha` no mesmo recorte. A contagem representa candidaturas distintas com registros publicitários elegíveis. A participação divide a publicidade pelo total contratado declarado com valor numérico, quando a razão é válida. Valores ausentes não têm participação calculada. O endpoint mede despesas contratadas, e a interface não apresenta desembolsos efetivos. Nenhuma consulta nova é necessária.

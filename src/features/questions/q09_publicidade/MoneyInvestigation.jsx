@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import Banknote from './Banknote.jsx';
 import ModeIllustration from './ModeIllustration.jsx';
+import { CampaignMetrics, CategoryBreakdown, Discovery } from './MoneyInsights.jsx';
 import useMoneyDistribution from './useMoneyDistribution.js';
 import './money-investigation.css';
 
@@ -17,7 +18,7 @@ const feedback = {
 const context = {
   physical:
     'Peças impressas e materiais de campanha que circulam nas ruas ou são distribuídos ao eleitorado.',
-  digital: 'Anúncios pagos e impulsionamento identificados nas despesas declaradas.',
+  digital: 'Anúncios na internet e pagamentos para que mais pessoas vejam uma publicação.',
   audiovisual: 'Produção de peças em áudio, vídeo e fotografia.',
   other:
     'Despesas publicitárias de outros tipos. Quando a fonte reúne diferentes meios, o valor fica no grupo de origem.',
@@ -25,129 +26,175 @@ const context = {
     'A despesa foi identificada como publicidade, mas sua descrição não permite atribuir uma modalidade. Seu valor continua no total.',
 };
 
-function Proportion({ rows, active }) {
+function TypingSubtitle({ children }) {
+  let index = 0;
   return (
-    <div
-      className="q9-proportion"
-      role="img"
-      aria-label={rows
-        .map((row) => row.label + ': ' + reais.format(row.units / 100) + ' a cada R$ 100')
-        .join('; ')}
-    >
-      {rows.map((row) => (
-        <span
-          key={row.id}
-          data-mode={row.id}
-          data-active={row.id === active}
-          style={{ flexBasis: row.share + '%' }}
-        />
-      ))}
-    </div>
+    <>
+      <span className="q9-subtitle-readable">{children}</span>
+      <span aria-hidden="true">
+        {children.split(' ').map((word, wordIndex) => (
+          <span key={wordIndex}>
+            {wordIndex > 0 && ' '}
+            <span className="q9-subtitle-word">
+              {Array.from(word, (letter, letterIndex) => (
+                <span
+                  key={letterIndex}
+                  className="q9-subtitle-letter"
+                  style={{ '--letter': index++ }}
+                >
+                  {letter}
+                </span>
+              ))}
+            </span>
+          </span>
+        ))}
+      </span>
+    </>
   );
 }
 
-function MoneyScene({ rows, active }) {
+function Proportion({ rows, active, onSelect }) {
+  const [hovered, setHovered] = useState(null);
+  const [focused, setFocused] = useState(null);
+  const preview = rows.find((row) => row.id === (hovered || focused || active));
+  return (
+    <>
+      <div className="q9-proportion" role="group" aria-label="Distribuição a cada R$ 100">
+        {rows.map((row) => (
+          <button
+            key={row.id}
+            type="button"
+            data-mode={row.id}
+            data-active={row.id === active}
+            aria-pressed={row.id === active}
+            aria-controls="q9-mode-detail"
+            aria-label={row.label + ': ' + reais.format(row.units / 100) + ' a cada R$ 100'}
+            onClick={() => onSelect(row.id)}
+            onMouseEnter={() => setHovered(row.id)}
+            onMouseLeave={() => setHovered(null)}
+            onFocus={() => setFocused(row.id)}
+            onBlur={() => setFocused(null)}
+            style={{ flexBasis: row.share + '%' }}
+          />
+        ))}
+      </div>
+      <p className="q9-segment-preview" aria-hidden="true">
+        {preview.label} · {reais.format(preview.units / 100)}
+      </p>
+    </>
+  );
+}
+
+function MoneyScene({ rows, active, onSelect }) {
+  const index = rows?.findIndex((row) => row.id === active);
+  const highlight = index >= 0 && {
+    ...rows[index],
+    start: rows.slice(0, index).reduce((sum, row) => sum + row.share, 0),
+  };
   return (
     <div className="q9-visual">
-      <Banknote />
+      <Banknote highlight={highlight} />
       {rows && (
         <div className="q9-breakdown">
-          <p>Dos R$ 100, cada faixa representa uma parte do gasto.</p>
-          <Proportion rows={rows} active={active} />
+          <h3 className="q9-guide-title">
+            <TypingSubtitle>Como ler a barra?</TypingSubtitle>
+          </h3>
+          <p>
+            As faixas somam R$ 100. Escolha uma faixa ou use a lista para destacar essa parte na
+            cédula.
+          </p>
+          <Proportion rows={rows} active={active} onSelect={onSelect} />
           <div className="q9-scale" aria-hidden="true">
             <span>R$ 0</span>
             <span>R$ 100</span>
           </div>
+          <Discovery rows={rows} />
         </div>
       )}
     </div>
   );
 }
 
-function MoneyStory({ rows }) {
+function MoneyStory({ rows, metrics }) {
   const [selected, setSelected] = useState(null);
   const active = rows.find((row) => row.id === selected) || rows[0];
-  const leading = rows.filter((row) => row.value === rows[0].value);
-  const incomplete = leading.some((row) => row.id === 'unspecified');
   return (
-    <div className="q9-money-story">
-      <MoneyScene rows={rows} active={active.id} />
-      <div className="q9-money-analysis">
-        <h3>Distribuição por modalidade</h3>
-        <ul className="q9-mode-list">
-          {rows.map((row) => (
-            <li key={row.id}>
-              <button
-                type="button"
-                data-mode={row.id}
-                aria-pressed={row.id === active.id}
-                aria-controls="q9-mode-detail"
-                onClick={() => setSelected(row.id)}
-              >
-                <ModeIllustration mode={row.id} />
-                <span>{row.label}</span>
-                <strong>{reais.format(row.units / 100)}</strong>
-              </button>
-            </li>
-          ))}
-        </ul>
-        <div
-          id="q9-mode-detail"
-          className="q9-mode-detail"
-          data-mode={active.id}
-          aria-live="polite"
-        >
-          <h4>{active.label}</h4>
-          <p>{context[active.id]}</p>
-          <dl>
-            <div>
-              <dt>A cada R$ 100</dt>
-              <dd>{reais.format(active.units / 100)}</dd>
-            </div>
-            <div>
-              <dt>Valor contratado no recorte</dt>
-              <dd>{reais.format(active.value / 100)}</dd>
-            </div>
-          </dl>
-          <p>
-            <strong>
-              {active.details?.length ? 'Categorias declaradas e padronizadas' : 'Grupos de origem'}
-            </strong>
-            <br />
-            {(active.details?.length ? active.details : active.categories).join(' · ')}
+    <>
+      <CampaignMetrics metrics={metrics} />
+      <div className="q9-money-story">
+        <MoneyScene rows={rows} active={active.id} onSelect={setSelected} />
+        <div className="q9-money-analysis">
+          <h3 className="q9-guide-title">
+            <TypingSubtitle>O que as campanhas contrataram?</TypingSubtitle>
+          </h3>
+          <p className="q9-guide-text">
+            Escolha um tipo de publicidade abaixo para ver o que entra na conta.
           </p>
+          <ul className="q9-mode-list">
+            {rows.map((row) => (
+              <li key={row.id}>
+                <button
+                  type="button"
+                  data-mode={row.id}
+                  aria-pressed={row.id === active.id}
+                  aria-controls="q9-mode-detail"
+                  onClick={() => setSelected(row.id)}
+                >
+                  <ModeIllustration mode={row.id} />
+                  <span>{row.label}</span>
+                  <strong>{reais.format(row.units / 100)}</strong>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <div
+            id="q9-mode-detail"
+            className="q9-mode-detail"
+            data-mode={active.id}
+            aria-live="polite"
+          >
+            <h4>{active.label}</h4>
+            <p>{context[active.id]}</p>
+            <dl>
+              <div>
+                <dt>A cada R$ 100</dt>
+                <dd>{reais.format(active.units / 100)}</dd>
+              </div>
+              <div>
+                <dt>Total contratado na seleção</dt>
+                <dd>{reais.format(active.value / 100)}</dd>
+              </div>
+            </dl>
+            <CategoryBreakdown mode={active} />
+          </div>
+          <details>
+            <summary>Como o Arquivo calculou essa divisão</summary>
+            <p>
+              O cálculo divide o valor contratado de cada modalidade pelo total identificado como
+              publicidade no recorte. Gastos de campanha cuja natureza publicitária é indeterminada
+              ficam fora desse total. Os valores são contratados. O pagamento efetivo é uma medida
+              diferente.
+            </p>
+          </details>
         </div>
-        <p className="q9-money-summary">
-          {incomplete && leading.length === 1
-            ? `A maior parcela, ${reais.format(leading[0].units / 100)} de cada R$ 100, corresponde a despesas de publicidade sem modalidade informada.`
-            : leading.length === 1
-              ? `${leading[0].label} concentra a maior parcela neste recorte, com ${reais.format(leading[0].units / 100)} de cada R$ 100.`
-              : `Os maiores valores estão empatados: ${leading.map((row) => row.label + ' (' + reais.format(row.units / 100) + ')').join(' e ')} a cada R$ 100.`}
-        </p>
-        <details>
-          <summary>Como o Arquivo calculou essa divisão</summary>
-          <p>
-            O cálculo divide o valor contratado de cada modalidade pelo total identificado como
-            publicidade no recorte. Gastos de campanha cuja natureza publicitária é indeterminada
-            ficam fora desse total.
-          </p>
-        </details>
       </div>
-    </div>
+    </>
   );
 }
 
 export default function MoneyInvestigation({ scope }) {
-  const { status, rows, retry } = useMoneyDistribution(scope);
+  const { status, rows, metrics, retry } = useMoneyDistribution(scope);
   return (
     <section className="q9-shell-content q9-money" aria-labelledby="q9-money-title">
       <span>Descobrir / Investigação A</span>
-      <h2 id="q9-money-title">Para onde vão R$ 100 de publicidade?</h2>
-      <p>
-        Veja como cada R$ 100 em despesas identificadas como publicidade se divide neste recorte.
+      <h2 id="q9-money-title" className="q9-money-lede">
+        <TypingSubtitle>E se todo o gasto com publicidade coubesse em R$ 100?</TypingSubtitle>
+      </h2>
+      <p className="q9-guide-text">
+        Veja quanto dessa quantia vai para cada tipo de publicidade nos dados que você selecionou.
       </p>
       {status === 'ready' ? (
-        <MoneyStory rows={rows} />
+        <MoneyStory rows={rows} metrics={metrics} />
       ) : (
         <div className="q9-money-story">
           <MoneyScene />

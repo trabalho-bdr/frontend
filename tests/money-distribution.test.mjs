@@ -1,6 +1,58 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { moneyDistribution } from '../src/features/questions/q09_publicidade/moneyDistribution.js';
+import {
+  campaignMetrics,
+  moneyDistribution,
+} from '../src/features/questions/q09_publicidade/moneyDistribution.js';
+
+test('category proportions use the selected modality and reject duplicate or incomplete partitions', () => {
+  const grupos = [
+    { grupo: 'Materiais impressos', valor: 60 },
+    { grupo: 'Adesivos e botons', valor: 40 },
+  ];
+  const categorias = [
+    { grupo: 'Materiais impressos', categoria: 'Impressão', valor: 60 },
+    { grupo: 'Adesivos e botons', categoria: 'Adesivos', valor: 30 },
+    { grupo: 'Adesivos e botons', categoria: 'Botons', valor: 10 },
+  ];
+  const data = { resumo: { publicidade: 100 }, grupos, categorias };
+  assert.deepEqual(
+    moneyDistribution(data)[0].breakdown.map(({ share }) => share),
+    [0.6, 0.3, 0.1],
+  );
+  assert.equal(
+    moneyDistribution({ ...data, categorias: categorias.slice(0, 2) })[0].breakdown,
+    null,
+  );
+  assert.equal(
+    moneyDistribution({
+      ...data,
+      categorias: [categorias[0], { ...categorias[1], valor: 20 }, { ...categorias[1], valor: 20 }],
+    })[0].breakdown,
+    null,
+  );
+  assert.equal(
+    moneyDistribution({
+      ...data,
+      categorias: [
+        categorias[0],
+        { ...categorias[1], valor: 50 },
+        { ...categorias[2], valor: -10 },
+      ],
+    })[0].breakdown,
+    null,
+  );
+});
+
+test('campaign metrics use the declared total and suppress inconsistent ratios', () => {
+  assert.deepEqual(campaignMetrics({ publicidade: 50, candidaturas: 3, total_campanha: 200 }), {
+    total: 50,
+    candidacies: 3,
+    share: 0.25,
+  });
+  assert.equal(campaignMetrics({ publicidade: 50, total_campanha: 0 }).share, null);
+  assert.equal(campaignMetrics({ publicidade: 50, total_campanha: 40 }).share, null);
+});
 
 test('detail labels follow the same macro category and preserve the contracted amount', () => {
   const rows = moneyDistribution({

@@ -15,7 +15,7 @@ function rosette(petals, radius) {
 const engraving = rosette(14, 84);
 const paper = 'M12 13 Q306 -1 606 12 L609 239 Q315 252 11 239 Q18 125 12 13Z';
 
-export default function Banknote() {
+export default function Banknote({ highlight }) {
   const id = useId();
   function tilt(event) {
     if (event.pointerType !== 'mouse') return;
@@ -51,9 +51,32 @@ export default function Banknote() {
               />
             </pattern>
             <path id={id + '-rosette'} d={engraving} />
+            <pattern
+              id={id + '-hatch'}
+              width="8"
+              height="8"
+              patternUnits="userSpaceOnUse"
+              patternTransform="rotate(45)"
+            >
+              <path d="M0 0v8" stroke="var(--ink)" strokeWidth="3" />
+            </pattern>
           </defs>
           <path d={paper} fill="#e7dbb8" stroke="#676344" strokeWidth="1.5" />
           <g clipPath={`url(#${id}-paper)`}>
+            {highlight && (
+              <g data-mode={highlight.id}>
+                <rect
+                  className="q9-note-highlight"
+                  x="11"
+                  width="598"
+                  height="252"
+                  fill={highlight.id === 'unspecified' ? `url(#${id}-hatch)` : 'var(--ink)'}
+                  style={{
+                    transform: `translateX(${highlight.start * 5.98}px) scaleX(${highlight.share / 100})`,
+                  }}
+                />
+              </g>
+            )}
             <rect width="620" height="252" fill={`url(#${id}-grain)`} />
             <g fill="none" stroke="#315747">
               <rect x="24" y="21" width="572" height="209" rx="7" strokeWidth="2" />
