@@ -39,7 +39,45 @@ const drawings = {
   ),
 };
 
-export default function ModeIllustration({ mode }) {
+const editorialDrawings = {
+  physical: (
+    <>
+      <path d="M64 54V8" strokeWidth="2.5" />
+      <path d="M64 12q14-7 26 0v22q-13-7-26 0z" fill="#91a98a" />
+      <g transform="rotate(-13 27 32)">
+        <rect x="10" y="10" width="34" height="45" rx="2" fill="#a8ad86" opacity=".45" />
+        <rect x="6" y="7" width="34" height="45" rx="2" fill="#efdfaf" />
+        <circle cx="23" cy="21" r="5.5" fill="#77977e" stroke="none" />
+        <path d="M13 34q10-15 20 0z" fill="#77977e" stroke="none" />
+        <path d="M13 40h20m-20 5h12" />
+      </g>
+      <g transform="rotate(8 53 48)">
+        <rect x="34" y="40" width="36" height="15" rx="2" fill="#285747" />
+        <path d="M41 46h22m-22 4h13" stroke="#f2e6c4" />
+      </g>
+    </>
+  ),
+  digital: (
+    <>
+      <g transform="rotate(-10 30 31)">
+        <rect x="13" y="5" width="32" height="53" rx="5" fill="#305974" />
+        <rect x="16.5" y="10" width="25" height="42" rx="2" fill="#dce5da" />
+        <path d="M20 16h18M23 54h12" strokeWidth="2.5" />
+        <path d="M20 21h18v13H20z" fill="#90aab4" stroke="none" />
+        <path d="M20 40h18m-18 4h10" />
+      </g>
+      <g transform="rotate(7 62 35)">
+        <rect x="36" y="23" width="48" height="25" rx="3" fill="#f2e6c4" />
+        <text x="41" y="32" fontSize="5.7" fill="currentColor" stroke="none" fontWeight="700">
+          PATROCINADO
+        </text>
+        <path d="M41 37h36m-36 5h27" />
+      </g>
+    </>
+  ),
+};
+
+export default function ModeIllustration({ mode, editorial = false }) {
   return (
     <svg viewBox="0 0 92 64" aria-hidden="true" focusable="false">
       <ellipse cx="46" cy="56" rx="33" ry="4" fill="currentColor" opacity=".12" />
@@ -50,7 +88,7 @@ export default function ModeIllustration({ mode }) {
         strokeLinecap="round"
         strokeLinejoin="round"
       >
-        {drawings[mode]}
+        {(editorial && editorialDrawings[mode]) || drawings[mode]}
       </g>
     </svg>
   );

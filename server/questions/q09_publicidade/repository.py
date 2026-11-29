@@ -40,11 +40,7 @@ def _fontes(consultar):
     )
 
 
-def _recorte(refs, ano, cargo, uf, id_candidatura=None, id_municipio=None):
-    source = (
-        f"{refs['despesa_candidatura']} d JOIN {refs['candidatura']} c USING(id_candidatura) "
-        f"JOIN {refs['eleicao']} e USING(id_eleicao)"
-    )
+def _filtros_candidaturas(ano, cargo, uf, id_candidatura=None, id_municipio=None):
     where = "e.ano=? AND upper(strip_accents(trim(e.cargo)))=? AND c.uf IN ('CE','MA','MS','RJ','RN','RS')"
     params = [ano, _codigo(cargo)]
     if uf:
@@ -56,6 +52,15 @@ def _recorte(refs, ano, cargo, uf, id_candidatura=None, id_municipio=None):
     if id_candidatura:
         where += " AND c.id_candidatura=?"
         params.append(id_candidatura)
+    return where, params
+
+
+def _recorte(refs, ano, cargo, uf, id_candidatura=None, id_municipio=None):
+    where, params = _filtros_candidaturas(ano, cargo, uf, id_candidatura, id_municipio)
+    source = (
+        f"{refs['despesa_candidatura']} d JOIN {refs['candidatura']} c USING(id_candidatura) "
+        f"JOIN {refs['eleicao']} e USING(id_eleicao)"
+    )
     return source, where, params
 
 
@@ -215,7 +220,7 @@ def _normalizacao(consultar, refs, categorias):
                 fragment_0=fonte,
                 fragment_1=filtro,
             ),
-            [categorias],
+            [tuple(categorias)],
         )
         for row in rows:
             raw = row["categoria_original"]
@@ -274,7 +279,8 @@ def resumo(
                 404, "Candidatura sem despesas no ano, cargo e estado selecionados."
             )
         candidato = encontrados[0]
-    source, where, params = _recorte(refs, ano, cargo, uf, id_candidatura, id_municipio)
+    where, params = _filtros_candidaturas(ano, cargo, uf, id_candidatura, id_municipio)
+    source = f"{refs['candidatura']} c JOIN {refs['eleicao']} e USING(id_eleicao)"
     if partido:
         if "partido" not in refs:
             raise HTTPException(503, "Cadastro de partidos indisponível.")
@@ -286,8 +292,9 @@ def resumo(
     despesas = consultar(
         query_sql(
             "questions/q09_publicidade/sql/repository_resumo_01.sql",
-            fragment_0=source,
-            fragment_1=where,
+            fragment_0=refs["despesa_candidatura"],
+            fragment_1=source,
+            fragment_2=where,
         ),
         params,
     )

@@ -34,7 +34,7 @@ class HistoryMetrics:
         if not numeric or row["sem_valor"] or candidate is None:
             self.missing.add(mode)
         if numeric and candidate is not None:
-            self.amounts[mode][candidate] += Decimal(row["valor"])
+            self.amounts[mode][candidate] += Decimal(str(row["valor"]))
 
     def payload(self):
         return {
@@ -44,6 +44,7 @@ class HistoryMetrics:
                 mode: {
                     "valor": float(sum(values.values())) if values else None,
                     "mediana": float(median(positive)) if positive else None,
+                    "candidaturas": len(positive) if values else None,
                     "frequencia": len(positive) / len(self.covered) if values and self.covered else None,
                     "parcial": mode in self.missing,
                 }
