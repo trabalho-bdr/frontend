@@ -19,7 +19,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .consultas_apuracao import consulta
 from . import q2, q9, q9_evolucao
-from questions.q09_publicidade import cloud
+from questions.q09_publicidade import cloud, digital
 
 RAIZ = Path(__file__).resolve().parents[1]
 
@@ -370,6 +370,35 @@ def historico_publicidade_q9(
     )
 
 
+@lru_cache(maxsize=32)
+def _reportagem_q9_cache(banco, janela, ano, cargo, uf, id_municipio, partido, criterio):
+    reportagem = digital.consultar_reportagem(
+        _consultar, ano, cargo, uf, id_municipio, partido, criterio
+    )
+    if reportagem.get("ranking") and _query_runner is not None:
+        from catalogo import attach_photos
+
+        attach_photos(reportagem["ranking"])
+    return reportagem
+
+
+@app.get("/q9/publicidade-digital")
+@app.get("/q9/reportagem-telas")
+def publicidade_digital_q9(
+    ano: int | None = None,
+    cargo: str | None = None,
+    uf: str | None = None,
+    id_municipio: str | None = None,
+    partido: str | None = None,
+    criterio: Literal["sugeridas", "explicitas"] = "sugeridas",
+):
+    if (ano is None) != (cargo is None):
+        raise HTTPException(422, "Informe ano e cargo juntos para consultar o ranking.")
+    return _reportagem_q9_cache(
+        BANCO, int(time.monotonic() // 180), ano, cargo, uf, id_municipio, partido, criterio
+    )
+
+
 @app.get("/q9/expressoes")
 def expressoes_q9(
     ano: int,
@@ -382,11 +411,12 @@ def expressoes_q9(
     termo: str = Query("", max_length=300),
     metrica: Literal["registros", "valor", "candidaturas"] = "registros",
     pagina: int = Query(0, ge=0),
+    id_candidatura: str | None = None,
 ):
     if modalidade and modalidade not in cloud.MODES:
         raise HTTPException(422, "Modalidade inválida.")
     index = cloud.load_index(
-        _consultar, int(time.monotonic() // 180), ano, cargo, uf, id_municipio, partido
+        _consultar, int(time.monotonic() // 180), ano, cargo, uf, id_municipio, partido, id_candidatura
     )
     result = cloud.explore(index, busca, modalidade, metrica, pagina, termo)
     return cloud.evidence(_consultar, result, pagina) if termo else result
@@ -399,8 +429,9 @@ def candidatos_q9(
     busca: str = "",
     uf: str | None = None,
     id_municipio: str | None = None,
+    partido: str | None = None,
 ):
-    return q9.candidatos(_consultar, ano, cargo, busca, uf, id_municipio)
+    return q9.candidatos(_consultar, ano, cargo, busca, uf, id_municipio, partido)
 
 
 @app.get("/q9/despesas")

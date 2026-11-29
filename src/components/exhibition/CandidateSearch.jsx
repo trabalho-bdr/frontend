@@ -28,7 +28,7 @@ export default function CandidateSearch({ scope, value, onSelect, onClear }) {
     setStatus('idle');
     setOpen(false);
     setActive(-1);
-  }, [scope.ano, scope.cargo, scope.uf, scope.municipioId]);
+  }, [scope.ano, scope.cargo, scope.uf, scope.municipioId, scope.partido]);
 
   // Campo vazio e aberto: lista as primeiras candidaturas em ordem alfabética.
   const browsing = open && text.length === 0;
@@ -43,24 +43,27 @@ export default function CandidateSearch({ scope, value, onSelect, onClear }) {
     setStatus('loading');
     setItems([]);
     setActive(-1);
-    const timer = setTimeout(() => {
-      request('/bdr/q9/candidatos?' + buildCandidatosQuery(scope, text), {
-        signal: controller.signal,
-        timeout: 45000,
-      })
-        .then((result) => {
-          if (controller.signal.aborted) return;
-          const rows = result.candidatos || [];
-          setItems(rows);
-          setMore(Boolean(result.tem_mais));
-          setStatus(rows.length ? 'ready' : 'empty');
+    const timer = setTimeout(
+      () => {
+        request('/bdr/q9/candidatos?' + buildCandidatosQuery(scope, text), {
+          signal: controller.signal,
+          timeout: 45000,
         })
-        .catch((error) => {
-          if (controller.signal.aborted || error?.name === 'AbortError') return;
-          setItems([]);
-          setStatus('error');
-        });
-    }, browsing ? 0 : DEBOUNCE_MS);
+          .then((result) => {
+            if (controller.signal.aborted) return;
+            const rows = result.candidatos || [];
+            setItems(rows);
+            setMore(Boolean(result.tem_mais));
+            setStatus(rows.length ? 'ready' : 'empty');
+          })
+          .catch(() => {
+            if (controller.signal.aborted) return;
+            setItems([]);
+            setStatus('error');
+          });
+      },
+      browsing ? 0 : DEBOUNCE_MS,
+    );
     return () => {
       clearTimeout(timer);
       controller.abort();
@@ -75,6 +78,7 @@ export default function CandidateSearch({ scope, value, onSelect, onClear }) {
     scope.cargo,
     scope.uf,
     scope.municipioId,
+    scope.partido,
     attempt,
   ]);
 

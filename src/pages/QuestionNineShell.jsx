@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react';
 import { readContext } from '../data/investigationContext.js';
 import SearchSelect from '../catalog/SearchSelect.jsx';
 import {
-  ALL_OFFICES,
-  OFFICES_BY_YEAR,
+  Q9_OFFICES as officeOptions,
+  Q9_OFFICES_BY_YEAR as offices,
+  Q9_STATES as states,
   isMunicipalOffice,
 } from '../components/exhibition/publicityScope.js';
 import MoneyInvestigation from '../features/questions/q09_publicidade/MoneyInvestigation.jsx';
 import AdvertisingHistory from '../features/questions/q09_publicidade/AdvertisingHistory.jsx';
+import DigitalStory from '../features/questions/q09_publicidade/DigitalStory.jsx';
 import AdvertisingWordCloud from '../features/questions/q09_publicidade/AdvertisingWordCloud.jsx';
 import {
   loadMunicipalities,
@@ -15,16 +17,6 @@ import {
 } from '../features/questions/q09_publicidade/electionOptions.js';
 import useElectionOptions from '../features/questions/q09_publicidade/useElectionOptions.js';
 import './question-nine.css';
-
-const president = { value: 'PRESIDENTE', label: 'Presidente' };
-const officeOptions = [...ALL_OFFICES, president];
-const offices = {
-  ...OFFICES_BY_YEAR,
-  2018: [...OFFICES_BY_YEAR[2018], president.value],
-  2022: [...OFFICES_BY_YEAR[2022], president.value],
-  2026: [...OFFICES_BY_YEAR[2022], president.value],
-};
-const states = ['CE', 'MA', 'MS', 'RJ', 'RN', 'RS'];
 
 function normalize(scope) {
   const ano = offices[scope.ano] ? Number(scope.ano) : 2024;
@@ -113,13 +105,13 @@ export default function QuestionNineShell({ onGo }) {
               value={scope.cargo}
               onChange={(e) => change({ cargo: e.target.value, partido: '' })}
             >
-              {officeOptions.filter((office) => offices[scope.ano].includes(office.value)).map(
-                (office) => (
+              {officeOptions
+                .filter((office) => offices[scope.ano].includes(office.value))
+                .map((office) => (
                   <option key={office.value} value={office.value}>
                     {office.label}
                   </option>
-                ),
-              )}
+                ))}
             </select>
           </label>
           <label>
@@ -186,6 +178,7 @@ export default function QuestionNineShell({ onGo }) {
         <>
           <MoneyInvestigation scope={scope} />
           <AdvertisingHistory scope={scope} />
+          <DigitalStory scope={scope} onGo={onGo} />
           <AdvertisingWordCloud scope={scope} onGo={onGo} />
         </>
       )}

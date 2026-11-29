@@ -22,11 +22,11 @@ def modality(group):
 
 
 @lru_cache(maxsize=8)
-def load_index(consult, window, year, office, state, town, party):
+def load_index(consult, window, year, office, state, town, party, candidate=None):
     if year not in repository.ANOS or not office.strip() or (state and state not in repository.UFS):
         raise HTTPException(422, "Recorte eleitoral inválido.")
     refs = repository._fontes(consult)
-    where, params = repository._filtros_candidaturas(year, office, state, None, town)
+    where, params = repository._filtros_candidaturas(year, office, state, candidate, town)
     if party:
         if "partido" not in refs:
             raise HTTPException(503, "Cadastro de partidos indisponível.")

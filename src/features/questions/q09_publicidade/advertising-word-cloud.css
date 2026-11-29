@@ -98,3 +98,18 @@
   opacity: 0.55;
   cursor: default;
 }
+.q9-cloud-scope {
+  min-inline-size: 0;
+  margin-block: 1.2rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid #b4a789;
+}
+
+.q9-cloud-scope legend {
+  font-weight: 700;
+  padding-inline: 0.3rem;
+}
+
+.q9-cloud-scope .q9-search {
+  margin-top: 0.75rem;
+}

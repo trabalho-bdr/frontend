@@ -33,6 +33,16 @@ export const OFFICES_BY_YEAR = {
   2024: ['VEREADOR', 'PREFEITO', 'VICE-PREFEITO'],
 };
 
+const president = { value: 'PRESIDENTE', label: 'Presidente' };
+export const Q9_OFFICES = [...ALL_OFFICES, president];
+export const Q9_OFFICES_BY_YEAR = {
+  ...OFFICES_BY_YEAR,
+  2018: [...OFFICES_BY_YEAR[2018], president.value],
+  2022: [...OFFICES_BY_YEAR[2022], president.value],
+  2026: [...OFFICES_BY_YEAR[2022], president.value],
+};
+export const Q9_STATES = ['CE', 'MA', 'MS', 'RJ', 'RN', 'RS'];
+
 export function isMunicipalOffice(cargo) {
   return MUNICIPAL_OFFICES.includes(norm(cargo));
 }
@@ -82,6 +92,7 @@ export function buildCandidatosQuery(scope, busca = '') {
   });
   if (scope.uf) query.set('uf', scope.uf);
   if (scope.municipioId) query.set('id_municipio', String(scope.municipioId));
+  if (scope.partido) query.set('partido', scope.partido);
   return query;
 }
 

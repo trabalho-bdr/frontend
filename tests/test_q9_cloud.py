@@ -49,3 +49,7 @@ class Q9Cloud(unittest.TestCase):
                 self.assertEqual([row["id_despesa"] for row in detail["lancamentos"]], [2, 1, 3])
                 self.assertEqual(detail["lancamentos"][1]["descricao"], "SANTINHO SANTINHO")
                 self.assertEqual(detail["lancamentos"][0]["municipio"], "Cidade MA")
+                scoped = cloud.load_index(consult, 1, 2024, "PREFEITO", "MA", "100", "PT", "a")
+                self.assertEqual(cloud.explore(scoped, "Santinhos")["termos"][0]["candidaturas"], 1)
+                detail = cloud.evidence(consult, cloud.explore(scoped, term="santinho"), 0)
+                self.assertEqual([row["id_despesa"] for row in detail["lancamentos"]], [2, 1])

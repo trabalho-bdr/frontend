@@ -2,6 +2,27 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadMunicipalities } from '../src/features/questions/q09_publicidade/electionOptions.js';
 
+test('carrega a lista de municípios da UF em uma requisição', async () => {
+  let calls = 0;
+  const rows = await loadMunicipalities('MA', {}, async (path) => {
+    calls += 1;
+    assert.equal(path, '/catalogo/estados/MA/municipios?completo=true');
+    return {
+      total: 2,
+      limit: 1500,
+      rows: [
+        { id: 1, nome: 'São Luís' },
+        { id: 2, nome: 'Açailândia' },
+      ],
+    };
+  });
+  assert.equal(calls, 1);
+  assert.deepEqual(
+    rows.map(({ id }) => id),
+    [2, 1],
+  );
+});
+
 test('fetches all municipality pages and sorts the complete list in Portuguese', async () => {
   const source = ['Bom Lugar', 'São Luís', 'Imperatriz', 'Timon', 'Açailândia'];
   const offsets = [];

@@ -65,13 +65,16 @@ def _recorte(refs, ano, cargo, uf, id_candidatura=None, id_municipio=None):
 
 
 def _buscar_candidatos(
-    consultar, refs, ano, cargo, uf, busca="", id_candidatura=None, id_municipio=None
+    consultar, refs, ano, cargo, uf, busca="", id_candidatura=None, id_municipio=None, partido=None
 ):
     if not all(t in refs for t in ("candidato", "municipio", "partido")):
         raise HTTPException(
             503, "O banco não contém o cadastro necessário para pesquisar candidatos."
         )
     source, where, params = _recorte(refs, ano, cargo, uf, id_candidatura, id_municipio)
+    if partido:
+        where += " AND upper(trim(p.sigla))=?"
+        params.append(partido.strip().upper())
     if busca:
         where += """ AND (contains(upper(strip_accents(coalesce(c.nome_urna,''))),?)
             OR contains(upper(strip_accents(coalesce(a.nome_civil,''))),?))"""
@@ -89,7 +92,7 @@ def _buscar_candidatos(
     )
 
 
-def candidatos(consultar, ano, cargo, busca="", uf=None, id_municipio=None):
+def candidatos(consultar, ano, cargo, busca="", uf=None, id_municipio=None, partido=None):
     if ano not in ANOS or not cargo or not cargo.strip():
         raise HTTPException(422, "Selecione um ano e cargo válidos para a Q9.")
     uf = uf.upper() if uf else None
@@ -101,7 +104,8 @@ def candidatos(consultar, ano, cargo, busca="", uf=None, id_municipio=None):
     if len(busca) > 120:
         raise HTTPException(422, "A busca aceita até 120 caracteres.")
     rows = _buscar_candidatos(
-        consultar, _fontes(consultar), ano, cargo, uf, busca, id_municipio=id_municipio
+        consultar, _fontes(consultar), ano, cargo, uf, busca,
+        id_municipio=id_municipio, partido=partido,
     )
     return {"candidatos": rows[:20], "tem_mais": len(rows) > 20}
 
@@ -159,7 +163,9 @@ def _classificar(categoria):
     )
 
 
-def _normalizacao_do_recorte(consultar, refs):
+def _normalizacao_do_recorte(
+    consultar, refs, fonte_categorias="unnest(?::VARCHAR[]) AS recorte(categoria)"
+):
     """Reusa a definição instalada, trocando só a entrada da view gerada.
 
     A view global aplica regex sobre todas as descrições de despesas antes
@@ -199,6 +205,7 @@ def _normalizacao_do_recorte(consultar, refs):
         fragment_1=refs["vw_q9_aliases_categorias"],
         fragment_2=schema,
         fragment_3=definicao[entrada.end() :].rstrip().rstrip(";"),
+        fragment_4=fonte_categorias,
     )
 
 
