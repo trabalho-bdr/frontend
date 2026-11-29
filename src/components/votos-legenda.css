@@ -1,19 +1,20 @@
 .vl-dossier {
-  --vl-paper: #f3f1eb;
-  --vl-white: #fffdf7;
-  --vl-ink: #26352d;
-  --vl-muted: #626d65;
-  --vl-line: #d3d9d1;
-  --vl-green: #236345;
-  --vl-orange: #974b28;
-  --vl-nominal: #aebfb1;
-  --vl-soft: #e6eee7;
+  --vl-paper: #f4f2ec;
+  --vl-white: #fffdf8;
+  --vl-ink: #29362e;
+  --vl-muted: #697268;
+  --vl-line: #d4d9d0;
+  --vl-green: #285b42;
+  --vl-soft: #e4ece3;
+  --vl-nominal: #b7c6b9;
+  --vl-orange: #94502a;
   max-width: 1060px;
   margin: auto;
+  color: var(--vl-ink);
+  background: var(--vl-paper);
   font:
     16px/1.5 Arial,
     sans-serif;
-  color: var(--vl-ink);
 }
 .vl-dossier * {
   box-sizing: border-box;
@@ -21,10 +22,10 @@
 .vl-dossier h3,
 .vl-dossier h4,
 .vl-dossier h5 {
+  margin: 0;
+  font-style: normal;
   text-transform: none;
   letter-spacing: normal;
-  font-style: normal;
-  margin: 0;
 }
 .vl-dossier h3 {
   font:
@@ -39,12 +40,13 @@
   margin: 8px 0;
 }
 .vl-dossier button,
+.vl-dossier input,
 .vl-dossier select {
   font: inherit;
   color: var(--vl-ink);
+  min-height: 44px;
   border: 1px solid var(--vl-line);
   background: var(--vl-white);
-  min-height: 44px;
   padding: 10px 13px;
   border-radius: 0;
   text-transform: none;
@@ -56,302 +58,269 @@
 .vl-dossier button:hover {
   background: var(--vl-soft);
 }
-.vl-dossier button:disabled,
-.vl-dossier select:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
 .vl-dossier :focus-visible {
-  outline: 3px solid var(--vl-orange);
+  outline: 3px solid var(--vl-green);
   outline-offset: 4px;
 }
 .vl-dossier [hidden] {
   display: none !important;
 }
 .vl-dossier label {
-  font-size: 13px;
+  font-size: 12px;
   min-width: 0;
 }
 .vl-dossier select {
   width: 100%;
   min-width: 0;
 }
-.vl-scope {
+.vl-toolbar {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+  gap: 16px;
+  padding: 20px 0;
   border-top: 1px solid var(--vl-ink);
   border-bottom: 1px solid var(--vl-line);
 }
-.vl-scope > summary {
-  display: flex;
-  justify-content: space-between;
-  gap: 24px;
-  align-items: center;
-  padding: 18px 0;
-  font-size: 14px;
-  list-style: none;
-  cursor: pointer;
+.vl-toolbar > label {
+  display: grid;
+  gap: 7px;
 }
-.vl-scope > summary::-webkit-details-marker {
+.vl-location-search {
+  position: relative;
+  min-width: 0;
+}
+.vl-location-search > label {
+  display: block;
+  margin-bottom: 7px;
+}
+.vl-search-field {
+  position: relative;
+}
+.vl-search-field input {
+  width: 100%;
+  padding-right: 85px;
+}
+.vl-search-field input::-webkit-search-cancel-button {
   display: none;
 }
-.vl-scope > summary b {
-  font-size: 13px;
-  font-weight: normal;
+.vl-dossier .vl-clear-place {
+  position: absolute;
+  right: 8px;
+  top: 5px;
+  border: 0;
+  min-height: 34px;
+  padding: 5px 10px;
+  font-size: 12px;
   color: var(--vl-green);
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  background: none;
+}
+.vl-search-popover {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  background: var(--vl-white);
+  border: 1px solid var(--vl-line);
+  box-shadow: 0 8px 20px var(--vl-line);
+  max-height: 330px;
+  overflow: auto;
+}
+.vl-search-popover [role='option'] {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  border-bottom: 1px solid var(--vl-line);
+  background: none;
+}
+.vl-search-popover [aria-selected='true'] {
+  background: var(--vl-soft);
+}
+.vl-search-popover small {
+  font-size: 11px;
+  color: var(--vl-muted);
   white-space: nowrap;
 }
-.vl-scope > button {
-  font-size: 13px;
-  margin-bottom: 18px;
+.vl-search-status {
+  padding: 12px 14px;
+  color: var(--vl-muted);
+  font-size: 12px;
 }
-.vl-breadcrumbs {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  flex-wrap: wrap;
+.vl-main-comparison {
+  padding: 28px 0;
+}
+.vl-context {
   font-size: 13px;
 }
-.vl-breadcrumbs button {
-  border: 0;
-  padding: 4px 0;
-  background: none;
-  color: var(--vl-green);
-  text-decoration: underline;
+.vl-comparison-scroll {
+  overflow-x: auto;
+  margin-top: 24px;
+  border-top: 1px solid var(--vl-line);
+}
+.vl-comparison-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.vl-party-column {
+  width: 130px;
+}
+.vl-expand-column {
+  width: 45px;
+}
+.vl-comparison-table thead th {
+  padding: 15px 13px;
+  font-size: 12px;
+  color: var(--vl-muted);
+  font-weight: normal;
+  text-align: left;
+}
+.vl-comparison-table thead th:first-child {
+  padding-left: 0;
+}
+.vl-comparison-table thead button {
+  width: 100%;
+  font-size: 13px;
   min-height: 35px;
+  padding: 6px 10px;
 }
-.vl-filters {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-  margin: 15px 0;
+.vl-comparison-table thead [aria-pressed='true'] {
+  background: var(--vl-green);
+  border-color: var(--vl-green);
+  color: var(--vl-white);
 }
-.vl-filters label {
-  display: grid;
-  gap: 6px;
+.vl-comparison-table tbody th,
+.vl-comparison-table tbody td {
+  border-top: 1px solid var(--vl-line);
+  padding: 0 13px;
+  text-align: left;
+  vertical-align: middle;
 }
-.vl-filters small {
+.vl-comparison-table tbody th {
+  padding-left: 0;
+}
+.vl-comparison-table tbody tr:hover {
+  background: var(--vl-soft);
+}
+.vl-dossier .vl-name-button {
+  padding: 20px 0;
+  border: 0;
+  width: 100%;
+  text-align: left;
+  background: none;
+  font-size: 16px;
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+.vl-dossier .vl-value-button {
+  display: block;
+  width: 100%;
+  border: 0;
+  padding: 18px 0;
+  background: none;
+  text-align: left;
+}
+.vl-value-button strong {
+  display: block;
+  font-size: 21px;
+  font-weight: normal;
+  font-variant-numeric: tabular-nums;
+}
+.vl-percent-track {
+  display: block;
+  height: 12px;
+  background: var(--vl-nominal);
+  margin-top: 8px;
+}
+.vl-percent-track > i {
+  display: block;
+  background: var(--vl-green);
+  height: 100%;
+}
+.vl-no-value {
+  display: block;
+  margin-top: 8px;
   font-size: 11px;
   color: var(--vl-muted);
 }
-.vl-sheet {
-  padding: 26px 0;
-  margin-top: 18px;
+.vl-dossier .vl-expand-button {
+  border: 0;
+  background: none;
+  padding: 10px 0;
+  width: 100%;
+  color: var(--vl-green);
+  font-size: 23px;
 }
-.vl-sheet + .vl-sheet {
-  border-top: 1px solid var(--vl-line);
-  margin-top: 8px;
+.vl-selected-party {
+  background: var(--vl-soft);
 }
-.vl-state {
-  padding: 24px 0;
-  font-size: 14px;
+.vl-comparison-table td.vl-detail-cell {
+  padding: 0;
+  background: var(--vl-white);
 }
-.vl-state button {
-  font-size: 12px;
-  padding: 7px 10px;
+.vl-party-detail {
+  padding: 20px 24px;
 }
 .vl-heading {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 18px;
+  gap: 20px;
 }
-.vl-reference-control {
+.vl-dossier .vl-close-detail {
+  font-size: 12px;
+  min-height: 34px;
+  padding: 5px 10px;
+}
+.vl-chart-note {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
+  gap: 20px;
   font-size: 12px;
   color: var(--vl-muted);
-  margin: 18px 0 6px;
-}
-.vl-reference-control label {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 12px;
-}
-.vl-reference-control input {
-  accent-color: var(--vl-green);
-  width: 16px;
-  height: 16px;
-}
-.vl-history-scroll {
-  overflow-x: auto;
-}
-.vl-history {
-  display: block;
-  width: 100%;
-  min-width: 700px;
-  font:
-    13px Arial,
-    sans-serif;
-  overflow: visible;
-}
-.vl-gridline {
-  stroke: var(--vl-line);
-  stroke-width: 1;
-}
-.vl-selected-year {
-  stroke: var(--vl-muted);
-  stroke-width: 1;
-  stroke-dasharray: 3 6;
-  opacity: 0.4;
-}
-.vl-tick {
-  fill: var(--vl-muted);
-  font-size: 11px;
-}
-.vl-trend {
-  stroke: var(--vl-series);
-  stroke-width: 2;
-  fill: none;
-}
-.vl-reference {
-  stroke-dasharray: 7 5;
-}
-.vl-point {
-  cursor: pointer;
-}
-.vl-point circle {
-  fill: var(--vl-series);
-}
-.vl-point .vl-hit {
-  fill: transparent;
-}
-.vl-label-guide {
-  stroke: var(--vl-series);
-  stroke-width: 1;
-  fill: none;
-}
-.vl-end-label {
-  fill: var(--vl-series);
-  font-size: 12px;
-}
-.vl-year-controls {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 15px;
-  font-size: 12px;
-  color: var(--vl-muted);
-  margin-top: 12px;
-}
-.vl-year-controls > div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  justify-content: end;
-}
-.vl-year-controls button {
-  font-size: 12px;
-  min-height: 36px;
-  padding: 6px 12px;
-}
-.vl-year-controls button[aria-pressed='true'] {
-  background: var(--vl-green);
-  color: var(--vl-white);
-  border-color: var(--vl-green);
+  margin-top: 15px;
 }
 .vl-foot {
   font-size: 12px;
 }
-.vl-legend {
-  display: flex;
-  gap: 22px;
+.vl-location-note {
   font-size: 12px;
-  flex-wrap: wrap;
-  margin: 20px 0 12px;
+  padding: 14px 16px;
+  background: var(--vl-soft);
+  margin-top: 20px !important;
 }
-.vl-legend > span {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.vl-legend i {
-  width: 11px;
-  height: 11px;
-  background: var(--vl-nominal);
-}
-.vl-legend > span + span i {
-  background: var(--vl-green);
-}
-.vl-party {
-  border-top: 1px solid var(--vl-line);
-}
-.vl-dossier .vl-party-row {
-  display: grid;
-  grid-template-columns: 90px minmax(0, 1fr) 75px 20px;
-  align-items: center;
-  gap: 20px;
-  width: 100%;
+.vl-state {
   padding: 22px 0;
-  border: 0;
-  background: none;
-  text-align: left;
+  font-size: 14px;
 }
-.vl-party-row > strong {
-  font-size: 16px;
-  overflow-wrap: anywhere;
+.vl-state button {
+  font-size: 12px;
+  min-height: 36px;
+  padding: 6px 10px;
 }
-.vl-party-votes {
-  display: block;
-  min-width: 0;
-}
-.vl-meter {
-  display: block;
-  height: 24px;
-  background: var(--vl-paper);
-}
-.vl-meter > i {
-  height: 100%;
-  display: block;
-  background: var(--vl-green);
-}
-.vl-composition > span {
-  height: 100%;
+.vl-detail-summary {
   display: flex;
-}
-.vl-composition i {
-  display: block;
-  height: 100%;
-  background: var(--vl-nominal);
-}
-.vl-composition i + i {
-  background: var(--vl-green);
-}
-.vl-counts {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 26px;
+  margin: 18px 0;
   font-size: 12px;
   color: var(--vl-muted);
-  margin-top: 5px;
 }
-.vl-seat-count {
-  text-align: right;
-}
-.vl-seat-count b {
-  display: block;
-  font:
-    28px/1 Georgia,
-    serif;
-}
-.vl-seat-count > span {
-  font-size: 11px;
-  color: var(--vl-muted);
-}
-.vl-chevron {
-  font-size: 23px;
-  color: var(--vl-green);
-  text-align: right;
+.vl-detail-summary b {
+  font-size: 18px;
+  font-weight: normal;
+  color: var(--vl-ink);
+  margin-right: 4px;
 }
 .vl-seats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-  padding: 0 0 20px 110px;
+  gap: 16px;
+  margin-top: 18px;
 }
 .vl-dossier .vl-seats button {
   padding: 12px 0;
@@ -374,11 +343,11 @@
   margin: 5px 0;
 }
 .vl-seats span {
-  font-size: 12px;
+  font-size: 11px;
   color: var(--vl-muted);
 }
 .vl-territories {
-  padding: 0 0 18px 110px;
+  margin-top: 15px;
 }
 .vl-dossier .vl-territories > button {
   display: grid;
@@ -394,12 +363,12 @@
   font-size: 14px;
 }
 .vl-territories small {
-  font-size: 12px;
   color: var(--vl-muted);
+  font-size: 12px;
 }
 .vl-territories strong {
-  text-align: right;
   font-size: 13px;
+  text-align: right;
 }
 .vl-comparison {
   border-top: 1px solid var(--vl-line);
@@ -409,11 +378,6 @@
 .vl-compare-action {
   font-size: 13px !important;
   margin-top: 18px;
-}
-.vl-heading button {
-  font-size: 12px;
-  padding: 7px 12px;
-  min-height: 36px;
 }
 .vl-pair-select {
   display: grid;
@@ -438,41 +402,22 @@
 .vl-pair-row span {
   color: var(--vl-muted);
 }
+.vl-meter {
+  display: block;
+  height: 24px;
+  background: var(--vl-paper);
+}
+.vl-meter > i {
+  display: block;
+  height: 100%;
+  background: var(--vl-green);
+}
 .vl-out .vl-meter > i {
   background: var(--vl-orange);
 }
-.vl-method {
-  border-top: 1px solid var(--vl-line);
-  padding: 20px 0;
-  font-size: 12px;
-}
-.vl-method summary {
-  cursor: pointer;
-  color: var(--vl-muted);
-}
-.vl-method p {
-  max-width: 800px;
-}
-.vl-table {
-  overflow: auto;
-}
-.vl-table table {
-  width: 100%;
-  border-collapse: collapse;
-}
-.vl-table th,
-.vl-table td {
-  text-align: left;
-  padding: 8px;
-  border-bottom: 1px solid var(--vl-line);
-}
-.vl-method > button {
-  margin-top: 15px;
-  font-size: 12px;
-}
 .vl-ranking {
   border-top: 1px solid var(--vl-line);
-  margin-top: 22px;
+  margin-top: 8px;
 }
 .vl-ranking > summary {
   display: flex;
@@ -564,54 +509,77 @@
   font-weight: normal;
   font-variant-numeric: tabular-nums;
 }
+.vl-method {
+  border-top: 1px solid var(--vl-line);
+  padding: 20px 0;
+  font-size: 12px;
+}
+.vl-method summary {
+  cursor: pointer;
+  color: var(--vl-muted);
+}
+.vl-method p {
+  max-width: 800px;
+}
+.vl-method > button {
+  font-size: 12px;
+  margin-top: 15px;
+}
+.vl-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
 @media (max-width: 700px) {
   .vl-dossier h3 {
     font-size: 23px;
   }
-  .vl-scope > summary {
-    gap: 12px;
-    align-items: start;
-  }
-  .vl-scope > summary > span {
-    max-width: 65%;
-    font-size: 12px;
-  }
-  .vl-filters {
+  .vl-toolbar {
     grid-template-columns: 1fr;
-    gap: 12px;
+    gap: 13px;
   }
-  .vl-dossier .vl-party-row {
-    grid-template-columns: 1fr 50px 15px;
-    gap: 10px;
-    padding: 18px 0;
+  .vl-party-column {
+    width: 90px;
   }
-  .vl-party-votes {
-    grid-column: 1/-1;
-    grid-row: 2;
+  .vl-expand-column {
+    width: 34px;
   }
-  .vl-seat-count {
-    grid-row: 1;
-    grid-column: 2;
+  .vl-comparison-table thead th,
+  .vl-comparison-table tbody td {
+    padding-right: 10px;
+    padding-left: 10px;
   }
-  .vl-chevron {
-    grid-row: 1;
-    grid-column: 3;
+  .vl-dossier .vl-name-button {
+    font-size: 13px;
   }
-  .vl-seat-count b {
-    font-size: 24px;
+  .vl-value-button strong {
+    font-size: 18px;
   }
-  .vl-counts {
-    font-size: 11px;
+  .vl-chart-note {
+    display: block;
+  }
+  .vl-chart-note span {
+    display: block;
+    margin: 5px 0;
+  }
+  .vl-party-detail {
+    padding: 18px 14px;
   }
   .vl-seats {
-    padding-left: 0;
     grid-template-columns: 1fr;
+    gap: 14px;
   }
-  .vl-dossier .vl-seats button {
-    border-top: 1px solid var(--vl-line);
+  .vl-detail-summary {
+    gap: 14px;
   }
-  .vl-territories {
-    padding-left: 0;
+  .vl-detail-summary b {
+    font-size: 16px;
   }
   .vl-dossier .vl-territories > button {
     grid-template-columns: minmax(0, 1fr) 75px 65px;
@@ -623,16 +591,6 @@
   }
   .vl-pair-row > div:first-child {
     display: block;
-  }
-  .vl-year-controls {
-    display: block;
-  }
-  .vl-year-controls > div {
-    margin-top: 8px;
-    justify-content: start;
-  }
-  .vl-sheet {
-    padding: 22px 0;
   }
   .vl-rank-grid {
     grid-template-columns: 1fr;
@@ -653,49 +611,86 @@
   .vl-heading h4 {
     font-size: 16px;
   }
+  .vl-search-popover small {
+    white-space: normal;
+    text-align: right;
+  }
 }
 
-.vl-history-rows {
-  min-width: 680px;
+.vl-candidate {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+  text-align: left;
 }
-.vl-history-column {
-  fill: var(--vl-muted);
+.vl-candidate-photo {
+  min-width: 0;
+}
+.vl-candidate-photo .catalog-portrait {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 76px;
+  height: 102px;
+  border: 1px solid var(--vl-line);
+  background: var(--vl-paper);
+  overflow: hidden;
+}
+.vl-candidate-photo .catalog-portrait img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.vl-candidate-photo .catalog-portrait > span {
+  font-size: 21px;
+  font-weight: normal;
+  color: var(--vl-muted);
+}
+.vl-candidate-photo > small {
+  display: block;
+  font-size: 10px;
+  line-height: 1.35;
+  color: var(--vl-muted);
+  margin-top: 5px;
+}
+.vl-candidate-text > strong {
+  display: block;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.vl-candidate-text > b {
+  display: block;
+  font-size: 18px;
+  margin: 6px 0;
+}
+.vl-candidate-text > span {
+  display: block;
   font-size: 12px;
+  color: var(--vl-muted);
 }
-.vl-history-column.vl-active-year {
-  fill: var(--vl-green);
-  font-weight: bold;
+.vl-pair-row > .vl-candidate {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  justify-content: start;
+  align-items: start;
+  margin-bottom: 14px;
 }
-.vl-year-band {
-  fill: var(--vl-soft);
-  opacity: 0.65;
+.vl-pair-row .vl-candidate-text > strong {
+  font-size: 16px;
 }
-.vl-row-name {
-  fill: var(--vl-ink);
-  font-size: 13px;
-  font-weight: bold;
+.vl-dossier .vl-seats button {
+  border-top-color: var(--vl-line);
 }
-.vl-row-value {
-  fill: var(--vl-ink);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
-.vl-missing-value {
-  fill: var(--vl-muted);
-  font-size: 12px;
-}
-.vl-row-baseline {
-  stroke: var(--vl-line);
-  stroke-width: 1;
-  stroke-dasharray: 2 5;
-  opacity: 0.6;
-}
-.vl-history-row:hover {
-  background: var(--vl-soft);
-}
-.vl-history-row .vl-trend {
-  stroke-width: 2;
-}
-.vl-history-row .vl-reference {
-  stroke-dasharray: 5 4;
+@media (max-width: 700px) {
+  .vl-candidate,
+  .vl-pair-row > .vl-candidate {
+    grid-template-columns: 64px minmax(0, 1fr);
+    gap: 12px;
+  }
+  .vl-candidate-photo .catalog-portrait {
+    width: 64px;
+    height: 86px;
+  }
 }

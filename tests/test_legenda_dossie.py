@@ -4,7 +4,7 @@ from pathlib import Path
 from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'server'))
 from legenda_investigacao import (_legenda_resultados, legenda_disputa, legenda_panorama,
-                                  historico_partidos, resumo_partidos, ranking_territorios)
+                                  historico_partidos, resumo_partidos, ranking_territorios, _attach_legenda_photos)
 from fastapi import HTTPException
 
 
@@ -19,26 +19,29 @@ class LegendaDossieTests(unittest.TestCase):
             'CREATE TABLE pipeline_bdr_der_completo_v4.main.Municipio(id_municipio INT,nome VARCHAR,uf VARCHAR)',
             'CREATE TABLE pipeline_bdr_der_completo_v4.main.Partido(id_partido INT,sigla VARCHAR)',
             'CREATE TABLE pipeline_bdr_der_completo_v4.main.Votos_Partido_Municipio(id_eleicao INT,id_municipio INT,id_partido INT,turno INT,votos_legenda INT,votos_nominais INT)',
-            'CREATE TABLE pipeline_bdr_der_completo_v4.main.Candidatura(id_candidatura VARCHAR,nome_urna VARCHAR,id_partido INT,id_eleicao INT,id_municipio INT,uf VARCHAR)',
+            'CREATE TABLE pipeline_bdr_der_completo_v4.main.Candidatura(id_candidatura VARCHAR,nome_urna VARCHAR,id_partido INT,id_eleicao INT,id_municipio INT,uf VARCHAR,id_candidato VARCHAR)',
             'CREATE TABLE pipeline_bdr_der_completo_v4.main.Resultado_Candidatura(id_candidatura VARCHAR,votos INT,resultado VARCHAR)',
             "INSERT INTO pipeline_bdr_der_completo_v4.main.Eleicao VALUES(1,2024,'VEREADOR',1,'ORDINÁRIA'),(2,2024,'VEREADOR',1,'SUPLEMENTAR')",
             "INSERT INTO pipeline_bdr_der_completo_v4.main.Municipio VALUES(1,'Cidade','CE'),(2,'Outra','CE')",
             "INSERT INTO pipeline_bdr_der_completo_v4.main.Partido VALUES(1,'A'),(2,'B')",
             'INSERT INTO pipeline_bdr_der_completo_v4.main.Votos_Partido_Municipio VALUES(1,1,1,1,100,300),(1,1,2,1,0,500),(1,2,2,1,900,900),(2,1,1,1,999,999)',
-            "INSERT INTO pipeline_bdr_der_completo_v4.main.Candidatura VALUES('a','Ana',1,1,1,'CE'),('b','Bia',2,1,1,'CE'),('c','Caio',2,1,2,'CE')",
+            "INSERT INTO pipeline_bdr_der_completo_v4.main.Candidatura VALUES('a','Ana',1,1,1,'CE','person-a'),('b','Bia',2,1,1,'CE','person-b'),('c','Caio',2,1,2,'CE','person-c')",
             "INSERT INTO pipeline_bdr_der_completo_v4.main.Resultado_Candidatura VALUES('a',300,'ELEITO POR QP'),('b',500,'SUPLENTE'),('c',900,'ELEITO POR MÉDIA')",
         ]:con.execute(sql)
         def run(sql,params):
             result=con.execute(sql.replace("{db}", "pipeline_bdr_der_completo_v4"),params)
             columns=[d[0] for d in result.description]
             return [dict(zip(columns,row)) for row in result.fetchall()]
-        with patch('legenda_investigacao.read',side_effect=run):
+        with patch('legenda_investigacao.read',side_effect=run), patch('catalogo.attach_photos') as photos:
             result=legenda_disputa(2024,'VEREADOR','CE','1')
             panorama=legenda_panorama()
             history=historico_partidos('VEREADOR','CE','')
             summary=resumo_partidos(2024,'VEREADOR','CE','')
             ranking=ranking_territorios(2024,'VEREADOR','CE','municipios','')
             party_ranking=ranking_territorios(2024,'VEREADOR','CE','municipios','2')
+        photos.assert_called_once()
+        self.assertEqual({r['id_candidato'] for r in photos.call_args.args[0]},{'person-a','person-b'})
+        self.assertTrue(all(r['ano']==2024 for r in photos.call_args.args[0]))
         self.assertEqual(result['candidaturas'],2)
         self.assertEqual(sum(p['legenda'] for p in result['partidos']),100)
         self.assertEqual(result['comparacoes'][0]['eleito']['nome'],'Ana')
@@ -71,6 +74,21 @@ class LegendaDossieTests(unittest.TestCase):
         self.assertEqual(result['comparacoes'][0]['eleito']['id'],'a')
         self.assertEqual(result['comparacoes'][0]['nao_eleito']['id'],'c')
 
+    def test_photo_enrichment_preserves_missing_and_historical_reference(self):
+        rows=[{'id':'a','id_candidato':'person-a','ano':2020,'nome':'A'},
+              {'id':'b','id_candidato':'person-b','ano':2020,'nome':'B'}]
+        def attach(items):
+            items[0].update(foto_url='/api/catalogo/fotos/reference-a',foto_ano=2024,foto_referencia=True)
+        with patch('catalogo.attach_photos',side_effect=attach):
+            _attach_legenda_photos(rows)
+        self.assertEqual(rows[0]['foto_ano'],2024)
+        self.assertTrue(rows[0]['foto_referencia'])
+        self.assertIsNone(rows[1]['foto_url'])
+        with patch('catalogo.attach_photos',side_effect=RuntimeError('Photo source unavailable')):
+            _attach_legenda_photos(rows)
+        self.assertEqual(len(rows),2)
+        self.assertTrue(all(row['foto_url'] is None for row in rows))
+
     def test_missing_votes_not_zero_and_no_false_comparisons(self):
         rows=[{'id':'a','id_partido':1,'partido':'A','nome':'A','votos':None,'resultado':'ELEITO'},
               {'id':'b','id_partido':2,'partido':'B','nome':'B','votos':10,'resultado':'SUPLENTE'}]
@@ -94,7 +112,8 @@ class LegendaDossieTests(unittest.TestCase):
             with self.assertRaises(HTTPException):call()
 
     def test_rankings_accept_real_party_hashes_as_bound_values(self):
-        identifiers=['7e2cec5c02d27447221fa2896422f0c9','f539d020af4d4d8c88d290e8f9763204']
+        identifiers=['7e2cec5c02d27447221fa2896422f0c9','f539d020af4d4d8c88d290e8f9763204',
+                     'aff2cf3c2c540cac252ffbc78fd6bcb6']
         for party_id in identifiers:
             with self.subTest(party_id=party_id):
                 with patch('legenda_investigacao.read',return_value=[]) as query:

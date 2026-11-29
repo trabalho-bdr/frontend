@@ -124,7 +124,28 @@ def legenda_disputa(ano: int = 2024, cargo: str = 'VEREADOR', uf: str = '', muni
     votes = read(query_sql("questions/q05_votos_legenda/sql/disputa_votos.sql"), [ano,cargo,uf,municipio,municipio])
     candidates = read(query_sql("questions/q05_votos_legenda/sql/disputa_candidaturas.sql"),
       [ano,cargo,uf,municipio,municipio])
-    return _legenda_resultados(votes, candidates)
+    result = _legenda_resultados(votes, candidates)
+    visible = {row['id']: row for party in result['partidos'] for row in party['eleitos']}
+    for pair in result['comparacoes']:
+        for row in (pair['eleito'], pair['nao_eleito']):
+            visible[row['id']] = row
+    _attach_legenda_photos(list(visible.values()))
+    return result
+
+
+def _attach_legenda_photos(rows):
+    """Reuse the catalog's identity-validated portraits only for visible records."""
+    for row in rows:
+        row.update(foto_url=None, foto_ano=None, foto_referencia=False)
+    if not any(row.get('id_candidato') for row in rows):
+        return
+    try:
+        from catalogo import attach_photos
+        attach_photos(rows)
+    except Exception:
+        # An unavailable photo source must not suppress the electoral records.
+        for row in rows:
+            row.update(foto_url=None, foto_ano=None, foto_referencia=False)
 
 
 def _scope(cargo, uf, municipio, ano=None):

@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { request, getMunicipios } from '../data/client.js';
+import { request } from '../data/client.js';
+import LegendaLocationSearch from './LegendaLocationSearch.jsx';
+import LegendaCandidate from './LegendaCandidate.jsx';
 import { states } from '../data/catalog.js';
 import { readContext } from '../data/investigationContext.js';
 import {
@@ -8,7 +10,6 @@ import {
   electionYears,
   hasNumber,
   partySeries,
-  aggregateSeries,
   rankExtremes,
 } from '../data/legenda.js';
 import './votos-legenda.css';
@@ -68,136 +69,123 @@ function QueryMessage({ query, onRetry }) {
   ) : null;
 }
 
-function History({ rows, cargo, ano, onYear, reference }) {
-  const series = useMemo(() => {
-    const all = partySeries(rows, cargo);
-    return reference ? [aggregateSeries(rows, cargo), ...all] : all;
-  }, [rows, cargo, reference]);
-  const allYears = electionYears(cargo);
-  const knownYears = series.flatMap((s) =>
-    s.points.filter((p) => hasNumber(p.valor)).map((p) => p.ano),
-  );
-  const years = knownYears.length
-    ? allYears.filter((year) => year >= Math.min(...knownYears) && year <= Math.max(...knownYears))
-    : allYears;
-  const maximum = Math.max(
-    5,
-    ...series.flatMap((s) =>
-      s.points.filter((p) => hasNumber(p.valor)).map((p) => Math.ceil(p.valor / 5) * 5),
-    ),
-  );
-  const rowHeight = 78,
-    headerHeight = 42,
-    height = headerHeight + series.length * rowHeight;
-  const x = (year) =>
-    years.length === 1 ? 570 : 230 + ((year - years[0]) / (years.at(-1) - years[0])) * 680;
-  const y = (value, index) => headerHeight + index * rowHeight + 64 - (value / maximum) * 34;
+function ComparisonTable({ rows, cargo, ano, expanded, onYear, onOpen, renderDetail }) {
+  const series = useMemo(() => partySeries(rows, cargo), [rows, cargo]);
+  const years = [...new Set(rows.map((r) => Number(r.ano)))]
+    .filter((y) => electionYears(cargo).includes(y))
+    .sort((a, b) => a - b);
   if (!series.length) return null;
   return (
-    <>
-      <p className="vl-foot">
-        Uma linha por partido. Mesmos anos e escala de 0 a {count(maximum)}% em todas as linhas.
-      </p>
-      <div className="vl-history-scroll">
-        <svg
-          className="vl-history vl-history-rows"
-          viewBox={`0 0 1000 ${height}`}
-          role="group"
-          aria-label="Histórico separado por partido, com a mesma escala"
-        >
-          <text x={16} y={25} className="vl-history-column">
-            Partido
-          </text>
-          {years.includes(ano) && (
-            <rect className="vl-year-band" x={x(ano) - 34} y={0} width={68} height={height} />
-          )}
-          {years.map((year) => (
-            <text
-              key={year}
-              x={x(year)}
-              y={25}
-              textAnchor="middle"
-              className={year === ano ? 'vl-history-column vl-active-year' : 'vl-history-column'}
-            >
-              {year}
-            </text>
+    <div className="vl-comparison-scroll">
+      <table
+        className="vl-comparison-table"
+        style={{ minWidth: Math.max(540, 180 + years.length * 170) }}
+      >
+        <caption className="vl-sr-only">
+          Votos de legenda dentro da votação de cada partido, por eleição
+        </caption>
+        <colgroup>
+          <col className="vl-party-column" />
+          {years.map((y) => (
+            <col key={y} />
           ))}
-          {series.map((s, index) => {
-            const top = headerHeight + index * rowHeight;
-            let path = '',
-              previous = null;
-            const points = s.points.filter((p) => years.includes(p.ano));
-            for (const p of points) {
-              if (!hasNumber(p.valor)) {
-                previous = null;
-                continue;
-              }
-              path += (previous ? ' L ' : ' M ') + x(p.ano) + ' ' + y(p.valor, index);
-              previous = p;
-            }
-            return (
-              <g
-                key={s.id}
-                className="vl-history-row"
-                aria-label={s.name}
-                style={{
-                  '--vl-series': s.id === 'agregado' ? 'var(--vl-muted)' : 'var(--vl-green)',
-                }}
-              >
-                <line x1={0} x2={980} y1={top} y2={top} className="vl-gridline" />
-                <text x={16} y={top + 43} className="vl-row-name">
-                  {s.name}
-                </text>
-                <line x1={215} x2={930} y1={top + 64} y2={top + 64} className="vl-row-baseline" />
-                <path
-                  className={'vl-trend ' + (s.id === 'agregado' ? 'vl-reference' : '')}
-                  d={path}
-                />
-                {points.map((p) =>
-                  hasNumber(p.valor) ? (
-                    <g
-                      key={p.ano}
-                      className="vl-point"
-                      role="button"
-                      tabIndex={0}
-                      aria-label={`${s.name}, ${p.ano}: ${percent(p.valor)}. Abrir eleição.`}
-                      onClick={() => onYear(p.ano)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          onYear(p.ano);
-                        }
+          <col className="vl-expand-column" />
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col">Partido</th>
+            {years.map((year) => (
+              <th scope="col" key={year}>
+                <button type="button" aria-pressed={ano === year} onClick={() => onYear(year)}>
+                  {year}
+                </button>
+              </th>
+            ))}
+            <th scope="col">
+              <span className="vl-sr-only">Abrir detalhe</span>
+            </th>
+          </tr>
+        </thead>
+        {series.map((p) => (
+          <tbody key={p.id}>
+            <tr className={expanded === p.id ? 'vl-selected-party' : ''}>
+              <th scope="row">
+                <button
+                  type="button"
+                  className="vl-name-button"
+                  aria-expanded={expanded === p.id}
+                  aria-controls={'vl-detail-' + p.id}
+                  onClick={() => onOpen(p.id)}
+                >
+                  {p.name}
+                </button>
+              </th>
+              {years.map((year) => {
+                const point = p.points.find((r) => r.ano === year),
+                  value = point?.valor,
+                  evidence = rows.find(
+                    (r) => String(r.id_partido) === p.id && Number(r.ano) === year,
+                  ),
+                  total =
+                    evidence && hasNumber(evidence.legenda) && hasNumber(evidence.nominais)
+                      ? Number(evidence.legenda) + Number(evidence.nominais)
+                      : null;
+                return (
+                  <td key={year}>
+                    <button
+                      type="button"
+                      className="vl-value-button"
+                      title={
+                        hasNumber(value)
+                          ? `${count(evidence.legenda)} votos na legenda ÷ ${count(total)} votos válidos do próprio partido, em ${year}.`
+                          : 'Percentual indisponível nesta eleição.'
+                      }
+                      aria-label={`${p.name}, ${year}: ${hasNumber(value) ? percent(value) + ' de legenda' : 'sem percentual disponível'}. Abrir detalhe.`}
+                      onClick={() => {
+                        onYear(year);
+                        onOpen(p.id, true);
                       }}
                     >
-                      <title>{`${s.name}: ${percent(p.valor)} em ${p.ano}`}</title>
-                      <text x={x(p.ano)} y={top + 19} textAnchor="middle" className="vl-row-value">
-                        {percent(p.valor)}
-                      </text>
-                      <circle className="vl-hit" cx={x(p.ano)} cy={y(p.valor, index)} r={15} />
-                      <circle cx={x(p.ano)} cy={y(p.valor, index)} r={ano === p.ano ? 5 : 3.5} />
-                    </g>
-                  ) : (
-                    <text
-                      key={p.ano}
-                      x={x(p.ano)}
-                      y={top + 19}
-                      textAnchor="middle"
-                      className="vl-missing-value"
-                    >
-                      <title>{`${s.name}, ${p.ano}: sem percentual disponível`}</title>—
-                    </text>
-                  ),
-                )}
-              </g>
-            );
-          })}
-        </svg>
-      </div>
-      <p className="vl-foot">
-        Percentuais dentro da votação de cada sigla. Traço = sem valor disponível; não equivale a
-        zero.
-      </p>
-    </>
+                      <strong>{percent(value)}</strong>
+                      {hasNumber(value) ? (
+                        <span
+                          className="vl-percent-track"
+                          role="img"
+                          aria-label={`${percent(value)} de votos de legenda; escala de 0 a 100%`}
+                        >
+                          <i style={{ width: Number(value) + '%' }} />
+                        </span>
+                      ) : (
+                        <span className="vl-no-value">Sem dado</span>
+                      )}
+                    </button>
+                  </td>
+                );
+              })}
+              <td>
+                <button
+                  type="button"
+                  className="vl-expand-button"
+                  aria-label={(expanded === p.id ? 'Fechar' : 'Abrir') + ' ' + p.name}
+                  aria-expanded={expanded === p.id}
+                  aria-controls={'vl-detail-' + p.id}
+                  onClick={() => onOpen(p.id)}
+                >
+                  {expanded === p.id ? '−' : '+'}
+                </button>
+              </td>
+            </tr>
+            {expanded === p.id && (
+              <tr>
+                <td colSpan={years.length + 2} className="vl-detail-cell">
+                  <div id={'vl-detail-' + p.id}>{renderDetail(p)}</div>
+                </td>
+              </tr>
+            )}
+          </tbody>
+        ))}
+      </table>
+    </div>
   );
 }
 
@@ -349,15 +337,10 @@ function Ranking({ scope, parties, onChoose }) {
 export default function VotosLegenda({ initialScope: providedScope }) {
   const [scope, setScope] = useState(() => initialSelection(providedScope || readContext())),
     [revision, setRevision] = useState(0),
-    [reference, setReference] = useState(false),
-    [municipios, setMunicipios] = useState([]),
-    [townError, setTownError] = useState(false),
-    [townBusy, setTownBusy] = useState(false),
     [expanded, setExpanded] = useState(null),
     [person, setPerson] = useState(null),
     [pairIndex, setPairIndex] = useState(0);
-  const picker = useRef(null),
-    comparison = useRef(null);
+  const comparison = useRef(null);
   const single = Boolean(scope.uf) && (scope.cargo !== 'VEREADOR' || Boolean(scope.municipio));
   const history = useQuery(
     'historico-partidos',
@@ -368,25 +351,10 @@ export default function VotosLegenda({ initialScope: providedScope }) {
   const results = useQuery(
     single ? 'disputa' : 'resumo',
     { ano: scope.ano, cargo: scope.cargo, uf: scope.uf, municipio: scope.municipio },
-    true,
+    expanded !== null,
     revision,
   );
-  const rows = history.data?.rows || [],
-    parties = useMemo(
-      () =>
-        [...(results.data?.partidos || [])].sort((a, b) => {
-          const ta =
-              hasNumber(a.nominais) && hasNumber(a.legenda)
-                ? Number(a.nominais) + Number(a.legenda)
-                : -1,
-            tb =
-              hasNumber(b.nominais) && hasNumber(b.legenda)
-                ? Number(b.nominais) + Number(b.legenda)
-                : -1;
-          return tb - ta || String(a.partido).localeCompare(String(b.partido), 'pt-BR');
-        }),
-      [results.data],
-    );
+  const rows = history.data?.rows || [];
   const historyParties = useMemo(
     () =>
       [...new Map(rows.map((r) => [String(r.id_partido), r])).values()].sort((a, b) =>
@@ -394,67 +362,61 @@ export default function VotosLegenda({ initialScope: providedScope }) {
       ),
     [rows],
   );
-  const maxTotal = Math.max(
-    1,
-    ...parties.map((p) => Number(p.nominais || 0) + Number(p.legenda || 0)),
-  );
+  const selected = (results.data?.partidos || []).find((p) => String(p.id_partido) === expanded);
   const stateName = states.find((s) => s.uf === scope.uf)?.nome;
-  const townName =
-    municipios.find((m) => String(m.id) === scope.municipio)?.nome ||
-    scope.municipioNome ||
-    'Município selecionado';
-  const location = scope.municipio ? townName : stateName || 'Brasil — recorte de seis UFs';
-  const years = electionYears(scope.cargo),
-    availableYears = [...new Set(rows.filter((r) => r.valor != null).map((r) => Number(r.ano)))];
+  const location = scope.municipio
+    ? scope.municipioNome || 'Município selecionado'
+    : stateName || 'Seis estados disponíveis';
+  const yearChoices = [...new Set(rows.map((r) => Number(r.ano)))]
+    .filter((y) => electionYears(scope.cargo).includes(y))
+    .sort((a, b) => a - b);
   const change = (patch, keep = null) => {
     setScope((s) => ({ ...s, ...patch }));
     setExpanded(keep);
     setPerson(null);
     setPairIndex(0);
   };
+  const selectYear = (ano) => {
+    setScope((s) => ({ ...s, ano }));
+    setPerson(null);
+    setPairIndex(0);
+  };
+  const openParty = (id, force = false) => {
+    setExpanded((current) => (force ? id : current === id ? null : id));
+    setPerson(null);
+    setPairIndex(0);
+  };
   useEffect(() => {
-    let active = true;
-    setMunicipios([]);
-    setTownError(false);
-    setTownBusy(false);
-    if (scope.cargo !== 'VEREADOR' || !scope.uf) return;
-    setTownBusy(true);
-    getMunicipios({ uf: scope.uf, limit: 1500 })
-      .then((data) => {
-        if (active) {
-          setMunicipios([...new Map(data.map((r) => [String(r.id), r])).values()]);
-          if (!scope.municipio && scope.municipioNome) {
-            const found = data.find(
-              (m) =>
-                m.nome.toLocaleLowerCase('pt-BR') ===
-                scope.municipioNome.toLocaleLowerCase('pt-BR'),
-            );
-            if (found) setScope((s) => ({ ...s, municipio: String(found.id) }));
-          }
-        }
+    if (!yearChoices.length || yearChoices.includes(scope.ano)) return;
+    setScope((s) => ({ ...s, ano: yearChoices.at(-1) }));
+  }, [history.data]);
+  useEffect(() => {
+    const controller = new AbortController();
+    if (!scope.municipio || scope.municipioNome) return;
+    request('/municipios?' + new URLSearchParams({ uf: scope.uf, limit: 1500 }), {
+      signal: controller.signal,
+    })
+      .then((rows) => {
+        const found = rows.find((r) => String(r.id) === scope.municipio);
+        if (found) setScope((s) => ({ ...s, municipioNome: found.nome }));
       })
-      .catch(() => {
-        if (active) setTownError(true);
-      })
-      .finally(() => {
-        if (active) setTownBusy(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [scope.uf, scope.cargo, revision]);
+      .catch(() => {});
+    return () => controller.abort();
+  }, [scope.uf, scope.municipio, scope.municipioNome]);
   const allPairs = results.data?.comparacoes || [],
-    personPairs =
+    pairs =
       person === 'all'
         ? allPairs
         : allPairs.filter(
             (p) =>
               String(p.eleito.id) === String(person) || String(p.nao_eleito.id) === String(person),
           ),
-    pair = personPairs[pairIndex % Math.max(personPairs.length, 1)];
-  const candidateMax = Math.max(
+    pair = pairs[pairIndex % Math.max(pairs.length, 1)];
+  const maximum = Math.max(
     1,
-    ...parties.flatMap((p) => p.eleitos || []).map((c) => Number(c.votos || 0)),
+    ...(results.data?.partidos || [])
+      .flatMap((p) => p.eleitos || [])
+      .map((c) => Number(c.votos || 0)),
     ...allPairs.map((p) => Number(p.nao_eleito.votos || 0)),
   );
   const compare = (id) => {
@@ -462,38 +424,162 @@ export default function VotosLegenda({ initialScope: providedScope }) {
     setPairIndex(0);
     setTimeout(() => comparison.current?.focus(), 0);
   };
-  const compareRow = (c, out) => (
+  const comparisonRow = (c, out) => (
     <div className={'vl-pair-row ' + (out ? 'vl-out' : '')}>
-      <div>
-        <strong>{c.nome}</strong>
+      <LegendaCandidate candidate={c} year={scope.ano}>
         <span>
           {c.partido} / {out ? 'Não eleito' : method(c.resultado)}
         </span>
-      </div>
+      </LegendaCandidate>
       <div className="vl-meter">
-        <i style={{ width: (Number(c.votos || 0) / candidateMax) * 100 + '%' }} />
+        <i style={{ width: (Number(c.votos || 0) / maximum) * 100 + '%' }} />
       </div>
       <b>{count(c.votos)} votos</b>
     </div>
   );
+  const detail = (p) => (
+    <section className="vl-party-detail" aria-label={'Cadeiras de ' + p.name}>
+      <div className="vl-heading">
+        <h4>
+          {p.name} / {scope.ano}
+        </h4>
+        <button
+          className="vl-close-detail"
+          onClick={() => {
+            setExpanded(null);
+            setPerson(null);
+          }}
+        >
+          Fechar
+        </button>
+      </div>
+      <p className="vl-foot">
+        {location} /{' '}
+        {single
+          ? 'uma única disputa'
+          : scope.cargo === 'VEREADOR'
+            ? 'soma de disputas municipais'
+            : 'soma de disputas estaduais'}
+      </p>
+      <QueryMessage query={results} onRetry={() => setRevision((n) => n + 1)} />
+      {results.data &&
+        (selected ? (
+          <>
+            <div className="vl-detail-summary">
+              <span>
+                <b>{count(single ? selected.eleitos.length : selected.cadeiras)}</b> cadeiras
+              </span>
+              <span>
+                <b>
+                  {count(
+                    hasNumber(selected.legenda) && hasNumber(selected.nominais)
+                      ? Number(selected.legenda) + Number(selected.nominais)
+                      : null,
+                  )}
+                </b>{' '}
+                votos totais
+              </span>
+              <span>
+                <b>{count(selected.legenda)}</b> de legenda
+              </span>
+            </div>
+            {single ? (
+              <>
+                {selected.eleitos.length ? (
+                  <div className="vl-seats">
+                    {selected.eleitos.map((c) => (
+                      <button key={c.id} onClick={() => compare(c.id)}>
+                        <LegendaCandidate candidate={c} year={scope.ano}>
+                          <b>{count(c.votos)} votos</b>
+                          <span>{method(c.resultado)}</span>
+                        </LegendaCandidate>
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="vl-foot">Nenhum eleito registrado.</p>
+                )}
+                {allPairs.length > 0 && (
+                  <button className="vl-compare-action" onClick={() => compare('all')}>
+                    Comparar resultados
+                  </button>
+                )}
+              </>
+            ) : (
+              <TerritoryList
+                scope={scope}
+                partido={p.id}
+                onChoose={(patch) => change(patch, p.id)}
+              />
+            )}
+          </>
+        ) : (
+          <p className="vl-foot">
+            Sem dados deste partido para {scope.ano}. Selecione outra eleição na tabela.
+          </p>
+        ))}
+      {single && person && (
+        <div
+          className="vl-comparison"
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setPerson(null);
+          }}
+        >
+          <div className="vl-heading">
+            <h4 ref={comparison} tabIndex={-1}>
+              Mais votos, resultados diferentes
+            </h4>
+            <button className="vl-close-detail" onClick={() => setPerson(null)}>
+              Fechar comparação
+            </button>
+          </div>
+          {pair ? (
+            <>
+              <label className="vl-pair-select">
+                Comparar pessoas
+                <select
+                  value={pairIndex % pairs.length}
+                  onChange={(e) => setPairIndex(Number(e.target.value))}
+                >
+                  {pairs.map((p, i) => (
+                    <option key={p.nao_eleito.id + '-' + p.eleito.id} value={i}>
+                      {p.nao_eleito.nome} / {p.eleito.nome}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {comparisonRow(pair.nao_eleito, true)}
+              {comparisonRow(pair.eleito, false)}
+              <p className="vl-foot">
+                Mesma disputa. A diferença não isola o efeito dos votos de legenda. Até 100 casos,
+                com um contraponto por candidatura.
+              </p>
+            </>
+          ) : (
+            <p className="vl-foot">Nenhum contraponto disponível para esta pessoa.</p>
+          )}
+        </div>
+      )}
+    </section>
+  );
   const download = () => {
     const data = [
-      ['Ano', 'Cargo', 'UF', 'Município', 'Partido', 'Legenda', 'Nominais', 'Cadeiras'],
-      ...parties.map((p) => [
-        scope.ano,
+      ['Ano', 'Cargo', 'UF', 'Município', 'Partido', 'Legenda', 'Nominais', 'Percentual'],
+      ...rows.map((r) => [
+        r.ano,
         scope.cargo,
         scope.uf,
         scope.municipio,
-        p.partido,
-        p.legenda,
-        p.nominais,
-        single ? p.eleitos.length : p.cadeiras,
+        r.partido,
+        r.legenda,
+        r.nominais,
+        r.valor,
       ]),
     ];
     const url = URL.createObjectURL(
       new Blob(
         [
-          '\uFEFF' +
+          '﻿' +
             data
               .map((r) => r.map((v) => '"' + String(v ?? '').replaceAll('"', '""') + '"').join(';'))
               .join('\r\n'),
@@ -503,351 +589,88 @@ export default function VotosLegenda({ initialScope: providedScope }) {
     );
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'votos-legenda-' + scope.ano + '.csv';
+    a.download = 'votos-legenda-' + scope.cargo.toLowerCase().replaceAll(' ', '-') + '.csv';
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   return (
     <div className="vl-dossier">
-      <details className="vl-scope" ref={picker}>
-        <summary>
-          <span>
-            {names[scope.cargo]} / {location}
-          </span>
-          <b>Alterar recorte</b>
-        </summary>
-        <nav className="vl-breadcrumbs" aria-label="Recorte territorial">
-          <button onClick={() => change({ uf: '', municipio: '', municipioNome: '' })}>
-            Brasil — recorte
-          </button>
-          {scope.uf && (
-            <>
-              <span>/</span>
-              <button onClick={() => change({ municipio: '', municipioNome: '' })}>
-                {stateName}
-              </button>
-            </>
-          )}
-          {scope.municipio && <span>/ {townName}</span>}
-        </nav>
-        <div className="vl-filters">
-          <label>
-            Cargo
-            <select
-              value={scope.cargo}
-              onChange={(e) =>
-                change({
-                  cargo: e.target.value,
-                  ano: electionYears(e.target.value).at(-1),
-                  municipio: '',
-                  municipioNome: '',
-                })
-              }
-            >
-              {offices.map((c) => (
-                <option value={c} key={c}>
-                  {names[c]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Estado
-            <select
-              value={scope.uf}
-              onChange={(e) => change({ uf: e.target.value, municipio: '', municipioNome: '' })}
-            >
-              <option value="">Todos os seis estados</option>
-              {states.map((s) => (
-                <option key={s.uf} value={s.uf}>
-                  {s.nome}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Município
-            <select
-              disabled={!scope.uf || scope.cargo !== 'VEREADOR' || townBusy}
-              value={scope.municipio}
-              onChange={(e) =>
-                change({
-                  municipio: e.target.value,
-                  municipioNome:
-                    municipios.find((m) => String(m.id) === e.target.value)?.nome || '',
-                })
-              }
-            >
-              <option value="">Todos do recorte</option>
-              {municipios.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.nome}
-                </option>
-              ))}
-            </select>
-            <small>
-              {townError
-                ? 'Não foi possível carregar os municípios.'
-                : townBusy
-                  ? 'Carregando municípios…'
-                  : scope.cargo !== 'VEREADOR'
-                    ? 'Deputados disputam no estado.'
-                    : !scope.uf
-                      ? 'Escolha um estado.'
-                      : 'Todos = soma das disputas municipais.'}
-            </small>
-          </label>
-        </div>
-        <button
-          onClick={() => {
-            picker.current.open = false;
-            picker.current.querySelector('summary').focus();
-          }}
-        >
-          Concluir
-        </button>
-      </details>
-      <section className="vl-sheet" aria-labelledby="vl-history-title">
-        <h3 id="vl-history-title">Quanto da votação veio da legenda?</h3>
-        <div className="vl-reference-control">
-          <span>Todos os partidos disponíveis no recorte.</span>
-          <label>
-            <input
-              type="checkbox"
-              checked={reference}
-              onChange={(e) => setReference(e.target.checked)}
-            />
-            Agregado do recorte
-          </label>
-        </div>
-        <QueryMessage query={history} onRetry={() => setRevision((n) => n + 1)} />
-        {history.data && !rows.length && <p className="vl-state">Sem histórico disponível.</p>}
-        {rows.length > 0 && (
-          <History
-            rows={rows}
-            cargo={scope.cargo}
-            ano={scope.ano}
-            reference={reference}
-            onYear={(ano) => change({ ano })}
-          />
-        )}
-        <div className="vl-year-controls">
-          <span>Eleição em detalhe</span>
-          <div>
-            {years.map((ano) => (
-              <button
-                key={ano}
-                aria-pressed={scope.ano === ano}
-                disabled={!availableYears.includes(ano) && ano !== scope.ano}
-                onClick={() => change({ ano })}
-              >
-                {ano}
-              </button>
+      <div className="vl-toolbar">
+        <label>
+          Cargo
+          <select
+            value={scope.cargo}
+            onChange={(e) =>
+              change({
+                cargo: e.target.value,
+                ano: electionYears(e.target.value).includes(scope.ano)
+                  ? scope.ano
+                  : electionYears(e.target.value).at(-1),
+                municipio: '',
+                municipioNome: '',
+              })
+            }
+          >
+            {offices.map((c) => (
+              <option value={c} key={c}>
+                {names[c]}
+              </option>
             ))}
-          </div>
-        </div>
-        <Ranking scope={scope} parties={historyParties} onChoose={(patch) => change(patch)} />
-      </section>
-      <section className="vl-sheet" aria-labelledby="vl-results-title">
-        <h3 id="vl-results-title">Cadeiras por partido / {scope.ano}</h3>
-        <p className="vl-foot">
-          {single
-            ? 'Uma única disputa.'
-            : scope.cargo === 'VEREADOR'
-              ? 'Soma das disputas municipais do recorte.'
-              : 'Soma das disputas estaduais do recorte.'}
+          </select>
+        </label>
+        <LegendaLocationSearch scope={scope} label={location} onChoose={(patch) => change(patch)} />
+      </div>
+      <section className="vl-main-comparison" aria-labelledby="vl-comparison-title">
+        <h3 id="vl-comparison-title">{location}</h3>
+        <p className="vl-context">
+          {names[scope.cargo]} /{' '}
+          {single ? 'uma disputa' : scope.uf ? 'estado inteiro' : 'visão geral'}
         </p>
-        <QueryMessage query={results} onRetry={() => setRevision((n) => n + 1)} />
-        {results.data && !parties.length && <p className="vl-state">Sem resultados disponíveis.</p>}
-        {parties.length > 0 && (
+        <QueryMessage query={history} onRetry={() => setRevision((n) => n + 1)} />
+        {history.data && !rows.length && (
+          <p className="vl-state">Nenhum dado de voto de legenda disponível neste local.</p>
+        )}
+        {rows.length > 0 && (
           <>
-            <div className="vl-legend">
-              <span>
-                <i />
-                Votos nos candidatos
-              </span>
-              <span>
-                <i />
-                Votos de legenda
-              </span>
+            <ComparisonTable
+              rows={rows}
+              cargo={scope.cargo}
+              ano={scope.ano}
+              expanded={expanded}
+              onYear={selectYear}
+              onOpen={openParty}
+              renderDetail={detail}
+            />
+            <div className="vl-chart-note">
+              <span>Percentual dentro da votação de cada partido / escala de 0 a 100%.</span>
+              <span>Escolha o ano e abra o partido para ver seus eleitos.</span>
             </div>
-            {parties.map((p) => {
-              const id = String(p.id_partido),
-                known = hasNumber(p.nominais) && hasNumber(p.legenda),
-                total = known ? Number(p.nominais) + Number(p.legenda) : null,
-                seats = single ? p.eleitos.length : p.cadeiras,
-                isOpen = expanded === id;
-              return (
-                <article className="vl-party" key={id}>
-                  <button
-                    className="vl-party-row"
-                    aria-expanded={isOpen}
-                    aria-controls={'vl-party-' + id}
-                    onClick={() => {
-                      setExpanded(isOpen ? null : id);
-                      setPerson(null);
-                    }}
-                  >
-                    <strong>{p.partido || 'Não informado'}</strong>
-                    <span className="vl-party-votes">
-                      {known ? (
-                        <>
-                          <span
-                            className="vl-meter vl-composition"
-                            role="img"
-                            aria-label={`${count(p.nominais)} votos nominais; ${count(p.legenda)} de legenda`}
-                          >
-                            <span style={{ width: (total / maxTotal) * 100 + '%' }}>
-                              <i
-                                style={{
-                                  width: total ? (Number(p.nominais) / total) * 100 + '%' : '0%',
-                                }}
-                              />
-                              <i
-                                style={{
-                                  width: total ? (Number(p.legenda) / total) * 100 + '%' : '0%',
-                                }}
-                              />
-                            </span>
-                          </span>
-                          <span className="vl-counts">
-                            <span>{count(total)} votos</span>
-                            <span>{count(p.legenda)} de legenda</span>
-                          </span>
-                        </>
-                      ) : (
-                        <span>Votação não disponível</span>
-                      )}
-                    </span>
-                    <span className="vl-seat-count">
-                      <b>{count(seats)}</b>
-                      <span>{seats === 1 ? 'cadeira' : 'cadeiras'}</span>
-                    </span>
-                    <span className="vl-chevron" aria-hidden="true">
-                      {isOpen ? '−' : '+'}
-                    </span>
-                  </button>
-                  <div id={'vl-party-' + id} hidden={!isOpen}>
-                    {isOpen &&
-                      (single ? (
-                        <>
-                          {p.eleitos.length ? (
-                            <div className="vl-seats">
-                              {p.eleitos.map((c) => (
-                                <button key={c.id} onClick={() => compare(c.id)}>
-                                  <strong>{c.nome}</strong>
-                                  <b>{count(c.votos)} votos</b>
-                                  <span>{method(c.resultado)}</span>
-                                </button>
-                              ))}
-                            </div>
-                          ) : (
-                            <p className="vl-foot">Nenhum eleito registrado.</p>
-                          )}
-                        </>
-                      ) : (
-                        <TerritoryList
-                          scope={scope}
-                          partido={id}
-                          onChoose={(patch) => change(patch, id)}
-                        />
-                      ))}
-                  </div>
-                </article>
-              );
-            })}
-            {single && allPairs.length > 0 && (
-              <button className="vl-compare-action" onClick={() => compare('all')}>
-                Comparar resultados
-              </button>
-            )}
-            {single && person && (
-              <div
-                className="vl-comparison"
-                onKeyDown={(e) => {
-                  if (e.key === 'Escape') setPerson(null);
-                }}
-              >
-                <div className="vl-heading">
-                  <h4 ref={comparison} tabIndex={-1}>
-                    Mais votos, resultados diferentes
-                  </h4>
-                  <button onClick={() => setPerson(null)}>Fechar</button>
-                </div>
-                {pair ? (
-                  <>
-                    <label className="vl-pair-select">
-                      Comparar pessoas
-                      <select
-                        value={pairIndex % personPairs.length}
-                        onChange={(e) => setPairIndex(Number(e.target.value))}
-                      >
-                        {personPairs.map((p, i) => (
-                          <option key={p.nao_eleito.id + '-' + p.eleito.id} value={i}>
-                            {p.nao_eleito.nome} / {p.eleito.nome}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    {compareRow(pair.nao_eleito, true)}
-                    {compareRow(pair.eleito, false)}
-                    <p className="vl-foot">
-                      Mesma disputa. A diferença de resultado não isola o efeito dos votos de
-                      legenda. Exibidos até 100 casos, com um contraponto por candidatura.
-                    </p>
-                  </>
-                ) : (
-                  <p className="vl-foot">Não há contraponto disponível para esta pessoa.</p>
-                )}
-              </div>
-            )}
           </>
         )}
-      </section>
-      <details className="vl-method">
-        <summary>Como ler e conferir os dados</summary>
-        <p>
-          Legenda ÷ (legenda + votos nominais), primeiro turno e eleições regulares. Um aumento
-          indica maior peso da legenda dentro da votação da sigla; não demonstra crescimento na
-          votação total da eleição. O agregado soma contagens antes da divisão. Cobertura: CE, MA,
-          MS, RJ, RN e RS; não representa todo o Brasil. Série disponível até 2024.
-        </p>
-        <p>
-          Siglas históricas não são unificadas automaticamente. As cadeiras mostram eleitos
-          registrados por partido, não mandatos exercidos. QP e média são classificações da base;
-          federações e coligações históricas não estão reconstruídas aqui.
-        </p>
-        {rows.length > 0 && (
-          <div className="vl-table">
-            <table>
-              <caption>Histórico do recorte selecionado</caption>
-              <thead>
-                <tr>
-                  <th>Ano</th>
-                  <th>Partido</th>
-                  <th>Legenda</th>
-                  <th>Nominais</th>
-                  <th>Percentual</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <tr key={r.ano + '-' + r.id_partido}>
-                    <td>{r.ano}</td>
-                    <td>{r.partido}</td>
-                    <td>{count(r.legenda)}</td>
-                    <td>{count(r.nominais)}</td>
-                    <td>{percent(r.valor)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+        {scope.cargo !== 'VEREADOR' && (
+          <p className="vl-location-note">Para deputados, a consulta das cadeiras é estadual.</p>
         )}
-        {parties.length > 0 && <button onClick={download}>Baixar dados de {scope.ano}</button>}
+      </section>
+      <Ranking scope={scope} parties={historyParties} onChoose={(patch) => change(patch)} />
+      <details className="vl-method">
+        <summary>Dados, cobertura e fonte</summary>
         <p>
-          Fontes: Votos_Partido_Municipio, Candidatura e Resultado_Candidatura. Ausências permanecem
-          sem valor; nenhum dado fictício substitui a consulta.
+          Votos de legenda dentro da votação de cada partido: legenda ÷ (legenda + nominais). Os
+          anos mostrados são os disponíveis neste local
+          {yearChoices.length ? ': ' + yearChoices.join(', ') : ''}. O traço indica ausência de
+          percentual e nunca é convertido em zero. Uma alta não demonstra crescimento na votação
+          total da eleição.
+        </p>
+        <p>
+          Cobertura: CE, MA, MS, RJ, RN e RS; não representa todo o Brasil. Primeiro turno e
+          eleições regulares. Siglas históricas não são unificadas automaticamente. As cadeiras
+          mostram eleitos registrados por partido; federações e coligações históricas não estão
+          reconstruídas aqui.
+        </p>
+        {rows.length > 0 && <button onClick={download}>Baixar dados CSV</button>}
+        <p>
+          Fontes: Votos_Partido_Municipio, Candidatura e Resultado_Candidatura. Nenhum dado fictício
+          substitui a consulta.
         </p>
       </details>
     </div>
