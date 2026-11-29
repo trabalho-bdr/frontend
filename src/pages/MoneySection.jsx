@@ -3,7 +3,6 @@ import ResearchPage from './ResearchPage.jsx';
 import { Explore } from '../components/exhibition/Story.jsx';
 import SpendingStory from '../components/exhibition/SpendingStory.jsx';
 import './money-section.css';
-const Materials = lazy(() => import('./Adesivaria.jsx'));
 const Profiles = lazy(() => import('../components/questao1/CostInvestigation.jsx'));
 const threads = [
   ['custo', 'O custo de uma cadeira', 'Como o gasto muda entre eleições', 1],
@@ -43,22 +42,6 @@ export default function MoneySection({
         ))}
       </nav>
       <ResearchPage key={active[0]} question={active[3]} onGo={onGo} embedded />
-      {active[0] === 'publicidade' && (
-        <Explore title="Adesivaria · investigar materiais e candidaturas">
-          <p>
-            Confira adesivos, santinhos e bandeiras, seus lançamentos e as candidaturas associadas.
-          </p>
-          <Suspense fallback={<p role="status">Abrindo os materiais de campanha…</p>}>
-            <Materials
-              materialsOnly
-              mode={mode}
-              onResearch={onResearch}
-              onOpenCandidate={onOpenCandidate}
-              onOpenRecord={onOpenRecord}
-            />
-          </Suspense>
-        </Explore>
-      )}
       {active[0] === 'custo' && (
         <>
           <Explore title="Gasto e eleição · comparar taxas de sucesso">

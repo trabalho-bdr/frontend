@@ -288,7 +288,6 @@ export default function App() {
           'territorios',
           'legendas',
           'perguntas',
-          'adesivos',
           'metodologia',
           'investigacoes',
         ].includes(page) &&

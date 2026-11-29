@@ -883,7 +883,6 @@ export default function CostInvestigation({ onGo, onOpenRecord }) {
         <button onClick={() => follow('atlas')}>Diferenças no Atlas ↗</button>
         <button onClick={() => follow('partidos')}>Partidos no Mural ↗</button>
         <button onClick={() => follow('arquivo')}>Perfis no Fichário ↗</button>
-        <button onClick={() => follow('adesivos')}>Despesas na Adesivaria ↗</button>
       </nav>
     </section>
   );

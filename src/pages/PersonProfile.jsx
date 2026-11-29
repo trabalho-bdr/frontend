@@ -268,7 +268,6 @@ export default function PersonProfile({ personId, candidateId, onGo, onOpenCampa
         <button onClick={() => open('plenario', 'custo')}>A disputa no Plenário ↗</button>
         <button onClick={() => open('atlas', 'territorio')}>O território no Atlas ↗</button>
         <button onClick={() => open('partidos', 'legenda')}>O partido no Mural ↗</button>
-        <button onClick={() => open('adesivos')}>Despesas na Adesivaria ↗</button>
         {current.municipio_id && (
           <button onClick={() => onGo('territorios', 'municipio', '', candidateContext(current))}>
             Perfil eleitoral do município ↗

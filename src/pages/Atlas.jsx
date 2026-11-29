@@ -301,25 +301,6 @@ export default function Atlas({
                     >
                       Candidaturas ↗
                     </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onGo('adesivos', '', '', { uf: selected.uf, municipioId: selected.id })
-                      }
-                      style={{
-                        padding: '5px 9px',
-                        fontSize: '11px',
-                        fontWeight: 700,
-                        fontFamily: 'monospace',
-                        background: '#f4e8d3',
-                        color: '#173e78',
-                        border: '1px solid #173e78',
-                        borderRadius: '3px',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      Despesas ↗
-                    </button>
                   </div>
                 )}
               </div>

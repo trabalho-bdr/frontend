@@ -9,7 +9,6 @@ const tabs = [
   ['evolucao', 'Evolução', 'Comparação entre eleições compatíveis.'],
   ['estrategias', 'Estratégias', 'Categorias e descrições das despesas declaradas.'],
   ['territorio', 'Território', 'Recortes estaduais e municipais.'],
-  ['adesivaria', 'Adesivaria', 'Materiais de campanha e seus registros.'],
   ['candidaturas', 'Candidaturas', 'Investigações por candidatura.'],
 ];
 const activeTab = () => {
@@ -25,6 +24,14 @@ export default function QuestionNineShell({ onGo }) {
     const sync = () => setTab(activeTab());
     window.addEventListener('hashchange', sync);
     return () => window.removeEventListener('hashchange', sync);
+  }, []);
+  useEffect(() => {
+    const params = new URLSearchParams(location.hash.slice(1));
+    if (params.get('q9_tab') === 'adesivaria') {
+      params.set('q9_tab', 'panorama');
+      history.replaceState(null, '', '#' + params.toString());
+      setTab('panorama');
+    }
   }, []);
   useEffect(() => {
     if (!scope.uf || !isMunicipalOffice(scope.cargo)) return setTowns([]);
@@ -65,7 +72,6 @@ export default function QuestionNineShell({ onGo }) {
       <span>09 / {String(tabs.findIndex(([id]) => id === tab) + 1).padStart(2, '0')}</span>
       <h2 id="q9-section-title">{selected[1]}</h2><p>{selected[2]}</p>
       <p className="q9-shell-pending">Visualização em reconstrução. Nenhuma conclusão é exibida sem consulta e validação dos dados deste recorte.</p>
-      {tab === 'adesivaria' && <button onClick={() => onGo('campanhas', 'publicidade', 'dinheiro')}>Abrir Adesivaria →</button>}
       {tab === 'candidaturas' && <button onClick={() => onGo('candidatos', '', '', { ano: scope.ano, cargo: scope.cargo, uf: scope.uf, municipioId: scope.municipioId, partido: scope.partido })}>Abrir catálogo de candidaturas →</button>}
     </section>
   </div>;

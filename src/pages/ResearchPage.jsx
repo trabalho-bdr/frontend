@@ -39,7 +39,6 @@ import {
   EvidenceRecords,
   Unavailable,
 } from '../components/exhibition/Story.jsx';
-import PublicityInvestigation from '../components/exhibition/PublicityInvestigation.jsx';
 import QuestionNineShell from './QuestionNineShell.jsx';
 import useMotionPreference from '../hooks/useMotionPreference.js';
 import '../catalog/candidate-explorer.css';
@@ -240,25 +239,6 @@ function Question({ q, definition, onGo, embedded }) {
       catalogoEstado: JSON.stringify({ filters, order: 'recentes', page: 0 }),
     });
   };
-  if (q === 9)
-    return (
-      <section className="research-detail">
-        {!embedded && (
-          <button className="catalog-back" onClick={() => onGo('perguntas')}>
-            ← As dez perguntas
-          </button>
-        )}
-        {!embedded && <p className="research-original">09 / {definition.original}</p>}
-        <PublicityInvestigation />
-        {!embedded && (
-          <div className="research-actions">
-            <button onClick={() => onGo('campanhas', 'publicidade', 'dinheiro')}>
-              Investigar materiais na Adesivaria →
-            </button>
-          </div>
-        )}
-      </section>
-    );
   const series =
     q === 1
       ? rows.map((r) => ({ ...r, valor: r[costMetric] }))

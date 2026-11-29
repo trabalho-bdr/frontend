@@ -9,7 +9,7 @@ export const pageNames = {
   atlas: 'Atlas',
   partidos: 'Partidos',
   campanhas: 'Campanhas',
-  adesivos: 'Adesivaria',
+  adesivos: 'Campanhas',
   plenario: 'Plenário',
   descobertas: 'Descobertas',
   investigacoes: 'Investigações',

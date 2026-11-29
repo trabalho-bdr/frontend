@@ -29,3 +29,9 @@ Os gráficos, indicadores, nuvens, comparações, ranking e seção expansível 
 - O campo de partido nesta estrutura é uma sigla livre e ainda não possui opções contextuais validadas; antes de ligar uma análise, consultar a disponibilidade real e definir a semântica do filtro para cada serviço.
 - Os serviços têm coberturas e parâmetros distintos. É preciso documentar por aba denominadores, valores contratados, normalização das categorias, ausência de registros, comparabilidade temporal e granularidade territorial antes de exibir conclusões.
 - O banco MotherDuck pode estar indisponível no ambiente local. Um build estático não valida consultas reais nem a renderização visual em navegador.
+
+## Etapa seguinte: retirada da Adesivaria ativa
+
+A navegação da Q9 contém agora cinco abas, nesta ordem: Panorama, Evolução, Estratégias, Território e Candidaturas. O índice exibido é derivado dessa lista. A seção expansível que montava `Adesivaria.jsx` em `MoneySection.jsx` foi retirada, assim como os atalhos do Atlas, perfil individual, investigação de custo e a ação legada da Q9. Nenhum componente de materiais é renderizado pela rota de campanhas ou pela página de perguntas. `Adesivaria.jsx`, seus componentes auxiliares, SQL, serviços e endpoints permanecem no código-fonte para reaproveitamento.
+
+Links antigos com `page=adesivos` continuam a resolver para `campanhas/publicidade`, que apresenta a Q9 limpa. O parâmetro antigo `q9_tab=adesivaria` é normalizado para `panorama` sem conservar uma aba vazia. A prestação de contas individual usa a rota `campanhas/candidatura` e não foi alterada; o painel BDR conserva seus serviços e entrada independente.
