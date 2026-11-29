@@ -4,11 +4,21 @@ from pathlib import Path
 from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'server'))
 from legenda_investigacao import (_legenda_resultados, legenda_disputa, legenda_panorama,
-                                  historico_partidos, resumo_partidos, ranking_territorios, _attach_legenda_photos)
+                                  historico_partidos, resumo_partidos, ranking_territorios, _attach_legenda_photos, crescimento_partidos, serie_local)
 from fastapi import HTTPException
 
 
 class LegendaDossieTests(unittest.TestCase):
+    def test_local_deputy_votes_are_bound_and_separate_from_state_seats(self):
+        with patch('legenda_investigacao.read', return_value=[]) as query:
+            serie_local('DEPUTADO FEDERAL','CE','2304400')
+        self.assertEqual(query.call_args.args[1], ['DEPUTADO FEDERAL','CE','CE','2304400','2304400'])
+        with patch('legenda_investigacao.read') as query:
+            with self.assertRaises(HTTPException):
+                serie_local('DEPUTADO FEDERAL','','2304400')
+        query.assert_not_called()
+
+
     def test_sql_executes_and_reconciles_a_complete_dispute(self):
         import duckdb
         con=duckdb.connect()
@@ -39,10 +49,14 @@ class LegendaDossieTests(unittest.TestCase):
             summary=resumo_partidos(2024,'VEREADOR','CE','')
             ranking=ranking_territorios(2024,'VEREADOR','CE','municipios','')
             party_ranking=ranking_territorios(2024,'VEREADOR','CE','municipios','2')
+            growth=crescimento_partidos('VEREADOR')
+            local=serie_local('VEREADOR','CE','1')
         photos.assert_called_once()
         self.assertEqual({r['id_candidato'] for r in photos.call_args.args[0]},{'person-a','person-b'})
         self.assertTrue(all(r['ano']==2024 for r in photos.call_args.args[0]))
         self.assertEqual(result['candidaturas'],2)
+        self.assertEqual(sum(r['legenda'] for r in growth['rows']),1000)
+        self.assertEqual(sum(r['legenda'] for r in local['rows']),100)
         self.assertEqual(sum(p['legenda'] for p in result['partidos']),100)
         self.assertEqual(result['comparacoes'][0]['eleito']['nome'],'Ana')
         self.assertEqual(result['comparacoes'][0]['nao_eleito']['nome'],'Bia')

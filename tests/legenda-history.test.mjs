@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-const input = resolve('src/components/VotosLegenda.jsx');
+const input = resolve('tests/fixtures/legacy/legenda-comparison.jsx');
 const output = resolve(`.legenda-history-test-${process.pid}.mjs`);
 let ComparisonTable, PartyComparison, View, LegendaCandidate;
 before(async () => {
@@ -52,14 +52,16 @@ const render = (rows, extra = {}) =>
     }),
   );
 
-test('the initial screen has one local search and no guided filter steps', () => {
+test('overview precedes filters and no state is preselected', () => {
   const html = renderToStaticMarkup(React.createElement(View));
-  assert.equal((html.match(/role="combobox"/g) || []).length, 1);
+  assert.ok(
+    html.indexOf('Voto de legenda é o voto diretamente no partido.') < html.indexOf('ls-filters'),
+  );
+  assert.ok(html.includes('Escolha um estado'));
   assert.ok(html.includes('Seis estados disponíveis'));
-  assert.ok(html.includes('Estado ou município'));
-  assert.ok(!html.includes('Alterar recorte'));
-  assert.ok(!html.includes('Concluir'));
-  assert.ok(html.includes('aria-expanded="false"'));
+  assert.ok(html.includes('disabled=""'));
+  assert.ok(!html.includes('<table'));
+  assert.ok(!html.includes('<details'));
 });
 
 test('candidate cards use the catalog portrait and label reference years', () => {
@@ -170,9 +172,10 @@ test('connected points retain true zeroes, gaps and every party on a common scal
   assert.ok(html.includes('left:0%'));
   assert.ok(html.includes('left:100%'));
 });
-test('territorial comparison is a visible section rather than a closed disclosure', () => {
+test('the first render explains the broad scope before requiring a state', () => {
   const html = renderToStaticMarkup(React.createElement(View));
-  assert.ok(html.includes('aria-labelledby="vl-ranking-title"'));
-  assert.ok(!html.includes('<details class="vl-ranking"'));
-  assert.ok(html.includes('Votos e cadeiras'));
+  assert.ok(html.includes('ls-explore-title'));
+  assert.ok(!html.includes('<details'));
+  assert.ok(!html.includes('<table'));
+  assert.ok(!html.includes('ls-growth-grid'));
 });

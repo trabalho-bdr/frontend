@@ -166,6 +166,22 @@ def historico_partidos(cargo: str = 'VEREADOR', uf: str = '', municipio: str = '
     return {'rows': rows, 'source': 'consulta'}
 
 
+@router.get('/crescimento')
+def crescimento_partidos(cargo: str = 'DEPUTADO FEDERAL'):
+    cargo, _, _, _ = validate(cargo, '', '', '')
+    rows = read(query_sql('questions/q05_votos_legenda/sql/crescimento.sql'), [cargo])
+    return {'rows': rows, 'source': 'consulta'}
+
+
+@router.get('/serie-local')
+def serie_local(cargo: str = 'DEPUTADO FEDERAL', uf: str = '', municipio: str = ''):
+    # Municipal votes may be explored for deputies; their seats remain statewide.
+    cargo, uf, _, municipio = validate(cargo, uf, '', municipio)
+    rows = read(query_sql('questions/q05_votos_legenda/sql/historico_partidos.sql'),
+                [cargo, uf, uf, municipio, municipio])
+    return {'rows': rows, 'source': 'consulta'}
+
+
 @router.get('/resumo')
 def resumo_partidos(ano: int = 2024, cargo: str = 'VEREADOR', uf: str = '', municipio: str = ''):
     cargo, uf, municipio = _scope(cargo, uf, municipio, ano)
