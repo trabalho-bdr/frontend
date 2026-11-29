@@ -7,6 +7,7 @@ from decimal import Decimal
 from functools import lru_cache
 
 from fastapi import HTTPException
+from .history import HistoryMetrics
 
 ANOS = (2018, 2020, 2022, 2024, 2026)
 UFS = ("CE", "MA", "MS", "RJ", "RN", "RS")
@@ -251,6 +252,7 @@ def resumo(
     id_candidatura=None,
     id_municipio=None,
     partido=None,
+    historico=False,
 ):
     if ano not in ANOS:
         raise HTTPException(422, "Ano fora da cobertura prevista da Q9.")
@@ -276,8 +278,7 @@ def resumo(
     if partido:
         if "partido" not in refs:
             raise HTTPException(503, "Cadastro de partidos indisponível.")
-        source += f" JOIN {refs['partido']} p ON p.id_partido=c.id_partido"
-        where += " AND upper(trim(p.sigla))=?"
+        where += f" AND EXISTS (SELECT 1 FROM {refs['partido']} p WHERE p.id_partido=c.id_partido AND upper(trim(p.sigla))=?)"
         params.append(partido.strip().upper())
     # Agrega na fonte antes de trazer a classificação para o processo Python.
     # Um JOIN entre arrays locais e todas as despesas pode deslocar a leitura
@@ -306,6 +307,7 @@ def resumo(
     }
     total.update(registros=0, candidaturas=set(), sem_valor=0, ajustes_negativos=0)
     grupos_por_nome, categorias_por_nome = {}, {}
+    history = HistoryMetrics() if historico else None
     for despesa in despesas:
         padronizada, grupo, publicidade, status, revisar = classificacao[despesa["categoria"]]
         valor = Decimal(despesa["valor"])
@@ -314,6 +316,8 @@ def resumo(
         elegivel = publicidade is True and (
             criterio == "sugeridas" or (status == "ALIAS_EXPLICITO" and revisar is False)
         )
+        if history is not None:
+            history.add(despesa, grupo, elegivel)
         if not elegivel:
             campo = (
                 "indefinido"
@@ -386,6 +390,7 @@ def resumo(
         "grupos": grupos,
         "categorias": palavras,
         "candidato": candidato,
+        **({"historico": history.payload()} if history is not None else {}),
         "resumo": {
             "publicidade": float(total["valor"]),
             "total_campanha": float(total["total_campanha"]),

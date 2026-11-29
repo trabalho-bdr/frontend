@@ -20,10 +20,12 @@ class MoneyDistributionQuery(unittest.TestCase):
                     (VALUES ('a', 1, 'CE', 1, '100'), ('b', 1, 'CE', 2, '200'))
                     t(id_candidatura, id_eleicao, uf, id_partido, id_municipio);
                 CREATE TABLE partido AS SELECT * FROM
-                    (VALUES (1, 'PT', 'Partido dos Trabalhadores'), (2, 'PSB', 'Partido Socialista Brasileiro'))
+                    (VALUES (1, 'PT', 'Partido dos Trabalhadores'), (1, 'PT', 'Partido dos Trabalhadores'),
+                            (2, 'PSB', 'Partido Socialista Brasileiro'))
                     t(id_partido, sigla, nome);
                 CREATE TABLE despesa_candidatura AS SELECT * FROM
-                    (VALUES ('a', 'SANTINHOS', 60), ('b', 'SANTINHOS', 40))
+                    (VALUES ('a', 'SANTINHOS', 30), ('a', 'PANFLETOS', 30), ('b', 'SANTINHOS', 40),
+                            ('b', 'IMPULSIONAMENTO', 10))
                     t(id_candidatura, categoria, valor);
             """)
 
@@ -35,7 +37,14 @@ class MoneyDistributionQuery(unittest.TestCase):
             refs = {name: name for name in ("eleicao", "candidatura", "partido", "despesa_candidatura")}
             with patch.object(repository, "_fontes", return_value=refs):
                 self.assertEqual(repository.opcoes(consult)["opcoes"][0]["ano"], 2026)
-                self.assertEqual(repository.resumo(consult, 2026, "SENADOR")["resumo"]["publicidade"], 100)
+                baseline = repository.resumo(consult, 2026, "SENADOR")
+                self.assertEqual(baseline["resumo"]["publicidade"], 110)
+                historical = repository.resumo(consult, 2026, "SENADOR", historico=True)
+                self.assertEqual(historical["grupos"], baseline["grupos"])
+                self.assertEqual(historical["resumo"], baseline["resumo"])
+                stats = historical["historico"]["modalidades"]
+                self.assertEqual(stats["physical"], {"valor": 100, "mediana": 50, "frequencia": 1, "parcial": False})
+                self.assertEqual(stats["digital"]["frequencia"], 0.5)
                 self.assertEqual(repository.resumo(consult, 2026, "SENADOR", partido="pt")["resumo"]["publicidade"], 60)
                 self.assertEqual(repository.resumo(consult, 2026, "SENADOR", uf="MA")["resumo"]["registros"], 0)
                 self.assertEqual(

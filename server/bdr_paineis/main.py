@@ -348,10 +348,24 @@ def evolucao_q9(
 
 @lru_cache(maxsize=24)
 def _resumo_q9_cache(
-    banco, ano, cargo, uf, criterio, janela, id_candidatura=None, id_municipio=None, partido=None
+    banco, ano, cargo, uf, criterio, janela, id_candidatura=None, id_municipio=None, partido=None,
+    historico=False,
 ):
     args = (_consultar, ano, cargo, uf, criterio, id_candidatura, id_municipio)
+    if historico:
+        return q9.resumo(*args, partido=partido, historico=True)
     return q9.resumo(*args, partido=partido) if partido else q9.resumo(*args)
+
+
+@app.get("/q9/historico-publicidade")
+def historico_publicidade_q9(
+    ano: int, cargo: str, uf: str | None = None, id_municipio: str | None = None,
+    partido: str | None = None,
+):
+    return _resumo_q9_cache(
+        BANCO, ano, cargo, uf, "sugeridas", int(time.monotonic() // 180),
+        id_municipio=id_municipio, partido=partido, historico=True,
+    )
 
 
 @app.get("/q9/candidatos")

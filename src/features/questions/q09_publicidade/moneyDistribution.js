@@ -1,10 +1,6 @@
-const physical = new Set([
-  'Materiais impressos',
-  'Adesivos e botons',
-  'Bandeiras, faixas e banners',
-]);
+import taxonomy from '../../../../shared/q9-modalities.json' with { type: 'json' };
 
-const modes = {
+export const modes = {
   physical: { label: 'Publicidade física', icon: 'flag' },
   audiovisual: { label: 'Produção audiovisual', icon: 'video' },
   digital: { label: 'Publicidade digital paga', icon: 'phone' },
@@ -12,12 +8,10 @@ const modes = {
   unspecified: { label: 'Modalidade não informada', icon: 'file' },
 };
 
+const unspecified = new RegExp(taxonomy.unspecified, 'i');
 function modeFor(group) {
-  if (physical.has(group)) return 'physical';
-  if (group === 'Produção audiovisual') return 'audiovisual';
-  if (group === 'Publicidade digital paga') return 'digital';
-  if (!group || /sem modalidade|não classificada|não informada|mistos/i.test(group))
-    return 'unspecified';
+  if (Object.hasOwn(taxonomy.groups, group)) return taxonomy.groups[group];
+  if (!group || unspecified.test(group)) return 'unspecified';
   return 'other';
 }
 

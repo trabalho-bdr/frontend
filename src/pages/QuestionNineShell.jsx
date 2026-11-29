@@ -7,6 +7,7 @@ import {
   isMunicipalOffice,
 } from '../components/exhibition/publicityScope.js';
 import MoneyInvestigation from '../features/questions/q09_publicidade/MoneyInvestigation.jsx';
+import AdvertisingHistory from '../features/questions/q09_publicidade/AdvertisingHistory.jsx';
 import {
   loadMunicipalities,
   loadParties,
@@ -174,7 +175,10 @@ export default function QuestionNineShell() {
           todos.
         </p>
       ) : (
-        <MoneyInvestigation scope={scope} />
+        <>
+          <MoneyInvestigation scope={scope} />
+          <AdvertisingHistory scope={scope} />
+        </>
       )}
     </div>
   );

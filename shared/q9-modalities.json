@@ -1,0 +1,10 @@
+{
+  "groups": {
+    "Materiais impressos": "physical",
+    "Adesivos e botons": "physical",
+    "Bandeiras, faixas e banners": "physical",
+    "Produção audiovisual": "audiovisual",
+    "Publicidade digital paga": "digital"
+  },
+  "unspecified": "sem modalidade|não classificada|não informada|mistos"
+}

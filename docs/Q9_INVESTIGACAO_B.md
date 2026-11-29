@@ -1,0 +1,24 @@
+# Q9 · Da rua para as redes
+
+A Investigação B vem após a cédula da Investigação A. A linha do tempo destaca o ano global inicialmente. Depois, o visitante troca o destaque localmente, mantendo intactos os filtros globais. Objetos vetoriais da Q9 representam rua, audiovisual e telas com elevação discreta via CSS. Barras empilhadas permitem selecionar as cinco modalidades em uma ordem fixa. A lista ao lado das barras permite consultar segmentos estreitos. Uma série de pontos e um seletor de medida compartilham a mesma visualização. O modo com movimento reduzido apresenta os objetos sem transição.
+
+## Arquitetura e consultas
+
+- `QuestionNineShell.jsx` encaixa a seção após a Investigação A. `AdvertisingHistory.jsx` e `advertising-history.css` cuidam da interface. `historySeries.js` trata estado, lacunas e comparação. `useAdvertisingHistory.js` carrega os anos equivalentes em paralelo por recorte, reutiliza o cache e cancela respostas obsoletas. Clicar na linha do tempo não consulta o banco.
+- `GET /api/bdr/q9/historico-publicidade` aceita `ano`, `cargo`, `uf`, `id_municipio` e `partido`. A rota reutiliza `repository_resumo_01.sql`, o cache do backend e o resumo da Investigação A. O SQL agrega lançamentos por candidatura e descrição antes da classificação. O filtro partidário usa um semijoin por ID e sigla para evitar multiplicação mesmo quando o cadastro contém linhas duplicadas.
+- `history.py` calcula as novas métricas sobre as linhas que já passaram pela classificação do resumo. `shared/q9-modalities.json` centraliza a taxonomia usada no frontend das duas investigações e nas novas métricas do backend. As cinco modalidades e suas cores seguem a Investigação A. Categorias detalhadas não são comparadas historicamente, pois a igualdade de nomes não garante equivalência entre períodos.
+
+## Denominadores e comparabilidade
+
+- Cada ciclo é tratado separadamente. Municipais incluem 2020 e 2024. Gerais incluem 2018, 2022 e 2026. Cargo, UF, município e sigla ficam fixos. Siglas são as registradas em cada candidatura e não recebem equivalências por reorganização partidária. A estabilidade do cargo, código territorial e sigla não garante cobertura idêntica nem continuidade organizacional.
+- Participação é 100 × valor contratado líquido da modalidade / total publicitário contratado. As barras usam proporção não arredondada, e os valores monetários por R$ 100 usam o mesmo arredondamento da Investigação A. Variação em pontos percentuais é a diferença entre participações. Variação relativa divide essa diferença pela participação inicial, quando não nula. O ranking usa valores contratados e compartilha posições quando há empate.
+- Mediana usa a soma líquida por candidatura entre as que têm saldo positivo na modalidade. Frequência divide o número dessas candidaturas pelo total de candidaturas distintas com pelo menos uma despesa de campanha numericamente informada. Uma candidatura pode usar mais de uma modalidade. Valores nulos não confirmam uso nem zero. Frequência não soma necessariamente 100%. Total e mediana são valores nominais.
+- A composição mostra apenas valores conhecidos e sinaliza parcialidade. Modalidades ausentes ou com valor parcial não geram pontos ou variações comparáveis. A comparação não une observações com origem de normalização diferente, e a série não atravessa lacunas. A taxonomia comum ajuda a comparar, mas diferenças de preenchimento e mudança de critérios declaratórios podem alterar a composição. Uma categoria ausente não confirma desuso.
+- `/api/bdr/q9/opcoes` confirma a presença do ano no acervo de despesas. A ausência de 2026 produz mensagem específica sem barra ou extrapolação. Se o ano existir, um recorte vazio, um gasto líquido zero confirmado, insuficiência de dados e falha de consulta têm estados próprios.
+- A versão explora diversificação pela composição observada e pelo ranking. Um índice de diversidade por candidatura exigiria definições adicionais sobre ausência e cobertura. Correção pela inflação exige metodologia e data-base próprias.
+
+## Evidências
+
+O MotherDuck v4 ofereceu despesas em 2018, 2020, 2022 e 2024. Para prefeito em Presidente Dutra, MA, a API histórica respondeu com R$ 37.113,50 em 2020 e R$ 99.843,30 em 2024, valores nominais contratados, e três candidaturas com algum valor de despesa de campanha informado em cada ano. Os grupos reconciliaram com a API da Investigação A em ambos os anos. A consulta de 2026 retornou HTTP 200 com zero registros de campanha, coerente com a ausência do ano no catálogo.
+
+O build e os testes JavaScript e Python passaram. Os testes incluem reconciliação, mediana após agregação por candidatura, frequência, duplicidade do cadastro partidário, filtros e estados temporais. As medidas não foram auditadas em todos os cruzamentos de cargos, partidos e territórios. O host do navegador estava indisponível, portanto a inspeção visual e as capturas ficaram pendentes.
