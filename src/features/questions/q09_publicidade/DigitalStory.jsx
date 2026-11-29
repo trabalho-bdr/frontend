@@ -33,15 +33,25 @@ function useReport(query, enabled) {
   useEffect(() => {
     if (!enabled) return;
     const controller = new AbortController();
-    request('/bdr/q9/publicidade-digital?' + query, {
+    request('/bdr/q9/reportagem-telas?' + query, {
       signal: controller.signal,
       timeout: 180000,
     }).then(
       (data) => {
         if (!controller.signal.aborted) setResult({ key, data });
       },
-      () => {
-        if (!controller.signal.aborted) setResult({ key, data: { status: 'error' } });
+      (error) => {
+        if (controller.signal.aborted) return;
+        const http = /^API (\d{3})$/.exec(error.message)?.[1];
+        const message =
+          http === '404'
+            ? 'A API em execução não oferece a rota da reportagem.'
+            : http
+              ? `A consulta falhou (HTTP ${http}).`
+              : error.name === 'AbortError'
+                ? 'A consulta excedeu o tempo de espera.'
+                : 'A API não retornou uma resposta válida.';
+        setResult({ key, data: { status: 'error', message } });
       },
     );
     return () => controller.abort();
@@ -50,6 +60,7 @@ function useReport(query, enabled) {
   return [
     result?.key === key ? result.data : { status: 'loading' },
     () => setAttempt((n) => n + 1),
+    result !== null,
   ];
 }
 
@@ -142,7 +153,9 @@ function Calendar({ data, retry }) {
         Participação no valor contratado em publicidade. A comparação amplia ano e cargo e mantém os
         filtros de território e partido. Os valores são nominais.
       </p>
-      {statusLabels[data.status] && <p role="status">{statusLabels[data.status]}</p>}
+      {statusLabels[data.status] && (
+        <p role="status">{data.message || statusLabels[data.status]}</p>
+      )}
       {data.status === 'error' && (
         <button type="button" onClick={retry}>
           Tentar novamente
@@ -301,8 +314,8 @@ function Ranking({ data, onGo }) {
 export default function DigitalStory({ scope, onGo }) {
   const id = useId();
   const [section, near] = useVisibleOnce('1000px 0px');
-  const [data, retry] = useReport(digitalQuery(scope), near);
-  const [calendar, retryCalendar] = useReport(digitalQuery(scope, true), near);
+  const [data, retry, scopeSettled] = useReport(digitalQuery(scope), near);
+  const [calendar, retryCalendar] = useReport(digitalQuery(scope, true), near && scopeSettled);
   const adoption = data.com_valor && data.usuarias != null ? data.usuarias / data.com_valor : null;
 
   return (
@@ -321,7 +334,9 @@ export default function DigitalStory({ scope, onGo }) {
               {scope.partido && ' · ' + scope.partido} · {scope.uf || 'CE, MA, MS, RJ, RN e RS'}
               {scope.municipioId && ' · Município selecionado'}
             </p>
-            {statusLabels[data.status] && <p role="status">{statusLabels[data.status]}</p>}
+            {statusLabels[data.status] && (
+              <p role="status">{data.message || statusLabels[data.status]}</p>
+            )}
             {data.status === 'error' && (
               <button type="button" onClick={retry}>
                 Tentar novamente

@@ -1,7 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import PublicityCloud from '../../../components/exhibition/PublicityCloud.jsx';
 import { rowKey } from '../../../components/exhibition/publicityCloud.js';
-import { buildDespesasQuery } from '../../../components/exhibition/publicityScope.js';
+import CandidateSearch from '../../../components/exhibition/CandidateSearch.jsx';
+import {
+  buildDespesasQuery,
+  Q9_OFFICES,
+  Q9_OFFICES_BY_YEAR,
+  Q9_STATES,
+} from '../../../components/exhibition/publicityScope.js';
 import { modes } from './moneyDistribution.js';
 import useCloudQuery from './useCloudQuery.js';
 import CloudEvidence, { CloudPager, contracted, integer } from './CloudEvidence.jsx';
@@ -227,6 +233,95 @@ function CloudExplorer({ scope, params, onGo }) {
   );
 }
 
+function CloudScope({ scope, onGo }) {
+  const [local, setLocal] = useState(scope);
+  const [candidate, setCandidate] = useState(null);
+  const change = (patch) => {
+    setCandidate(null);
+    setLocal((previous) => {
+      const next = { ...previous, ...patch, municipioId: '', partido: '' };
+      const offices = Q9_OFFICES_BY_YEAR[next.ano];
+      if (!offices.includes(next.cargo)) next.cargo = offices[0];
+      return next;
+    });
+  };
+  const params = buildDespesasQuery(local, candidate);
+  params.delete('criterio');
+  if (local.partido) params.set('partido', local.partido);
+  const changed = local !== scope || candidate;
+
+  return (
+    <>
+      <fieldset className="q9-cloud-scope">
+        <legend>Recorte da nuvem de palavras</legend>
+        <p>Altere o recorte aqui para explorar outras candidaturas e eleições na nuvem.</p>
+        <div className="q9-cloud-controls">
+          <label>
+            Ano eleitoral
+            <select
+              value={local.ano}
+              onChange={(event) => change({ ano: Number(event.target.value) })}
+            >
+              {Object.keys(Q9_OFFICES_BY_YEAR)
+                .reverse()
+                .map((year) => (
+                  <option key={year}>{year}</option>
+                ))}
+            </select>
+          </label>
+          <label>
+            Cargo
+            <select value={local.cargo} onChange={(event) => change({ cargo: event.target.value })}>
+              {Q9_OFFICES.filter(({ value }) => Q9_OFFICES_BY_YEAR[local.ano].includes(value)).map(
+                ({ value, label }) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ),
+              )}
+            </select>
+          </label>
+          <label>
+            Estado (UF)
+            <select value={local.uf} onChange={(event) => change({ uf: event.target.value })}>
+              <option value="">Todos os estados do acervo</option>
+              {Q9_STATES.map((uf) => (
+                <option key={uf}>{uf}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+        {(local.partido || local.municipioId) && (
+          <p>
+            Filtros do recorte central:{' '}
+            {[local.partido, local.municipioId && 'município selecionado']
+              .filter(Boolean)
+              .join(' · ')}
+          </p>
+        )}
+        <CandidateSearch
+          scope={local}
+          value={candidate}
+          onSelect={setCandidate}
+          onClear={() => setCandidate(null)}
+        />
+        {changed && (
+          <button
+            type="button"
+            onClick={() => {
+              setLocal(scope);
+              setCandidate(null);
+            }}
+          >
+            Voltar ao recorte central
+          </button>
+        )}
+      </fieldset>
+      <CloudExplorer key={params.toString()} scope={local} params={params} onGo={onGo} />
+    </>
+  );
+}
+
 export default function AdvertisingWordCloud({ scope, onGo }) {
   const section = useRef(null);
   const [active, setActive] = useState(false);
@@ -241,9 +336,6 @@ export default function AdvertisingWordCloud({ scope, onGo }) {
     observer.observe(section.current);
     return () => observer.disconnect();
   }, [active]);
-  const params = buildDespesasQuery(scope);
-  params.delete('criterio');
-  if (scope.partido) params.set('partido', scope.partido);
   return (
     <section
       ref={section}
@@ -257,7 +349,7 @@ export default function AdvertisingWordCloud({ scope, onGo }) {
         eleitoral.
       </p>
       {active ? (
-        <CloudExplorer key={params.toString()} scope={scope} params={params} onGo={onGo} />
+        <CloudScope key={JSON.stringify(scope)} scope={scope} onGo={onGo} />
       ) : (
         <button type="button" onClick={() => setActive(true)}>
           Consultar expressões
