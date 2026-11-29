@@ -9,3 +9,11 @@ O endpoint GET `/api/bdr/q9/despesas` reutiliza a consulta de despesas contratad
 Cada grupo elegível da API entra uma vez. Impressos, adesivos e botons, bandeiras, faixas e banners compõem publicidade física. Impulsionamento e mídia paga e produção audiovisual mantêm os respectivos grupos. A veiculação em rádio, TV e imprensa permanece em outras modalidades porque a origem agrega meios diferentes. A publicidade sem modalidade definida aparece separadamente. Despesas cuja natureza publicitária é indeterminada ficam fora do denominador. O detalhe de cada cartão lista os grupos de origem.
 
 O comprimento dos segmentos usa a proporção antes do arredondamento. Os valores em reais e percentuais usam maiores restos para totalizar 100,00. Totais líquidos incompatíveis com a barra recebem aviso. Mediana e alcance exigem agregações próprias por candidatura. A obra usa a perspectiva por R$ 100 nesta etapa.
+
+## Refinamento da cena
+
+`Banknote.jsx` desenha a cédula em SVG, com roseta guilloché, textura, serial e urna. A perspectiva e a iluminação respondem ao cursor por propriedades CSS. A composição mantém a cédula e a barra próximas durante a rolagem em telas amplas e empilha a cena no mobile.
+
+Quando disponíveis, as animações ligadas à rolagem desdobram a barra e deslocam levemente as ilustrações de `ModeIllustration.jsx`. A lista, os valores e a barra ficam acessíveis desde que o recorte carregue, inclusive em navegadores sem suporte à animação de rolagem e com movimento reduzido.
+
+A seleção na lista altera a marcação da barra e um único painel com o valor equivalente, o valor contratado e as categorias padronizadas retornadas pela API. A faixa hachurada conserva a participação da publicidade sem modalidade informada no denominador. A agregação e o cálculo das parcelas seguem a regra descrita acima.

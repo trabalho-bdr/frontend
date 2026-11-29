@@ -2,47 +2,54 @@
   border-top: 1px solid #c9beaa;
 }
 
-.q9-note-stage {
+.q9-money-story {
   display: grid;
-  place-items: center;
-  padding: clamp(2rem, 7vw, 5rem) 1rem;
-  margin: 2rem 0;
-  background: #eee7d8;
+  gap: clamp(1rem, 3vw, 3rem);
+  align-items: start;
+  margin-top: 1.5rem;
+}
+
+.q9-visual {
+  min-width: 0;
+}
+.q9-note-stage {
+  padding: clamp(0.65rem, 3vw, 1.6rem) 0.45rem;
   perspective: 900px;
 }
 
 .q9-note {
-  display: grid;
-  width: min(100%, 460px);
-  gap: 0.4rem;
-  padding: clamp(1rem, 4vw, 2rem);
-  color: #fdf4dc;
-  background: #23483e;
-  border: 5px double #a8b28d;
-  box-shadow:
-    0 18px 24px #263b3244,
-    0 5px #172f28;
-  transform: rotateX(10deg) rotateY(var(--tilt, -9deg)) rotateZ(-3deg);
-  transition: transform 0.25s ease-out;
-  animation: q9-float 3.2s ease-in-out 1;
+  position: relative;
+  transform: rotateX(var(--pitch, 5deg)) rotateY(var(--yaw, -7deg)) rotateZ(-2deg);
+  transition: transform 0.2s ease-out;
+  animation: q9-float 2.5s ease-in-out 1;
 }
 
-.q9-note strong {
-  font:
-    400 clamp(2.5rem, 9vw, 6rem) Georgia,
-    serif;
+.q9-note svg {
+  display: block;
+  width: 100%;
+  filter: drop-shadow(0 0.65rem 0.5rem #332b2355);
 }
 
-.q9-note small {
-  font-size: 0.7rem;
-  letter-spacing: 0.12em;
+.q9-note::after {
+  position: absolute;
+  content: '';
+  inset: 6% 3%;
+  background: radial-gradient(ellipse at var(--light, 35%) 0%, #fff8df55, transparent 65%);
+  pointer-events: none;
 }
 
-.q9-notes {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr));
-  gap: 0.75rem;
-  margin: 1.5rem 0;
+.q9-breakdown {
+  margin-top: 0.75rem;
+}
+.q9-breakdown p {
+  font-size: 0.87rem;
+  margin: 0 0 0.55rem;
+}
+.q9-proportion {
+  display: flex;
+  height: 1.3rem;
+  overflow: hidden;
+  background: #e5dbca;
 }
 
 .q9-money [data-mode='physical'] {
@@ -61,64 +68,185 @@
   --ink: #575568;
 }
 
-.q9-notes button {
-  display: grid;
-  gap: 0.4rem;
-  text-align: left;
-  color: var(--ink);
-  background: #fffdf7;
-  border-color: var(--ink);
-  border-top-width: 5px;
-  transition:
-    transform 0.2s,
-    box-shadow 0.2s;
-  animation: q9-note-entry 0.45s ease-out backwards;
-  animation-delay: calc(var(--order) * 65ms);
+.q9-proportion span {
+  min-width: 0;
+  background: var(--ink);
+  transition: box-shadow 0.2s ease;
+}
+.q9-proportion span[data-active='true'] {
+  box-shadow:
+    inset 0 -3px #171a19,
+    inset 0 -5px #fdf3da;
+}
+.q9-proportion span[data-mode='unspecified'] {
+  background: repeating-linear-gradient(125deg, #575568 0 3px, #bdb7c6 3px 6px);
 }
 
-.q9-notes button:is(:hover, :focus-visible, [aria-pressed='true']) {
-  transform: translateY(-4px);
-  box-shadow: 0 6px 0 var(--ink);
-}
-
-.q9-notes strong {
+.q9-scale {
+  display: flex;
+  justify-content: space-between;
   font:
-    400 1.75rem Georgia,
+    0.72rem 'IBM Plex Mono',
+    monospace;
+  padding-top: 0.3rem;
+}
+
+.q9-money-analysis {
+  min-width: 0;
+}
+.q9-money-analysis h3 {
+  margin: 0;
+  font:
+    400 1.55rem Georgia,
     serif;
 }
-.q9-proportions {
+.q9-mode-list {
+  list-style: none;
+  padding: 0;
+  margin: 0.75rem 0 1rem;
+}
+.q9-mode-list li {
+  border-top: 1px solid #c9beaa;
+}
+.q9-money .q9-mode-list button {
+  display: grid;
+  grid-template-columns: clamp(3.2rem, 11vw, 5.5rem) 1fr auto;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.3rem 0.55rem;
+  text-align: left;
+  border: 0;
+  color: #252b26;
+  background: transparent;
+}
+
+.q9-mode-list svg {
+  color: var(--ink);
+  width: 100%;
+  transition: transform 0.2s ease;
+}
+.q9-mode-list button strong {
+  white-space: nowrap;
+  font:
+    600 clamp(0.95rem, 2vw, 1.25rem) Georgia,
+    serif;
+}
+.q9-mode-list button[data-mode='unspecified'] span {
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+}
+.q9-money .q9-mode-list button:is(:hover, :focus-visible, [aria-pressed='true']) {
+  background-color: #eae3d4;
+}
+.q9-mode-list button[aria-pressed='true'] {
+  box-shadow: inset 3px 0 var(--ink);
+}
+.q9-mode-list button:is(:hover, :focus-visible) svg {
+  transform: translateY(-3px) rotate(-3deg);
+}
+
+.q9-mode-detail {
+  padding: 1rem;
+  background: #f3eee4;
+  border-left: 3px solid var(--ink);
+}
+.q9-mode-detail[data-mode='unspecified'] {
+  border-left-style: dashed;
+}
+.q9-mode-detail h4 {
+  margin: 0;
+  font:
+    400 1.25rem Georgia,
+    serif;
+}
+.q9-mode-detail p {
+  margin: 0.5rem 0 0;
+  overflow-wrap: anywhere;
+}
+.q9-mode-detail dl {
   display: flex;
-  height: 1rem;
-  overflow: hidden;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.4rem;
 }
-.q9-proportions span {
-  background: var(--ink);
+.q9-mode-detail dt {
+  font-size: 0.8rem;
 }
-.q9-money details {
-  margin-top: 1.5rem;
+.q9-mode-detail dd {
+  margin: 0.2rem 0 0;
+  font-weight: 700;
+}
+.q9-money-summary {
+  margin: 1.25rem 0;
+  font:
+    400 1.2rem/1.4 Georgia,
+    serif;
 }
 .q9-money summary {
   cursor: pointer;
 }
 
-@keyframes q9-float {
-  50% {
-    translate: 0 -8px;
+@media (min-width: 800px) {
+  .q9-money-story {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
   }
 }
 
-@keyframes q9-note-entry {
+@media (min-width: 800px) and (min-height: 640px) {
+  .q9-visual {
+    position: sticky;
+    top: 6rem;
+  }
+}
+
+@keyframes q9-float {
+  50% {
+    translate: 0 -6px;
+  }
+}
+
+@keyframes q9-unfold {
   from {
-    opacity: 0;
-    translate: 0 12px;
+    transform: translateY(-0.6rem) scaleX(0.52);
+    opacity: 0.35;
+  }
+}
+
+@keyframes q9-object {
+  from {
+    transform: translate(-0.6rem, 0.25rem);
+    opacity: 0.84;
+  }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .q9-proportion {
+      transform-origin: center top;
+      animation: q9-unfold linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
+    }
+    .q9-mode-list li {
+      animation: q9-object linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
+    }
+    .q9-mode-list li:focus-within {
+      animation: none;
+    }
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .q9-money .q9-note,
-  .q9-money .q9-notes button {
+  .q9-note,
+  .q9-proportion span,
+  .q9-mode-list svg {
     animation: none;
     transition: none;
+    transform: none;
+  }
+  .q9-mode-list button:is(:hover, :focus-visible) svg {
     transform: none;
   }
 }

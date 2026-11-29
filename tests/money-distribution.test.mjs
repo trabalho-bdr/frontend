@@ -2,6 +2,28 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { moneyDistribution } from '../src/features/questions/q09_publicidade/moneyDistribution.js';
 
+test('detail labels follow the same macro category and preserve the contracted amount', () => {
+  const rows = moneyDistribution({
+    resumo: { publicidade: 20.5 },
+    grupos: [
+      { grupo: 'Materiais impressos', valor: 12.5 },
+      { grupo: 'Publicidade e marketing sem modalidade definida', valor: 8 },
+    ],
+    categorias: [
+      { grupo: 'Materiais impressos', categoria: 'Santinhos' },
+      { grupo: 'Materiais impressos', categoria: 'Santinhos' },
+      {
+        grupo: 'Publicidade e marketing sem modalidade definida',
+        categoria: 'Propaganda genérica',
+      },
+    ],
+  });
+  assert.deepEqual(rows[0].details, ['Santinhos']);
+  assert.equal(rows[0].value, 1250);
+  assert.equal(rows[1].id, 'unspecified');
+  assert.deepEqual(rows[1].details, ['Propaganda genérica']);
+});
+
 test('disjoint source groups aggregate and displayed amounts total exactly R$ 100', () => {
   const groups = [
     'Materiais impressos',

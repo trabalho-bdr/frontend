@@ -45,5 +45,15 @@ export function moneyDistribution(data) {
   const byRemainder = [...rows].sort((a, b) => b.share * 100 - b.units - (a.share * 100 - a.units));
   const remaining = 10000 - rows.reduce((sum, row) => sum + row.units, 0);
   for (const row of byRemainder.slice(0, remaining)) row.units++;
+  for (const row of rows) {
+    row.details = [
+      ...new Set(
+        (data.categorias || [])
+          .filter((category) => modeFor(category.grupo) === row.id)
+          .map((category) => category.categoria)
+          .filter(Boolean),
+      ),
+    ];
+  }
   return rows.filter((row) => row.value > 0);
 }
