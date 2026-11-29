@@ -39,6 +39,7 @@ import {
   EvidenceRecords,
   Unavailable,
 } from '../components/exhibition/Story.jsx';
+import QuestionOneShell from './QuestionOneShell.jsx';
 import QuestionNineShell from './QuestionNineShell.jsx';
 import ElectoralHero from '../features/questions/q10_trajetorias/ElectoralHero.jsx';
 import TrajectoryInvestigation from '../features/questions/q10_trajetorias/TrajectoryInvestigation.jsx';
@@ -87,6 +88,17 @@ export default function ResearchPage({ question, onGo, embedded = false }) {
           Cobertura parcial: CE, MA, MS, RJ, RN e RS. Uma ausência de associação também é um
           resultado; falta de dado não é zero.
         </p>
+      </section>
+    );
+  if (q === 1)
+    return (
+      <section className="research-detail">
+        {!embedded && (
+          <button className="catalog-back" onClick={() => onGo('perguntas')}>
+            ← As dez perguntas
+          </button>
+        )}
+        <QuestionOneShell />
       </section>
     );
   if (q === 9)

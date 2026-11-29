@@ -61,8 +61,7 @@ export default function App() {
   const [mode, setMode] = useState('live'),
     [counts, setCounts] = useState({}),
     [mobileMenu, setMobileMenu] = useState(false),
-    [campaignCandidate, setCampaignCandidate] = useState(null),
-    [archiveCandidate, setArchiveCandidate] = useState(null);
+    [campaignCandidate, setCampaignCandidate] = useState(null);
   const [campaignLookupError, setCampaignLookupError] = useState(false),
     [campaignLookupRevision, setCampaignLookupRevision] = useState(0);
   const mainRef = useRef();
@@ -460,17 +459,7 @@ export default function App() {
           {page === 'campanhas' && (
             <>
               {story !== 'candidatura' ? (
-                <MoneySection
-                  story={story}
-                  onGo={go}
-                  mode={mode}
-                  onResearch={goResearch}
-                  onOpenCandidate={openCampaign}
-                  onOpenRecord={(candidate) => {
-                    setArchiveCandidate(candidate);
-                    openPerson(candidate);
-                  }}
-                />
+                <MoneySection story={story} onGo={go} />
               ) : (
                 <>
                   <button

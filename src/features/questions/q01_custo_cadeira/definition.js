@@ -2,7 +2,7 @@ export default {
   id: 1,
   title: 'Qual o custo financeiro por cadeira?',
   theme: 'Dinheiro e poder',
-  status: 'Resposta descritiva',
+  status: 'Em reconstrução',
   place: ['campanhas', 'custo'],
-  note: 'Custos, mediana e cobertura com denominadores explícitos.',
+  note: 'A investigação está em reconstrução.',
 };
