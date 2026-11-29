@@ -119,6 +119,25 @@ def opcoes(consultar):
     }
 
 
+def scope_parties(consultar, ano, cargo, uf=None, id_municipio=None):
+    if ano not in ANOS or not cargo.strip():
+        raise HTTPException(422, "Informe um ano e cargo válidos.")
+    if uf and uf not in UFS:
+        raise HTTPException(422, "UF fora da cobertura.")
+    refs = _fontes(consultar)
+    if "partido" not in refs:
+        raise HTTPException(503, "Cadastro de partidos indisponível.")
+    return consultar(
+        query_sql(
+            "questions/q09_publicidade/sql/repository_scope_parties.sql",
+            fragment_0=refs["candidatura"],
+            fragment_1=refs["eleicao"],
+            fragment_2=refs["partido"],
+        ),
+        [ano, _codigo(cargo), uf, uf, id_municipio, id_municipio],
+    )
+
+
 @lru_cache(maxsize=50000)
 def _classificar(categoria):
     # Não modifica o gerador ou as regras que o usuário decidiu manter.

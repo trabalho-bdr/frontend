@@ -12,6 +12,7 @@ export default function SearchSelect({
   onChange,
   disabled = false,
   placeholder = 'Todos',
+  showResultCount = false,
 }) {
   const id = useId(),
     [open, setOpen] = useState(false),
@@ -147,6 +148,23 @@ export default function SearchSelect({
               }}
               onKeyDown={key}
             />
+            {showResultCount && (
+              <p role="status">
+                {rows.filter((row) => row.value !== '').length} resultado(s)
+                {query && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuery('');
+                      setActive(0);
+                      search.current?.focus();
+                    }}
+                  >
+                    Limpar busca
+                  </button>
+                )}
+              </p>
+            )}
             <div
               className="party-select-list"
               id={id + '-list'}
@@ -156,6 +174,7 @@ export default function SearchSelect({
               {rows.map((row, i) => (
                 <button
                   type="button"
+                  tabIndex={showResultCount ? -1 : undefined}
                   role="option"
                   id={id + '-' + i}
                   key={row.value}

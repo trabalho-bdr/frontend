@@ -17,3 +17,15 @@ O comprimento dos segmentos usa a proporção antes do arredondamento. Os valore
 Quando disponíveis, as animações ligadas à rolagem desdobram a barra e deslocam levemente as ilustrações de `ModeIllustration.jsx`. A lista, os valores e a barra ficam acessíveis desde que o recorte carregue, inclusive em navegadores sem suporte à animação de rolagem e com movimento reduzido.
 
 A seleção na lista altera a marcação da barra e um único painel com o valor equivalente, o valor contratado e as categorias padronizadas retornadas pela API. A faixa hachurada conserva a participação da publicidade sem modalidade informada no denominador. A agregação e o cálculo das parcelas seguem a regra descrita acima.
+
+## Auditoria dos filtros eleitorais
+
+O seletor original fazia uma única chamada a `/api/municipios?uf=MA`. O endpoint usa `limit=35` por padrão e o SQL `app_municipios_01.sql` aplica `ORDER BY m.nome LIMIT ?`. A API da v4 devolvia 35 registros, terminando em Bom Lugar, e o frontend renderizava esse array inteiro. Não havia truncamento adicional no React.
+
+O seletor agora usa `GET /api/catalogo/estados/{uf}/municipios`, cujos SQLs `catalogo_municipalities_01.sql` e `catalogo_municipalities_02.sql` paginam e contam diretamente o cadastro territorial. Na v4, a contagem de MA é 217, com 217 IDs distintos verificados entre as páginas. A busca local por nome é insensível a caixa e acentos. O território não depende de gastos, ano ou partido. Um município inválido no endereço é sinalizado como fora da cobertura da UF, enquanto a investigação continua a distinguir ausência de despesas e indisponibilidade do ano.
+
+`GET /api/bdr/q9/partidos-recorte` lista partidos vinculados às candidaturas do ano, cargo, UF e município, sem exigir despesas. A interface pesquisa por nome e sigla e envia a sigla registrada ao endpoint analítico existente. Renomeações, fusões e incorporações não são usadas para agrupar siglas. A fidelidade histórica depende dos nomes e vínculos que a fonte preservou.
+
+Trocar a UF limpa município e partido. Trocar ano ou cargo limpa partido e conserva o município se o novo cargo também for municipal. O componente compartilhado `SearchSelect` permite pesquisar localmente e selecionar com setas, Enter e Escape. A lista usa rolagem interna e os pedidos anteriores são cancelados quando o recorte muda.
+
+O prefixo `q1_` é o contrato de contexto compartilhado entre `App`, `routes.js` e `investigationContext.js`. A Q9 continua a ler e escrever o recorte nesse formato para preservar links e transições existentes. Chaves como `etapa` vêm da navegação compartilhada e `criterio` pode vir da apresentação legada. Esta investigação mantém seu critério explícito, independentemente dessas chaves.

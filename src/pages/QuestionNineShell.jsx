@@ -1,12 +1,17 @@
 import { useEffect, useState } from 'react';
 import { readContext } from '../data/investigationContext.js';
-import { request } from '../data/client.js';
+import SearchSelect from '../catalog/SearchSelect.jsx';
 import {
   ALL_OFFICES,
   OFFICES_BY_YEAR,
   isMunicipalOffice,
 } from '../components/exhibition/publicityScope.js';
 import MoneyInvestigation from '../features/questions/q09_publicidade/MoneyInvestigation.jsx';
+import {
+  loadMunicipalities,
+  loadParties,
+} from '../features/questions/q09_publicidade/electionOptions.js';
+import useElectionOptions from '../features/questions/q09_publicidade/useElectionOptions.js';
 import './question-nine.css';
 
 const offices = { ...OFFICES_BY_YEAR, 2026: OFFICES_BY_YEAR[2022] };
@@ -20,16 +25,41 @@ function normalize(scope) {
     ano,
     cargo,
     uf,
-    municipioId: uf && isMunicipalOffice(cargo) ? scope.municipioId || '' : '',
-    partido: scope.partido || '',
+    municipioId: uf && isMunicipalOffice(cargo) ? String(scope.municipioId || '') : '',
+    partido: (scope.partido || '').trim().toUpperCase(),
   };
+}
+
+function FilterStatus({ result, label, empty }) {
+  if (result.error)
+    return (
+      <small role="status">
+        Falha ao carregar {label}.{' '}
+        <button type="button" onClick={result.retry}>
+          Tentar novamente
+        </button>
+      </small>
+    );
+  if (!result.rows) return <small role="status">Carregando {label}…</small>;
+  return result.rows.length === 0 ? <small role="status">{empty}</small> : null;
 }
 
 export default function QuestionNineShell() {
   const [scope, setScope] = useState(() => normalize(readContext()));
-  const [townResult, setTownResult] = useState(null);
   const municipal = Boolean(scope.uf && isMunicipalOffice(scope.cargo));
-  const towns = townResult?.uf === scope.uf ? townResult : null;
+  const towns = useElectionOptions(loadMunicipalities, municipal ? scope.uf : '');
+  const townInvalid =
+    scope.municipioId &&
+    towns.rows &&
+    !towns.rows.some((town) => String(town.id) === scope.municipioId);
+  const partyQuery = new URLSearchParams({ ano: scope.ano, cargo: scope.cargo });
+  if (scope.uf) partyQuery.set('uf', scope.uf);
+  if (scope.municipioId) partyQuery.set('id_municipio', scope.municipioId);
+  const parties = useElectionOptions(loadParties, townInvalid ? '' : partyQuery.toString());
+  const partyInvalid =
+    scope.partido &&
+    parties.rows?.length &&
+    !parties.rows.some((party) => party.value === scope.partido);
   useEffect(() => {
     const params = new URLSearchParams(location.hash.slice(1));
     params.delete('q9_tab');
@@ -40,20 +70,6 @@ export default function QuestionNineShell() {
     }
     history.replaceState(history.state, '', '#' + params);
   }, [scope]);
-  useEffect(() => {
-    if (!municipal) return;
-    const controller = new AbortController();
-    const uf = scope.uf;
-    request('/municipios?uf=' + uf, { signal: controller.signal })
-      .then((data) => {
-        if (!controller.signal.aborted)
-          setTownResult({ uf, rows: Array.isArray(data) ? data : data.municipios || [] });
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setTownResult({ uf, rows: [], error: true });
-      });
-    return () => controller.abort();
-  }, [municipal, scope.uf]);
   const change = (patch) => setScope((current) => normalize({ ...current, ...patch }));
 
   return (
@@ -73,7 +89,7 @@ export default function QuestionNineShell() {
             Ano eleitoral
             <select
               value={scope.ano}
-              onChange={(e) => change({ ano: e.target.value, municipioId: '' })}
+              onChange={(e) => change({ ano: e.target.value, partido: '' })}
             >
               {Object.keys(offices)
                 .reverse()
@@ -86,7 +102,7 @@ export default function QuestionNineShell() {
             Cargo
             <select
               value={scope.cargo}
-              onChange={(e) => change({ cargo: e.target.value, municipioId: '' })}
+              onChange={(e) => change({ cargo: e.target.value, partido: '' })}
             >
               {ALL_OFFICES.filter((office) => offices[scope.ano].includes(office.value)).map(
                 (office) => (
@@ -101,7 +117,7 @@ export default function QuestionNineShell() {
             UF
             <select
               value={scope.uf}
-              onChange={(e) => change({ uf: e.target.value, municipioId: '' })}
+              onChange={(e) => change({ uf: e.target.value, municipioId: '', partido: '' })}
             >
               <option value="">Seis UFs do acervo</option>
               {states.map((uf) => (
@@ -110,39 +126,56 @@ export default function QuestionNineShell() {
             </select>
           </label>
           {municipal && (
-            <label>
-              Município
-              <select
+            <div className="q9-search-filter">
+              <SearchSelect
+                label="Município"
                 value={scope.municipioId}
-                onChange={(e) => change({ municipioId: e.target.value })}
-              >
-                <option value="">Todos os municípios</option>
-                {scope.municipioId &&
-                  !towns?.rows.some((town) => String(town.id) === scope.municipioId) && (
-                    <option value={scope.municipioId}>Município {scope.municipioId}</option>
-                  )}
-                {towns?.rows.map((town) => (
-                  <option key={town.id} value={town.id}>
-                    {town.nome}
-                  </option>
-                ))}
-              </select>
-              {!towns && <small>Carregando municípios…</small>}
-              {towns?.error && <small>Lista de municípios indisponível.</small>}
-            </label>
+                options={[
+                  { value: '', label: 'Todos os municípios' },
+                  ...(towns.rows || []).map((town) => ({ value: town.id, label: town.nome })),
+                ]}
+                onChange={(municipioId) => change({ municipioId, partido: '' })}
+                showResultCount
+              />
+              <FilterStatus
+                result={towns}
+                label="municípios"
+                empty="Nenhum município desta UF consta no catálogo."
+              />
+            </div>
           )}
-          <label>
-            Partido
-            <input
-              type="search"
+          <div className="q9-search-filter">
+            <SearchSelect
+              label="Partido"
               value={scope.partido}
-              onChange={(e) => change({ partido: e.target.value.toUpperCase() })}
-              placeholder="Todos · digite uma sigla"
+              options={[{ value: '', label: 'Todos os partidos' }, ...(parties.rows || [])]}
+              disabled={Boolean(townInvalid)}
+              onChange={(partido) => change({ partido })}
+              showResultCount
             />
-          </label>
+            {!townInvalid && (
+              <FilterStatus
+                result={parties}
+                label="partidos"
+                empty="Nenhum partido encontrado para esta eleição e território."
+              />
+            )}
+          </div>
         </div>
       </section>
-      <MoneyInvestigation scope={scope} />
+      {townInvalid ? (
+        <p role="status">
+          O município indicado no endereço não consta na cobertura territorial desta UF. Escolha
+          outro município ou selecione todos.
+        </p>
+      ) : partyInvalid ? (
+        <p role="status">
+          A sigla indicada no endereço não consta neste recorte. Escolha outro partido ou selecione
+          todos.
+        </p>
+      ) : (
+        <MoneyInvestigation scope={scope} />
+      )}
     </div>
   );
 }

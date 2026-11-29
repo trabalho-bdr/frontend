@@ -17,9 +17,11 @@ class MoneyDistributionQuery(unittest.TestCase):
             con.execute("""
                 CREATE TABLE eleicao AS SELECT 1 id_eleicao, 2026 ano, 'SENADOR' cargo;
                 CREATE TABLE candidatura AS SELECT * FROM
-                    (VALUES ('a', 1, 'CE', 1), ('b', 1, 'CE', 2))
-                    t(id_candidatura, id_eleicao, uf, id_partido);
-                CREATE TABLE partido AS SELECT * FROM (VALUES (1, 'PT'), (2, 'PSB')) t(id_partido, sigla);
+                    (VALUES ('a', 1, 'CE', 1, '100'), ('b', 1, 'CE', 2, '200'))
+                    t(id_candidatura, id_eleicao, uf, id_partido, id_municipio);
+                CREATE TABLE partido AS SELECT * FROM
+                    (VALUES (1, 'PT', 'Partido dos Trabalhadores'), (2, 'PSB', 'Partido Socialista Brasileiro'))
+                    t(id_partido, sigla, nome);
                 CREATE TABLE despesa_candidatura AS SELECT * FROM
                     (VALUES ('a', 'SANTINHOS', 60), ('b', 'SANTINHOS', 40))
                     t(id_candidatura, categoria, valor);
@@ -36,3 +38,13 @@ class MoneyDistributionQuery(unittest.TestCase):
                 self.assertEqual(repository.resumo(consult, 2026, "SENADOR")["resumo"]["publicidade"], 100)
                 self.assertEqual(repository.resumo(consult, 2026, "SENADOR", partido="pt")["resumo"]["publicidade"], 60)
                 self.assertEqual(repository.resumo(consult, 2026, "SENADOR", uf="MA")["resumo"]["registros"], 0)
+                self.assertEqual(
+                    [row["sigla"] for row in repository.scope_parties(consult, 2026, "SENADOR", "CE")],
+                    ["PSB", "PT"],
+                )
+                self.assertEqual(repository.scope_parties(consult, 2024, "SENADOR", "CE"), [])
+                self.assertEqual(repository.scope_parties(consult, 2026, "SENADOR", "MA"), [])
+                self.assertEqual(
+                    [row["sigla"] for row in repository.scope_parties(consult, 2026, "SENADOR", "CE", "100")],
+                    ["PT"],
+                )

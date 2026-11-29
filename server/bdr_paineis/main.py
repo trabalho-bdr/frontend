@@ -285,6 +285,13 @@ def partidos_q9(cargo: str, uf: str | None = None, id_municipio: str | None = No
     return q9_evolucao.partidos(_consultar, cargo, uf, id_municipio)
 
 
+@app.get("/q9/partidos-recorte")
+def partidos_recorte_q9(
+    ano: int, cargo: str, uf: str | None = None, id_municipio: str | None = None
+):
+    return {"partidos": q9.scope_parties(_consultar, ano, cargo, uf, id_municipio)}
+
+
 @lru_cache(maxsize=32)
 def _evolucao_q9_cache(
     banco,

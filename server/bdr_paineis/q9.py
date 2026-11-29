@@ -15,6 +15,7 @@ from questions.q09_publicidade.repository import (
     _buscar_candidatos,
     candidatos,
     opcoes,
+    scope_parties,
     _classificar,
     _normalizacao_do_recorte,
     _normalizacao,
