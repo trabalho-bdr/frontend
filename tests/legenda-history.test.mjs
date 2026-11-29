@@ -9,12 +9,12 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 const input = resolve('src/components/VotosLegenda.jsx');
 const output = resolve(`.legenda-history-test-${process.pid}.mjs`);
-let ComparisonTable, View, LegendaCandidate;
+let ComparisonTable, PartyComparison, View, LegendaCandidate;
 before(async () => {
   const source = await readFile(input, 'utf8');
   const result = await build({
     stdin: {
-      contents: source + '\nexport {ComparisonTable, LegendaCandidate};',
+      contents: source + '\nexport {ComparisonTable, PartyComparison, LegendaCandidate};',
       resolveDir: dirname(input),
       loader: 'jsx',
     },
@@ -27,7 +27,12 @@ before(async () => {
     jsx: 'automatic',
   });
   await writeFile(output, result.outputFiles[0].text);
-  ({ ComparisonTable, default: View, LegendaCandidate } = await import(pathToFileURL(output).href));
+  ({
+    ComparisonTable,
+    PartyComparison,
+    default: View,
+    LegendaCandidate,
+  } = await import(pathToFileURL(output).href));
 });
 after(async () => {
   await unlink(output).catch(() => {});
@@ -58,26 +63,39 @@ test('the initial screen has one local search and no guided filter steps', () =>
 });
 
 test('candidate cards use the catalog portrait and label reference years', () => {
-  const html = renderToStaticMarkup(React.createElement(LegendaCandidate, {
-    year: 2020,
-    candidate: {nome:'Fixture Person', foto_url:'/api/catalogo/fotos/fixture',foto_ano:2024},
-  }));
+  const html = renderToStaticMarkup(
+    React.createElement(LegendaCandidate, {
+      year: 2020,
+      candidate: {
+        nome: 'Fixture Person',
+        foto_url: '/api/catalogo/fotos/fixture',
+        foto_ano: 2024,
+      },
+    }),
+  );
   assert.ok(html.includes('src="/api/catalogo/fotos/fixture"'));
   assert.ok(html.includes('Foto de referência / 2024'));
   assert.ok(html.includes('Fotografia oficial de Fixture Person'));
 });
 
 test('candidate cards identify unavailable photographs without substituting a face', () => {
-  const html = renderToStaticMarkup(React.createElement(LegendaCandidate, {
-    year: 2024, candidate:{nome:'Fixture Person',foto_url:null},
-  }));
+  const html = renderToStaticMarkup(
+    React.createElement(LegendaCandidate, {
+      year: 2024,
+      candidate: { nome: 'Fixture Person', foto_url: null },
+    }),
+  );
   assert.ok(html.includes('Sem foto'));
   assert.ok(!html.includes('<img'));
 });
 
 test('the percentage exposes the exact numerator and denominator of that election', () => {
-  const html=render([{id_partido:1,partido:'FixtureA',ano:2024,legenda:50,nominais:950}]);
-  assert.ok(html.includes('50 votos na legenda ÷ 1.000 votos válidos do próprio partido, em 2024.'));
+  const html = render([
+    { id_partido: 1, partido: 'FixtureA', ano: 2024, legenda: 50, nominais: 950 },
+  ]);
+  assert.ok(
+    html.includes('50 votos na legenda ÷ 1.000 votos válidos do próprio partido, em 2024.'),
+  );
   assert.ok(html.includes('5% de legenda'));
 });
 
@@ -129,4 +147,32 @@ test('year columns follow the actual data coverage and the office', () => {
   assert.ok(html.includes('>2022</button>'));
   assert.ok(!html.includes('>2024</button>'));
   assert.ok(!html.includes('>2002</button>'));
+});
+
+test('connected points retain true zeroes, gaps and every party on a common scale', () => {
+  const rows = [
+    { id_partido: 1, partido: 'FixtureZero', ano: 2020, legenda: 0, nominais: 100 },
+    { id_partido: 1, partido: 'FixtureZero', ano: 2024, legenda: 10, nominais: 90 },
+    { id_partido: 2, partido: 'FixtureGap', ano: 2024, legenda: 5, nominais: 95 },
+  ];
+  const html = renderToStaticMarkup(
+    React.createElement(PartyComparison, {
+      rows,
+      cargo: 'VEREADOR',
+      ano: 2024,
+      onYear() {},
+      onOpen() {},
+    }),
+  );
+  assert.equal((html.match(/class="vl-dot-connector"/g) || []).length, 1);
+  assert.ok(html.includes('2020: 0%; 2024: 10%'));
+  assert.ok(html.includes('2020: sem dado; 2024: 5%'));
+  assert.ok(html.includes('left:0%'));
+  assert.ok(html.includes('left:100%'));
+});
+test('territorial comparison is a visible section rather than a closed disclosure', () => {
+  const html = renderToStaticMarkup(React.createElement(View));
+  assert.ok(html.includes('aria-labelledby="vl-ranking-title"'));
+  assert.ok(!html.includes('<details class="vl-ranking"'));
+  assert.ok(html.includes('Votos e cadeiras'));
 });

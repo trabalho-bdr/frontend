@@ -1,19 +1,19 @@
 .vl-dossier {
-  --vl-paper: #f4f2ec;
-  --vl-white: #fffdf8;
-  --vl-ink: #29362e;
-  --vl-muted: #697268;
-  --vl-line: #d4d9d0;
-  --vl-green: #285b42;
-  --vl-soft: #e4ece3;
-  --vl-nominal: #b7c6b9;
-  --vl-orange: #94502a;
+  --vl-paper: var(--paper, #f2e8d3);
+  --vl-white: var(--paper2, #f9f2e2);
+  --vl-ink: var(--ink, #263341);
+  --vl-muted: #58616b;
+  --vl-line: var(--line, #c9bba2);
+  --vl-green: var(--navy, #173e78);
+  --vl-soft: #e3e9ed;
+  --vl-nominal: #173e78;
+  --vl-orange: #e9bb40;
   max-width: 1060px;
   margin: auto;
   color: var(--vl-ink);
   background: var(--vl-paper);
   font:
-    16px/1.5 Arial,
+    16px/1.5 'DM Sans',
     sans-serif;
 }
 .vl-dossier * {
@@ -29,8 +29,8 @@
 }
 .vl-dossier h3 {
   font:
-    26px/1.25 Georgia,
-    serif;
+    700 30px/1.15 'Barlow Condensed',
+    sans-serif;
 }
 .vl-dossier h4 {
   font-size: 18px;
@@ -693,4 +693,287 @@
     width: 64px;
     height: 86px;
   }
+}
+
+/* Shared editorial vocabulary; data marks retain a quiet reading surface. */
+.vl-toolbar {
+  grid-template-columns: 200px 120px minmax(0, 1fr);
+}
+.vl-ranking {
+  padding: 28px 0;
+  border-top: 1px solid var(--vl-line);
+}
+.vl-rank-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 20px;
+}
+.vl-rank-heading label {
+  display: grid;
+  gap: 5px;
+  min-width: 200px;
+}
+.vl-levels {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  border-bottom: 1px solid var(--vl-line);
+  margin-top: 18px;
+}
+.vl-levels button {
+  border: 0;
+  background: none;
+  border-bottom: 3px solid transparent;
+}
+.vl-levels button[aria-pressed='true'] {
+  border-bottom-color: var(--vl-green);
+  font-weight: 700;
+}
+.vl-levels button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.vl-levels > span {
+  margin-left: auto;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 13px;
+}
+.vl-ranking-list {
+  max-height: 560px;
+  overflow: auto;
+}
+.vl-dossier .vl-rank-row {
+  display: grid;
+  grid-template-columns: minmax(150px, 30%) minmax(80px, 1fr) 80px 15px;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--vl-line);
+  padding: 14px 8px;
+  text-align: left;
+}
+.vl-rank-row > b {
+  text-align: right;
+  font:
+    500 14px 'IBM Plex Mono',
+    monospace;
+}
+.vl-rank-track {
+  display: block;
+  height: 12px;
+  background: transparent;
+}
+.vl-rank-track > i {
+  display: block;
+  height: 100%;
+  background: var(--vl-green);
+}
+.vl-rank-axis {
+  display: flex;
+  justify-content: space-between;
+  margin: 12px 110px 12px calc(30% + 16px);
+  font:
+    12px 'IBM Plex Mono',
+    monospace;
+}
+.vl-dot-chart {
+  margin: 20px 0;
+  background: var(--vl-white);
+  padding: 16px 24px 8px;
+}
+.vl-dot-legend {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+  margin-bottom: 12px;
+}
+.vl-dot-legend button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: none;
+  padding: 6px;
+}
+.vl-dot-legend button[aria-pressed='true'] {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.vl-dot-legend i {
+  width: 13px;
+  height: 13px;
+  border: 2px solid var(--vl-green);
+  border-radius: 50%;
+}
+.vl-dot-legend .vl-dot-filled {
+  background: var(--vl-green);
+}
+.vl-dot-head {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: 24px;
+  font-size: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--vl-line);
+}
+.vl-dossier .vl-dot-row {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  gap: 24px;
+  align-items: center;
+  width: 100%;
+  height: 75px;
+  padding: 0 32px 0 0;
+  border: 0;
+  border-bottom: 1px solid var(--vl-line);
+  background: transparent;
+  text-align: left;
+}
+.vl-dossier .vl-dot-selected {
+  background: var(--vl-soft);
+  box-shadow: inset 3px 0 #cf4939;
+}
+.vl-dot-row > strong {
+  padding-left: 10px;
+  font-size: 14px;
+}
+.vl-dot-plot {
+  display: block;
+  position: relative;
+  height: 2px;
+}
+.vl-dot-connector {
+  position: absolute;
+  height: 2px;
+  background: #818a94;
+  top: 0;
+}
+.vl-dot-point {
+  position: absolute;
+  top: -6px;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--vl-green);
+  background: var(--vl-white);
+  border-radius: 50%;
+  transform: translateX(-50%);
+}
+.vl-dot-current {
+  background: var(--vl-green);
+}
+.vl-dot-point b {
+  position: absolute;
+  bottom: 17px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font:
+    500 12px 'IBM Plex Mono',
+    monospace;
+}
+.vl-dot-current b {
+  bottom: auto;
+  top: 17px;
+}
+.vl-dot-axis {
+  position: relative;
+  margin: 18px 32px 38px 164px;
+  border-top: 1px solid var(--vl-line);
+}
+.vl-dot-axis span {
+  position: absolute;
+  top: 6px;
+  transform: translateX(-50%);
+  font:
+    11px 'IBM Plex Mono',
+    monospace;
+  white-space: nowrap;
+}
+.vl-party-detail {
+  padding: 28px 0;
+  border-top: 1px solid var(--vl-line);
+  background: transparent;
+}
+.vl-vote-composition {
+  margin: 22px 0 12px;
+}
+.vl-stack {
+  display: flex;
+  height: 26px;
+  background: var(--vl-white);
+}
+.vl-stack > span {
+  background: var(--vl-green);
+}
+.vl-stack > i {
+  background: var(--vl-orange);
+}
+.vl-stack-labels {
+  display: flex;
+  justify-content: space-between;
+  font:
+    12px 'IBM Plex Mono',
+    monospace;
+  margin-top: 8px;
+}
+@media (max-width: 650px) {
+  .vl-toolbar {
+    grid-template-columns: 1fr 100px;
+  }
+  .vl-location-search {
+    grid-column: 1/-1;
+  }
+  .vl-rank-heading {
+    align-items: start;
+    flex-direction: column;
+  }
+  .vl-rank-heading label {
+    width: 100%;
+  }
+  .vl-dot-chart {
+    padding: 12px 8px;
+  }
+  .vl-dot-head,
+  .vl-dossier .vl-dot-row {
+    grid-template-columns: 75px minmax(0, 1fr);
+    gap: 14px;
+  }
+  .vl-dossier .vl-dot-row {
+    padding-right: 24px;
+    height: 82px;
+  }
+  .vl-dot-row > strong {
+    padding-left: 4px;
+    font-size: 12px;
+  }
+  .vl-dot-axis {
+    margin-left: 89px;
+    margin-right: 24px;
+  }
+  .vl-dot-point b {
+    font-size: 10px;
+  }
+  .vl-dossier .vl-rank-row {
+    grid-template-columns: minmax(100px, 36%) minmax(40px, 1fr) 58px 10px;
+    gap: 8px;
+    font-size: 12px;
+  }
+  .vl-rank-row > b {
+    font-size: 11px;
+  }
+  .vl-rank-axis {
+    margin-left: calc(36% + 8px);
+    margin-right: 84px;
+  }
+}
+
+.vl-dossier .vl-overall {
+  color: var(--vl-ink);
+  margin: 20px 0 0;
+}
+.vl-rank-row > .vl-rank-track {
+  display: block;
 }

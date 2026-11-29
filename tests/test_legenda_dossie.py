@@ -113,7 +113,8 @@ class LegendaDossieTests(unittest.TestCase):
 
     def test_rankings_accept_real_party_hashes_as_bound_values(self):
         identifiers=['7e2cec5c02d27447221fa2896422f0c9','f539d020af4d4d8c88d290e8f9763204',
-                     'aff2cf3c2c540cac252ffbc78fd6bcb6']
+                     'aff2cf3c2c540cac252ffbc78fd6bcb6',
+                     '21b02f95089ab0d6de990210612f6bf0']
         for party_id in identifiers:
             with self.subTest(party_id=party_id):
                 with patch('legenda_investigacao.read',return_value=[]) as query:
