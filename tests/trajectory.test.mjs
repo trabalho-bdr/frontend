@@ -11,6 +11,7 @@ import {
   trajectorySummary,
 } from '../src/features/questions/q10_trajetorias/trajectory.js';
 import { patternDistribution } from '../src/features/questions/q10_trajetorias/patterns.js';
+import { trajectoryPortraits } from '../src/features/questions/q10_trajetorias/trajectoryPortrait.js';
 import { catalogQuery } from '../src/catalog/logic.js';
 
 test('símbolos distinguem eleição, suplência, derrota e resultado desconhecido', () => {
@@ -116,4 +117,22 @@ test('a leitura conta anos únicos e vitórias registradas', () => {
     trajectoryReading(summary).join(' '),
     /2 eleições observadas e 1 vitória registrada/,
   );
+});
+
+test('o ponto selecionado prioriza seu retrato e mantém somente referências da mesma pessoa', () => {
+  const early = { id: 'a', id_candidato: 'p', foto_url: '/a', foto_ano: 2020 };
+  const recent = { id: 'b', id_candidato: 'p', foto_url: '/b', foto_ano: 2024 };
+  const missing = { id: 'c', id_candidato: 'p' };
+  const other = { id: 'd', id_candidato: 'q', foto_url: '/d', foto_ano: 2024 };
+  const history = [early, recent, missing, other];
+  assert.deepEqual(trajectoryPortraits(history, early), [
+    { url: '/a', year: 2020, reference: false },
+    { url: '/b', year: 2024, reference: true },
+  ]);
+  assert.deepEqual(trajectoryPortraits(history, missing)[0], {
+    url: '/b',
+    year: 2024,
+    reference: true,
+  });
+  assert.deepEqual(trajectoryPortraits([missing, other], missing), []);
 });

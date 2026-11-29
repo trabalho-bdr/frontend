@@ -214,8 +214,8 @@ PHOTO_TEST = """mime_type IN ('image/jpeg','image/png') AND tamanho_bytes>0 AND 
  AND length(sha256)=64 AND regexp_matches(url_fonte,'^https://([^/]+[.])?tse[.]jus[.]br/')"""
 
 
-def attach_photos(rows):
-    """Use one official portrait per validated person, including historical cards."""
+def attach_photos(rows, by_candidacy=False):
+    """Attach official portraits for validated identities, optionally preferring the exact candidacy."""
     for row in rows:
         row.update(foto_url=None, foto_ano=None, foto_referencia=False)
     people = sorted({row["id_candidato"] for row in rows if row.get("id_candidato")})
@@ -230,17 +230,27 @@ def attach_photos(rows):
             fragment_3=",".join(("?" for _ in people)),
             fragment_4=PHOTO_TEST,
             fragment_5=DB,
+            fragment_6=", c.id_candidatura" if by_candidacy else "",
         ),
         people,
     )
-    portraits = {photo["id_candidato"]: photo for photo in available}
+    portraits = {}
+    exact = {}
+    for photo in available:
+        person_id = photo["id_candidato"]
+        portraits.setdefault(person_id, photo)
+        if by_candidacy:
+            exact[person_id, photo["foto_id"]] = photo
     for row in rows:
-        photo = portraits.get(row.get("id_candidato"))
+        person_id = row.get("id_candidato")
+        photo = exact.get((person_id, row.get("id"))) or portraits.get(person_id)
         if photo:
             row.update(
                 foto_url="/api/catalogo/fotos/" + photo["foto_id"],
                 foto_ano=photo["ano_foto"],
-                foto_referencia=photo["ano_foto"] != row["ano"],
+                foto_referencia=(
+                    photo["foto_id"] != row["id"] if by_candidacy else photo["ano_foto"] != row["ano"]
+                ),
             )
 
 
@@ -513,7 +523,7 @@ def options(ano: int | None = None, uf: str = "", cargo: str = "", longitudinal:
     )
 
 
-def person_history(person_id, last_year=2024):
+def person_history(person_id, last_year=2024, by_candidacy=False):
     identity = read(
         query_sql("catalog/sql/catalogo_person_profile_02.sql", fragment_0=DB), [person_id]
     )[0]
@@ -535,7 +545,7 @@ def person_history(person_id, last_year=2024):
     )
     if not rows:
         raise HTTPException(404, "Sem candidaturas nas seis UFs e no período do acervo.")
-    attach_photos(rows)
+    attach_photos(rows, by_candidacy=by_candidacy)
     for row in rows:
         row.pop("sequencial", None)
     return rows
@@ -543,7 +553,7 @@ def person_history(person_id, last_year=2024):
 
 @router.get("/pessoas/{person_id}/trajetoria")
 def person_trajectory(person_id: str):
-    rows = person_history(person_id, last_year=2026)
+    rows = person_history(person_id, last_year=2026, by_candidacy=True)
     return payload(
         pessoa={"id": person_id, "nome": rows[-1]["nome"], "nome_civil": rows[-1]["nome_civil"]},
         candidaturas=rows,

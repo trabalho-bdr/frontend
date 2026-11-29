@@ -28,6 +28,12 @@ Vitória tem ponto preenchido e não eleição tem ponto vazado. A categoria de 
 
 Os pontos são ligados cronologicamente. O tracejado indica eleição intermediária disponível para o cargo e a UF de pelo menos um dos registros vizinhos. Essa verificação usa a cobertura do acervo por cargo e UF e não comprova que o município específico teve registros completos. Se a consulta de cobertura falhar, o gráfico usa como referência o intervalo operacional superior a quatro anos. A síntese apresenta apenas fatos observados, como anos distintos, vitórias, cargos e intervalos.
 
+## Ficha eleitoral
+
+A ficha fica ao lado do gráfico em telas largas e acima dele em telas estreitas. A moldura reserva espaço no fluxo antes de carregar o retrato. A imagem é centralizada com `object-fit: contain`, preservando a proporção original. A ficha possui estilos próprios, pois a folha do catálogo é carregada somente nas páginas que a importam.
+
+O ponto selecionado no gráfico determina o nome de urna e prioriza o retrato da candidatura correspondente. O endpoint longitudinal vincula as fotografias à candidatura e à identidade validadas no catálogo. Sem retrato correspondente, a ficha usa uma fotografia de referência da mesma pessoa com o ano de origem visível. Se a imagem falhar, a ficha tenta os retratos restantes da pessoa e apresenta as iniciais quando nenhuma imagem pode ser carregada. Os indicadores e as listas de cargos e partidos continuam representando a trajetória completa.
+
 ## Validação
 
 `tests/trajectory.test.mjs` cobre a alocação dos pictogramas, os níveis de cargo, símbolos, intervalos, inclusão de 2026 e texto automático. `tests/test_catalog.py` verifica a combinação de filtros, o acesso ao histórico completo da pessoa e a leitura de 2026 a partir dos registros.

@@ -1,38 +1,31 @@
 import { useEffect, useState } from 'react';
 import { useCatalog } from '../../../catalog/useCatalog.jsx';
 import { candidateContext, catalogQuery, municipal } from '../../../catalog/logic.js';
-import Portrait from '../../../catalog/Portrait.jsx';
 import { patterns } from './patterns.js';
 import { trajectorySummary } from './trajectory.js';
 import TrajectoryChart from './TrajectoryChart.jsx';
+import TrajectoryPersonCard from './TrajectoryPersonCard.jsx';
 import './trajectory.css';
 
-function PersonSummary({ profile, name }) {
+function TrajectoryStudy({ profile, name, elections }) {
   const summary = trajectorySummary(profile.candidaturas);
-  const portrait = profile.candidaturas.find((row) => row.foto_url);
+  const [pointId, setPointId] = useState(null);
+  const point = summary.history.find((row) => row.id === pointId) || summary.history.at(-1);
   return (
-    <aside className="q10-person-summary" aria-label="Resumo da pessoa">
-      {portrait && <Portrait name={name} url={portrait.foto_url} photoYear={portrait.foto_ano} />}
-      <h4>{name}</h4>
-      {profile.pessoa.nome && profile.pessoa.nome !== name && (
-        <p>Nome de urna: {profile.pessoa.nome}</p>
-      )}
-      <dl>
-        {[
-          ['Primeiro registro', summary.first],
-          ['Último registro', summary.last],
-          ['Eleições observadas', summary.years.length],
-          ['Vitórias registradas', summary.wins],
-          ['Cargos distintos', summary.offices.join(', ') || '—'],
-          ['Partidos registrados', summary.parties.join(', ') || '—'],
-        ].map(([label, value]) => (
-          <div key={label}>
-            <dt>{label}</dt>
-            <dd>{value ?? '—'}</dd>
-          </div>
-        ))}
-      </dl>
-    </aside>
+    <div className="q10-person-study">
+      <TrajectoryPersonCard
+        name={name}
+        ballotName={point?.nome || profile.pessoa.nome}
+        summary={summary}
+        selected={point}
+      />
+      <TrajectoryChart
+        name={name}
+        rows={profile.candidaturas}
+        elections={elections}
+        onCandidacySelect={setPointId}
+      />
+    </div>
   );
 }
 
@@ -301,15 +294,12 @@ export default function CandidateTrajectoryExplorer({ scope, onGo, withFilters =
           )}
           {profile.data && (
             <>
-              <div className="q10-person-study">
-                <PersonSummary profile={profile.data} name={profileName} />
-                <TrajectoryChart
-                  key={selected.id_candidato}
-                  name={profileName}
-                  rows={profile.data.candidaturas || []}
-                  elections={elections}
-                />
-              </div>
+              <TrajectoryStudy
+                key={selected.id_candidato}
+                name={profileName}
+                profile={profile.data}
+                elections={elections}
+              />
               {onGo && (
                 <button
                   onClick={() => onGo('candidatos', 'perfil', '', candidateContext(selected))}

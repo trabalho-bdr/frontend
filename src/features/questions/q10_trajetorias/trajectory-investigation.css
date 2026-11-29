@@ -178,37 +178,6 @@
 .trajectory-line-legend li:nth-child(2) i {
   border-top-style: dashed;
 }
-.q10-person-summary {
-  background: #f4eedf;
-  border-top: 3px solid #284a3d;
-  padding: 1rem;
-}
-.q10-person-summary .catalog-portrait {
-  width: 74px;
-  height: 88px;
-  background: #e9e0cd;
-  border-radius: 0;
-}
-.q10-person-summary .catalog-portrait img {
-  object-fit: contain;
-}
-.q10-person-summary h4 {
-  font-family: Georgia, serif;
-  margin-top: 0.5rem;
-}
-.q10-person-summary dl {
-  display: grid;
-  gap: 0.65rem;
-  font-size: 0.88rem;
-}
-.q10-person-summary dt {
-  font-weight: 700;
-}
-.q10-person-summary dd {
-  margin: 0.12rem 0 0;
-  overflow-wrap: anywhere;
-}
-
 @media (max-width: 700px) {
   .q10-pattern-layout,
   .q10-person-study {

@@ -23,7 +23,7 @@ function Symbol({ outcome, x = 12, y = 12 }) {
     <path d={`M${x},${y - 8}l8,8l-8,8l-8,-8Z`} fill="#fffaf0" stroke="#66717a" strokeWidth="2" />
   );
 }
-export default function TrajectoryChart({ rows, name, elections = [] }) {
+export default function TrajectoryChart({ rows, name, elections = [], onCandidacySelect }) {
   const titleId = useId();
   const [selectedId, setSelectedId] = useState(null);
   const summary = trajectorySummary(rows);
@@ -62,6 +62,10 @@ export default function TrajectoryChart({ rows, name, elections = [] }) {
     };
   });
   const selected = points.find((row) => row.key === selectedId) || points.at(-1);
+  const selectPoint = (point) => {
+    setSelectedId(point.key);
+    onCandidacySelect?.(point.id);
+  };
   return (
     <figure className="candidate-trajectory">
       <figcaption>
@@ -136,11 +140,11 @@ export default function TrajectoryChart({ rows, name, elections = [] }) {
                 role="button"
                 aria-pressed={selected.key === point.key}
                 aria-label={`${point.ano}, ${point.cargo}, ${point.partido || 'partido não informado'}, ${outcomes[point.outcome]}`}
-                onClick={() => setSelectedId(point.key)}
+                onClick={() => selectPoint(point)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
-                    setSelectedId(point.key);
+                    selectPoint(point);
                   }
                 }}
                 className="trajectory-point"

@@ -132,6 +132,15 @@ class CatalogTests(unittest.TestCase):
   profile=c.person_profile('p1','c20')
   self.assertEqual(profile['selecionada']['foto_url'],'/api/catalogo/fotos/c24')
   self.assertTrue(all(row['foto_url']=='/api/catalogo/fotos/c24' for row in profile['candidaturas']))
+ def test_trajectory_uses_exact_photos_and_same_person_fallback(self):
+  self.add_official_photo(year=2020,sequence='20')
+  self.add_official_photo()
+  self.add_official_photo(person='p2',uf='RJ',sequence='other')
+  rows={row['id']:row for row in c.person_trajectory('p1')['candidaturas']}
+  self.assertEqual((rows['c20']['foto_url'],rows['c20']['foto_ano'],rows['c20']['foto_referencia']),
+                   ('/api/catalogo/fotos/c20',2020,False))
+  self.assertEqual((rows['c02']['foto_url'],rows['c02']['foto_ano'],rows['c02']['foto_referencia']),
+                   ('/api/catalogo/fotos/c24',2024,True))
  def test_homonyms_do_not_share_portraits(self):
   self.add_official_photo()
   other=c.search(scope(ano=2024,cargo='VEREADOR',uf='RJ'),limit=12,offset=0)['rows'][0]
