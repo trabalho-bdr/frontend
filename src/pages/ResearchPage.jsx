@@ -40,6 +40,7 @@ import {
   Unavailable,
 } from '../components/exhibition/Story.jsx';
 import PublicityInvestigation from '../components/exhibition/PublicityInvestigation.jsx';
+import QuestionNineShell from './QuestionNineShell.jsx';
 import useMotionPreference from '../hooks/useMotionPreference.js';
 import '../catalog/candidate-explorer.css';
 import '../catalog/acervo.css';
@@ -87,6 +88,11 @@ export default function ResearchPage({ question, onGo, embedded = false }) {
         </p>
       </section>
     );
+  if (q === 9)
+    return <section className="research-detail">
+      {!embedded && <button className="catalog-back" onClick={() => onGo('perguntas')}>← As dez perguntas</button>}
+      <QuestionNineShell onGo={onGo} />
+    </section>;
   return <Question key={q} q={q} definition={definition} onGo={onGo} embedded={embedded} />;
 }
 
