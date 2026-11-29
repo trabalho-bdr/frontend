@@ -152,18 +152,29 @@
 .q9-campaign-metrics {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.8rem 2rem;
+  gap: 1rem clamp(1.25rem, 4vw, 3rem);
   margin: 1.5rem 0;
-  padding: 0.8rem 0;
-  border-block: 1px solid #c9beaa;
+  padding: 1.15rem clamp(0.75rem, 2vw, 1.5rem);
+  border-block: 1px solid #a3ae98;
+  background: #e9ebde;
+}
+.q9-campaign-metrics > div {
+  flex: 1 1 14rem;
+  min-width: 0;
+  padding-inline-start: 0.75rem;
+  border-inline-start: 2px solid #81947d;
 }
 .q9-campaign-metrics dt {
-  font-size: 0.85rem;
+  font-size: 0.95rem;
+  font-weight: 600;
 }
 .q9-campaign-metrics dd {
-  margin: 0.2rem 0 0;
+  margin: 0.35rem 0 0;
+  color: #284b3c;
+  overflow-wrap: anywhere;
+  font-variant-numeric: lining-nums tabular-nums;
   font:
-    600 1.28rem Georgia,
+    700 clamp(1.65rem, 3vw, 2.5rem)/1.1 Georgia,
     serif;
 }
 
