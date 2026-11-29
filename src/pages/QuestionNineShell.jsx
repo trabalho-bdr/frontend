@@ -8,6 +8,7 @@ import {
 } from '../components/exhibition/publicityScope.js';
 import MoneyInvestigation from '../features/questions/q09_publicidade/MoneyInvestigation.jsx';
 import AdvertisingHistory from '../features/questions/q09_publicidade/AdvertisingHistory.jsx';
+import AdvertisingWordCloud from '../features/questions/q09_publicidade/AdvertisingWordCloud.jsx';
 import {
   loadMunicipalities,
   loadParties,
@@ -52,7 +53,7 @@ function FilterStatus({ result, label, empty }) {
   return result.rows.length === 0 ? <small role="status">{empty}</small> : null;
 }
 
-export default function QuestionNineShell() {
+export default function QuestionNineShell({ onGo }) {
   const [scope, setScope] = useState(() => normalize(readContext()));
   const municipal = Boolean(scope.uf && isMunicipalOffice(scope.cargo));
   const towns = useElectionOptions(loadMunicipalities, municipal ? scope.uf : '');
@@ -185,6 +186,7 @@ export default function QuestionNineShell() {
         <>
           <MoneyInvestigation scope={scope} />
           <AdvertisingHistory scope={scope} />
+          <AdvertisingWordCloud scope={scope} onGo={onGo} />
         </>
       )}
     </div>

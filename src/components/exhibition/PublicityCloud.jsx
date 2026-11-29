@@ -78,7 +78,7 @@ function useCloudFont() {
   return state;
 }
 
-export default function PublicityCloud({ rows, selectedKey, onSelect }) {
+export default function PublicityCloud({ rows, selectedKey, onSelect, archiveMetric }) {
   const id = useId();
   const stage = useRef(null);
   const width = useElementWidth(stage);
@@ -115,6 +115,10 @@ export default function PublicityCloud({ rows, selectedKey, onSelect }) {
     document.getElementById(`${id}-w${next}`)?.focus();
   };
   const toggle = (row) => onSelect(rowKey(row) === selectedKey ? null : row);
+  const figure = (row) =>
+    archiveMetric
+      ? archiveMetric.format(row.valor)
+      : `${money(row.valor)} contratados, ${percent(row.participacao)} da publicidade identificada`;
 
   return (
     <div className="q9-cloud">
@@ -125,7 +129,11 @@ export default function PublicityCloud({ rows, selectedKey, onSelect }) {
           height={layout.height}
           viewBox={`0 0 ${width || 1} ${layout.height}`}
           role="group"
-          aria-label={`Nuvem com as ${layout.items.length} categorias de maior valor contratado`}
+          aria-label={
+            archiveMetric
+              ? `Nuvem de expressões. Escala: ${archiveMetric.label}`
+              : `Nuvem com as ${layout.items.length} categorias de maior valor contratado`
+          }
           data-dimmed={activeKey ? (previewKey ? 'preview' : 'selected') : undefined}
         >
           {layout.items.map((item, index) => {
@@ -149,7 +157,7 @@ export default function PublicityCloud({ rows, selectedKey, onSelect }) {
                   role="button"
                   tabIndex={0}
                   aria-pressed={isSelected}
-                  aria-label={`${label}, ${item.row.grupo}: ${money(item.row.valor)} contratados, ${percent(item.row.participacao)} da publicidade identificada`}
+                  aria-label={`${label}, ${item.row.grupo}: ${figure(item.row)}`}
                   data-selected={isSelected || undefined}
                   data-preview={isPreview || undefined}
                   data-active={key === activeKey || undefined}
@@ -227,66 +235,85 @@ export default function PublicityCloud({ rows, selectedKey, onSelect }) {
             <span className="q9-cloud-mode">{previewKey ? 'Em destaque' : 'Selecionada'}</span>
             <strong>{rowLabel(active)}</strong>
             <span className="q9-cloud-group">{active.grupo}</span>
-            <span className="q9-cloud-figures">
-              <b>{money(active.valor)}</b> contratados · <b>{percent(active.participacao)}</b> da
-              publicidade identificada
-            </span>
+            {archiveMetric ? (
+              <span className="q9-cloud-figures">
+                <b>{figure(active)}</b> · {archiveMetric.label}
+              </span>
+            ) : (
+              <span className="q9-cloud-figures">
+                <b>{money(active.valor)}</b> contratados · <b>{percent(active.participacao)}</b> da
+                publicidade identificada
+              </span>
+            )}
           </>
         ) : (
           <span className="q9-cloud-hint">
-            Passe o mouse, use as setas do teclado ou toque em uma palavra para ver o valor. Clique
-            ou toque para selecionar.
+            Passe o mouse, use as setas do teclado ou toque em uma palavra para consultar a medida.
+            Clique ou toque para selecionar.
           </span>
         )}
       </div>
 
-      <div className="q9-cloud-legend">
-        <div className="q9-cloud-ramp" aria-hidden="true">
-          <span>menor</span>
-          <i style={{ background: `linear-gradient(90deg, ${CLOUD_STOPS.join(', ')})` }} />
-          <span>maior valor</span>
+      {archiveMetric ? (
+        <div className="q9-cloud-legend">
+          <div className="q9-cloud-ramp" aria-hidden="true">
+            <span>menor</span>
+            <i style={{ background: `linear-gradient(90deg, ${CLOUD_STOPS.join(', ')})` }} />
+            <span>maior</span>
+          </div>
+          <p>Tamanho e cor indicam a intensidade da medida selecionada.</p>
         </div>
-        <p className="q9-cloud-legend-main">
-          Tamanho e intensidade da cor indicam maior valor contratado.
-        </p>
-        <p className="q9-cloud-legend-note">
-          A cor segue um mapa de calor (azul = menor, vermelho = maior) e mede o peso financeiro,
-          não o partido. As dimensões seguem a raiz quadrada do valor (maior categoria ={' '}
-          {money(maximum)}); a escala preserva a ordem, mas a área das palavras não é proporcional
-          ao valor.
-        </p>
-        <p className="q9-cloud-count" role="status">
-          {selection.eligible
-            ? `Mostrando ${selection.shown.length} de ${selection.eligible} categorias com valor positivo.`
-            : 'Nenhuma categoria com valor positivo neste recorte.'}
-          {selection.hidden > 0 && ` As ${selection.hidden} menores estão no detalhamento.`}
-          {selection.excluded > 0 &&
-            ` ${selection.excluded} com saldo não positivo ficam fora da nuvem, mas contam nas somas e no detalhamento.`}
-        </p>
-      </div>
+      ) : (
+        <>
+          <div className="q9-cloud-legend">
+            <div className="q9-cloud-ramp" aria-hidden="true">
+              <span>menor</span>
+              <i style={{ background: `linear-gradient(90deg, ${CLOUD_STOPS.join(', ')})` }} />
+              <span>maior valor</span>
+            </div>
+            <p className="q9-cloud-legend-main">
+              Tamanho e intensidade da cor indicam maior valor contratado.
+            </p>
+            <p className="q9-cloud-legend-note">
+              A cor segue um mapa de calor (azul = menor, vermelho = maior) e mede o peso
+              financeiro, não o partido. As dimensões seguem a raiz quadrada do valor (maior
+              categoria = {money(maximum)}); a escala preserva a ordem, mas a área das palavras não
+              é proporcional ao valor.
+            </p>
+            <p className="q9-cloud-count" role="status">
+              {selection.eligible
+                ? `Mostrando ${selection.shown.length} de ${selection.eligible} categorias com valor positivo.`
+                : 'Nenhuma categoria com valor positivo neste recorte.'}
+              {selection.hidden > 0 && ` As ${selection.hidden} menores estão no detalhamento.`}
+              {selection.excluded > 0 &&
+                ` ${selection.excluded} com saldo não positivo ficam fora da nuvem, mas contam nas somas e no detalhamento.`}
+            </p>
+          </div>
 
-      <details className="q9-cloud-detail">
-        <summary>Detalhamento das {everything.length} categorias</summary>
-        <ol>
-          {everything.map((row) => {
-            const key = rowKey(row);
-            return (
-              <li key={key}>
-                <button
-                  type="button"
-                  aria-pressed={key === selectedKey}
-                  onClick={() => toggle(row)}
-                >
-                  <strong>{rowLabel(row)}</strong>
-                  <small>{row.grupo}</small>
-                  <b>{money(row.valor)}</b>
-                  <em>{percent(row.participacao)}</em>
-                </button>
-              </li>
-            );
-          })}
-        </ol>
-      </details>
+          <details className="q9-cloud-detail">
+            <summary>Detalhamento das {everything.length} categorias</summary>
+            <ol>
+              {everything.map((row) => {
+                const key = rowKey(row);
+                return (
+                  <li key={key}>
+                    <button
+                      type="button"
+                      aria-pressed={key === selectedKey}
+                      onClick={() => toggle(row)}
+                    >
+                      <strong>{rowLabel(row)}</strong>
+                      <small>{row.grupo}</small>
+                      <b>{money(row.valor)}</b>
+                      <em>{percent(row.participacao)}</em>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </details>
+        </>
+      )}
     </div>
   );
 }

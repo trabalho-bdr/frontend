@@ -11,13 +11,15 @@ import threading
 import time
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 import duckdb
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
 from .consultas_apuracao import consulta
 from . import q2, q9, q9_evolucao
+from questions.q09_publicidade import cloud
 
 RAIZ = Path(__file__).resolve().parents[1]
 
@@ -366,6 +368,28 @@ def historico_publicidade_q9(
         BANCO, ano, cargo, uf, "sugeridas", int(time.monotonic() // 180),
         id_municipio=id_municipio, partido=partido, historico=True,
     )
+
+
+@app.get("/q9/expressoes")
+def expressoes_q9(
+    ano: int,
+    cargo: str,
+    uf: str | None = None,
+    id_municipio: str | None = None,
+    partido: str | None = None,
+    modalidade: str = "",
+    busca: str = Query("", max_length=100),
+    termo: str = Query("", max_length=300),
+    metrica: Literal["registros", "valor", "candidaturas"] = "registros",
+    pagina: int = Query(0, ge=0),
+):
+    if modalidade and modalidade not in cloud.MODES:
+        raise HTTPException(422, "Modalidade inválida.")
+    index = cloud.load_index(
+        _consultar, int(time.monotonic() // 180), ano, cargo, uf, id_municipio, partido
+    )
+    result = cloud.explore(index, busca, modalidade, metrica, pagina, termo)
+    return cloud.evidence(_consultar, result, pagina) if termo else result
 
 
 @app.get("/q9/candidatos")
