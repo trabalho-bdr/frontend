@@ -26,8 +26,7 @@
 }
 
 .q9-digital p,
-.q9-digital small,
-.q9-digital-method {
+.q9-digital small {
   color: var(--q9-story-muted);
   line-height: 1.55;
 }
@@ -438,14 +437,6 @@
   transform-origin: left;
   transform: scaleX(var(--share));
 }
-.q9-digital-method {
-  margin-top: 2rem;
-  border-top: 1px solid var(--q9-story-line);
-  padding-top: 1rem;
-  font-size: 0.9rem;
-  max-width: 75ch;
-}
-
 @media (prefers-reduced-motion: no-preference) {
   .q9-digital [data-visible='true'] .q9-digital-stats > div {
     animation-name: q9-screen-enter;

@@ -397,11 +397,6 @@ export default function DigitalStory({ scope, onGo }) {
           </Reveal>
         )}
       </section>
-      <footer className="q9-digital-method">
-        Fonte: prestação de contas eleitorais do TSE no acervo do Arquivo da Democracia. Cobertura
-        territorial: CE, MA, MS, RJ, RN e RS. A análise usa valores contratados declarados, com a
-        classificação de modalidades da Questão 9.
-      </footer>
     </section>
   );
 }
