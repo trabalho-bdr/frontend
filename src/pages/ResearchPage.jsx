@@ -40,6 +40,7 @@ import {
   Unavailable,
 } from '../components/exhibition/Story.jsx';
 import QuestionNineShell from './QuestionNineShell.jsx';
+import ElectoralHero from '../features/questions/q10_trajetorias/ElectoralHero.jsx';
 import useMotionPreference from '../hooks/useMotionPreference.js';
 import '../catalog/candidate-explorer.css';
 import '../catalog/acervo.css';
@@ -88,10 +89,16 @@ export default function ResearchPage({ question, onGo, embedded = false }) {
       </section>
     );
   if (q === 9)
-    return <section className="research-detail">
-      {!embedded && <button className="catalog-back" onClick={() => onGo('perguntas')}>← As dez perguntas</button>}
-      <QuestionNineShell onGo={onGo} />
-    </section>;
+    return (
+      <section className="research-detail">
+        {!embedded && (
+          <button className="catalog-back" onClick={() => onGo('perguntas')}>
+            ← As dez perguntas
+          </button>
+        )}
+        <QuestionNineShell onGo={onGo} />
+      </section>
+    );
   return <Question key={q} q={q} definition={definition} onGo={onGo} embedded={embedded} />;
 }
 
@@ -253,21 +260,31 @@ function Question({ q, definition, onGo, embedded }) {
           ← As dez perguntas
         </button>
       )}
-      <Lead
-        kicker={
-          embedded
-            ? definition.theme.toUpperCase()
-            : 'PERGUNTA ' + String(q).padStart(2, '0') + ' / ' + definition.theme.toUpperCase()
-        }
-        question={definition.title}
-        discovery={
-          state.loading
-            ? 'Conferindo os dados deste recorte…'
-            : state.error
-              ? 'A consulta não respondeu. Nenhuma conclusão foi preenchida.'
-              : describe(data, q)
-        }
-      />
+      {q === 10 ? (
+        <ElectoralHero
+          data={data}
+          loading={state.loading}
+          error={state.error}
+          scope={{ cargo, uf, partido: party, municipio: town }}
+          onGo={onGo}
+        />
+      ) : (
+        <Lead
+          kicker={
+            embedded
+              ? definition.theme.toUpperCase()
+              : 'PERGUNTA ' + String(q).padStart(2, '0') + ' / ' + definition.theme.toUpperCase()
+          }
+          question={definition.title}
+          discovery={
+            state.loading
+              ? 'Conferindo os dados deste recorte…'
+              : state.error
+                ? 'A consulta não respondeu. Nenhuma conclusão foi preenchida.'
+                : describe(data, q)
+          }
+        />
+      )}
       {definition.original && (
         <details className="research-original">
           <summary>Pergunta original da pesquisa</summary>

@@ -1,0 +1,223 @@
+.q10-electoral-hero {
+  display: grid;
+  align-items: center;
+  gap: clamp(1.5rem, 4vw, 3.4rem);
+  padding: clamp(1.25rem, 4vw, 3.5rem);
+  margin: 1rem 0 1.5rem;
+  color: #263b33;
+  background: #f1ebdb;
+  border-block: 1px solid #b6a88c;
+}
+.q10-hero-copy {
+  min-width: 0;
+}
+.q10-hero-kicker,
+.q10-card-folio {
+  font:
+    600 0.72rem/1.35 'IBM Plex Mono',
+    monospace;
+  letter-spacing: 0.12em;
+}
+.q10-hero-copy h1 {
+  color: #224638;
+  font:
+    700 clamp(2.7rem, 6vw, 5.7rem) / 0.98 Georgia,
+    serif;
+  margin: 0.65rem 0 1rem;
+}
+.q10-hero-copy p {
+  max-width: 50ch;
+  line-height: 1.55;
+}
+.q10-hero-copy .q10-hero-lede {
+  font:
+    400 clamp(1.15rem, 2vw, 1.5rem) / 1.35 Georgia,
+    serif;
+}
+.q10-hero-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.15rem;
+  margin: 1.35rem 0 0.7rem;
+  padding: 0.8rem 0;
+  border-block: 1px solid #c4b79f;
+}
+.q10-hero-metrics dt {
+  font-size: 0.85rem;
+}
+.q10-hero-metrics dd {
+  margin: 0.2rem 0 0;
+  font:
+    700 clamp(1.4rem, 2.6vw, 2rem) Georgia,
+    serif;
+}
+.q10-hero-note {
+  color: #5a5143;
+  font-size: 0.85rem;
+}
+.q10-deck {
+  min-width: 0;
+}
+.q10-deck-stage {
+  display: grid;
+  justify-items: center;
+  isolation: isolate;
+  perspective: 900px;
+  padding: 1.35rem clamp(1.05rem, 6vw, 3.2rem);
+}
+.q10-electoral-card {
+  grid-area: 1 / 1;
+  box-sizing: border-box;
+  width: min(100%, 310px);
+  border: 1px solid #9b8b70;
+  border-radius: 4px;
+  background: #fcf5e5;
+  box-shadow: 0 10px 20px #4034222b;
+  color: #282d27;
+  transition:
+    transform 0.42s ease,
+    box-shadow 0.28s ease;
+}
+.q10-electoral-card[data-position='0'] {
+  z-index: 3;
+  transform: rotateY(var(--q10-tilt, 0deg));
+  animation: q10-folio-float 4.5s ease-in-out 1;
+}
+.q10-electoral-card[data-position='1'] {
+  z-index: 2;
+  transform: translate(-12%, -1%) rotate(-8deg) scale(0.94);
+  background: #d9e1dc;
+}
+.q10-electoral-card[data-position='2'] {
+  z-index: 1;
+  transform: translate(13%, 1%) rotate(8deg) scale(0.94);
+  background: #dfc6af;
+}
+.q10-electoral-card[aria-hidden='true'] > * {
+  visibility: hidden;
+}
+.q10-deck-stage:hover .q10-electoral-card[data-position='0'] {
+  box-shadow: 0 13px 26px #40342240;
+}
+.q10-card-folio {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem;
+  color: #fcf5e5;
+  background: #284a3d;
+  padding: 0.6rem 0.8rem;
+}
+.q10-card-portrait {
+  aspect-ratio: 8 / 5;
+  overflow: hidden;
+  margin: 0.7rem 0.8rem 0;
+  background: #e7dcbe;
+  border: 1px solid #b6a88c;
+}
+.q10-card-portrait .catalog-portrait {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  background: repeating-linear-gradient(135deg, #dfd6bf 0 1px, #e9e0cb 1px 6px);
+}
+.q10-card-portrait .catalog-portrait > span {
+  font:
+    700 2.25rem Georgia,
+    serif;
+  color: #335345;
+}
+.q10-card-portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.q10-card-text {
+  padding: 0.65rem 0.8rem 0.85rem;
+}
+.q10-card-tag {
+  font-size: 0.76rem;
+  color: #713f30;
+  font-weight: 700;
+}
+.q10-card-text h3 {
+  margin: 0.25rem 0;
+  font:
+    700 1.35rem/1.12 Georgia,
+    serif;
+  overflow-wrap: anywhere;
+}
+.q10-card-text p {
+  margin: 0.25rem 0;
+  color: #514c42;
+  font-size: 0.8rem;
+}
+.q10-card-text dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+  margin: 0.65rem 0 0;
+}
+.q10-card-text dt {
+  font-size: 0.72rem;
+}
+.q10-card-text dd {
+  font-size: 0.92rem;
+  font-weight: 700;
+  margin: 0;
+}
+.q10-deck-controls {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+.q10-deck-controls button,
+.q10-deck-empty button {
+  min-height: 44px;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid #849285;
+  color: #284a3d;
+  background: #fbf6e8;
+  cursor: pointer;
+}
+.q10-deck-controls button[aria-pressed='true'],
+.q10-deck-controls .q10-deck-profile {
+  color: #fcf5e5;
+  background: #284a3d;
+}
+.q10-electoral-hero button:focus-visible {
+  outline: 2px solid #713f30;
+  outline-offset: 3px;
+}
+.q10-deck-empty {
+  padding: 1.3rem;
+  border: 1px dashed #a5977e;
+}
+.q10-deck-empty > span {
+  font:
+    600 0.8rem 'IBM Plex Mono',
+    monospace;
+}
+@keyframes q10-folio-float {
+  50% {
+    translate: 0 -6px;
+  }
+}
+@media (min-width: 840px) {
+  .q10-electoral-hero {
+    grid-template-columns: minmax(0, 1.13fr) minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .q10-electoral-card {
+    animation: none;
+    transition: none;
+  }
+  .q10-electoral-card[data-position='0'] {
+    transform: none;
+  }
+}
