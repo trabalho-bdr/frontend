@@ -9,12 +9,14 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 const input = resolve('tests/fixtures/legacy/legenda-comparison.jsx');
 const output = resolve(`.legenda-history-test-${process.pid}.mjs`);
-let ComparisonTable, PartyComparison, View, LegendaCandidate;
+let ComparisonTable, PartyComparison, View, LegendaCandidate, ElectedStickers;
 before(async () => {
   const source = await readFile(input, 'utf8');
   const result = await build({
     stdin: {
-      contents: source + '\nexport {ComparisonTable, PartyComparison, LegendaCandidate};',
+      contents:
+        source +
+        '\nexport {ComparisonTable, PartyComparison, LegendaCandidate};\nexport {ElectedStickers} from "../../../src/components/LegendaStory.jsx";',
       resolveDir: dirname(input),
       loader: 'jsx',
     },
@@ -32,6 +34,7 @@ before(async () => {
     PartyComparison,
     default: View,
     LegendaCandidate,
+    ElectedStickers,
   } = await import(pathToFileURL(output).href));
 });
 after(async () => {
@@ -54,9 +57,7 @@ const render = (rows, extra = {}) =>
 
 test('overview precedes filters and no state is preselected', () => {
   const html = renderToStaticMarkup(React.createElement(View));
-  assert.ok(
-    html.indexOf('Voto de legenda é o voto diretamente no partido.') < html.indexOf('ls-filters'),
-  );
+  assert.ok(html.indexOf('ls-explore-title') < html.indexOf('ls-filters'));
   assert.ok(html.includes('Escolha um estado'));
   assert.ok(html.includes('Seis estados disponíveis'));
   assert.ok(html.includes('disabled=""'));
@@ -178,4 +179,22 @@ test('the first render explains the broad scope before requiring a state', () =>
   assert.ok(!html.includes('<details'));
   assert.ok(!html.includes('<table'));
   assert.ok(!html.includes('ls-growth-grid'));
+});
+
+test('elected stickers link to the person profile and preserve the candidature and election', () => {
+  const html = renderToStaticMarkup(
+    React.createElement(ElectedStickers, {
+      people: [{ id: 'candidate-7', id_candidato: 'person-4', nome: 'Pessoa Exemplo', votos: 100 }],
+      party: 'Sigla',
+      year: 2022,
+    }),
+  );
+  const href = html.match(/href="([^"]+)"/)[1].replaceAll('&amp;', '&');
+  const params = new URLSearchParams(href.slice(1));
+  assert.equal(params.get('page'), 'candidatos');
+  assert.equal(params.get('story'), 'perfil');
+  assert.equal(params.get('q1_pessoaId'), 'person-4');
+  assert.equal(params.get('q1_candidaturaId'), 'candidate-7');
+  assert.equal(params.get('q1_ano'), '2022');
+  assert.ok(html.includes('Abrir perfil de Pessoa Exemplo'));
 });

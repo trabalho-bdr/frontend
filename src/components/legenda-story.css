@@ -616,3 +616,20 @@
     scroll-behavior: auto !important;
   }
 }
+.ls-sticker-link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  color: inherit;
+  text-decoration: none;
+  border-radius: inherit;
+}
+.ls-sticker-link:hover strong {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.ls-sticker-link:focus-visible {
+  outline: 3px solid var(--ls-blue);
+  outline-offset: 6px;
+}

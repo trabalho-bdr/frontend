@@ -88,7 +88,7 @@ export default function ResearchPage({ question, onGo, embedded = false }) {
         </p>
       </section>
     );
-  if (q === 5) return <VotosLegenda />;
+  if (q === 5) return <VotosLegenda onGo={onGo} embedded={embedded} />;
   return <Question key={q} q={q} definition={definition} onGo={onGo} embedded={embedded} />;
 }
 

@@ -1,1 +1,1 @@
-export { default } from './LegendaStory.jsx';
+export { default } from './LegendaRelato.jsx';

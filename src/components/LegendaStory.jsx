@@ -5,6 +5,8 @@ import { legendaOffices as offices, legendaNames as names, hasNumber } from '../
 import { latestYears, overviewOffices, partyChanges, voteRate } from '../data/legendaStory.js';
 import Portrait from '../catalog/Portrait.jsx';
 import './legenda-story.css';
+import './legenda-election-labels.css';
+import './legenda-round-stickers.css';
 
 const percent = (v) =>
   hasNumber(v) ? Number(v).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + '%' : 'Sem dado';
@@ -103,9 +105,8 @@ export function Overview({ rows, onCargo }) {
   return (
     <section className="ls-overview" aria-labelledby="ls-overview-title">
       <h3 id="ls-overview-title">
-        {fell ? 'A legenda perdeu espaço nos três cargos.' : 'O peso da legenda entre eleições.'}
+        {fell ? 'O voto de legenda perdeu espaço' : 'O peso da legenda entre eleições'}
       </h3>
-      <p className="ls-caption">CE, MA, MS, RJ, RN e RS. O recorte não representa todo o Brasil.</p>
       <div className="ls-overview-grid">
         {groups.map((g) => (
           <article key={g.cargo}>
@@ -117,7 +118,7 @@ export function Overview({ rows, onCargo }) {
                 {g.points.map((p, i) => (
                   <figure key={p.ano}>
                     <figcaption>
-                      <span>{p.ano}</span>
+                      <span className="ls-election-tab">{p.ano}</span>
                       <strong>{percent(p.valor)}</strong>
                     </figcaption>
                     <VoteDots
@@ -294,14 +295,33 @@ export function ElectedStickers({ people, party, year }) {
           key={p.id}
           aria-label={`${p.nome}, ${party}, ${count(p.votos)} votos individuais`}
         >
-          <Portrait name={p.nome} url={p.foto_url} photoYear={p.foto_ano} />
-          <figcaption>
-            <strong>{p.nome}</strong>
-            <span>{party}</span>
-            {p.foto_url && p.foto_ano && Number(p.foto_ano) !== year && (
-              <small>Foto de referência / {p.foto_ano}</small>
-            )}
-          </figcaption>
+          <a
+            className="ls-sticker-link"
+            href={
+              p.id || p.id_candidato
+                ? '#' +
+                  new URLSearchParams({
+                    page: 'candidatos',
+                    story: 'perfil',
+                    q1_pessoaId: String(p.id_candidato || ''),
+                    q1_candidaturaId: String(p.id || ''),
+                    q1_ano: String(year),
+                  })
+                : undefined
+            }
+            aria-label={`Abrir perfil de ${p.nome}`}
+          >
+            <Portrait name={p.nome} url={p.foto_url} photoYear={p.foto_ano} />
+            <figcaption>
+              <strong>{p.nome}</strong>
+              <span>
+                {party} · {year}
+              </span>
+              {p.foto_url && p.foto_ano && Number(p.foto_ano) !== year && (
+                <small>Foto de referência / {p.foto_ano}</small>
+              )}
+            </figcaption>
+          </a>
         </figure>
       ))}
     </div>
@@ -365,9 +385,6 @@ export default function LegendaStory({ initialScope }) {
   const explore = useRef(null);
   return (
     <div className="ls-page">
-      <header className="ls-intro">
-        <p>Voto de legenda é o voto diretamente no partido.</p>
-      </header>
       <Status query={overview} retry={retry} />
       {overview.data && (
         <Overview
@@ -454,10 +471,19 @@ export default function LegendaStory({ initialScope }) {
               />
             )}
             <h3 className="ls-parties-title">Quanto a legenda pesa em cada partido?</h3>
-            <p className="ls-caption">
-              {location} / {names[cargo]}
-              {first ? ` / ${first} e ${last}` : ''}
-            </p>
+            <div
+              className="ls-scope-label"
+              role="group"
+              aria-label="Recorte da comparação de partidos"
+            >
+              <span>{names[cargo]}</span>
+              <strong>{location}</strong>
+              {first && (
+                <span>
+                  {first} e {last}
+                </span>
+              )}
+            </div>
             <Status query={history} retry={retry} />
             {history.data && !current.length && (
               <p className="ls-prompt">Sem dados disponíveis neste recorte.</p>
@@ -484,7 +510,7 @@ export default function LegendaStory({ initialScope }) {
                     return (
                       <div className="ls-share" key={year}>
                         <div>
-                          <span>{year}</span>
+                          <span className="ls-election-tab">Eleição {year}</span>
                           <strong>{percent(rate)}</strong>
                         </div>
                         <i

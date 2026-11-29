@@ -1,0 +1,986 @@
+/* ==========================================================================
+   Votos e Representação (Q5) — Interface Limpa, Espaçosa e para Todos
+   ========================================================================== */
+
+.vj-page {
+  --vj-paper: var(--br-paper, #f3e5c8);
+  --vj-sheet: var(--br-white, #fffcf5);
+  --vj-cream: #f8efdb;
+  --vj-board: #eadbc0;
+  --vj-ink: #172b2a;
+  --vj-muted: #586967;
+  --vj-rule: #cfc1a6;
+  --vj-green: var(--br-green, #176b50);
+  --vj-blue: var(--br-blue, #174a8b);
+  --vj-gold: #e9b931;
+  --vj-red: var(--br-red, #c84d38);
+  --vj-display: 'Barlow Condensed', Impact, sans-serif;
+  --vj-body: 'DM Sans', system-ui, sans-serif;
+
+  max-width: 1140px;
+  margin: 0 auto;
+  padding: 8px 0 48px;
+  color: var(--vj-ink);
+  font: 16px/1.5 var(--vj-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.vj-page *,
+.vj-page *::before,
+.vj-page *::after {
+  box-sizing: border-box;
+}
+
+.vj-page :is(h2, h3, h4) {
+  font-family: var(--vj-display);
+  margin: 0;
+  line-height: 1.05;
+  color: var(--vj-ink);
+}
+
+.vj-page p {
+  margin: 0;
+}
+
+.vj-page :is(button, select) {
+  font: inherit;
+  color: inherit;
+}
+
+.vj-page button {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.vj-page :is(button, a, select, summary):focus-visible {
+  outline: 3px solid var(--vj-red);
+  outline-offset: 3px;
+}
+
+/* ── Rótulos simples ── */
+
+.vj-kicker {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--vj-green);
+  margin-bottom: 4px;
+}
+
+.vj-hint {
+  font-size: 13.5px;
+  color: var(--vj-muted);
+}
+
+.vj-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 20px 0;
+  padding: 14px 18px;
+  background: var(--vj-sheet);
+  border: 1px dashed var(--vj-rule);
+  border-radius: 10px;
+  font-size: 14px;
+  color: var(--vj-muted);
+}
+
+.vj-status.is-error {
+  color: #9e3120;
+  border-color: var(--vj-red);
+}
+
+.vj-status button {
+  margin-left: auto;
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid currentColor;
+  background: var(--vj-sheet);
+  font-weight: 600;
+}
+
+.vj-pulse {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--vj-green);
+  animation: vj-pulse 1s ease-in-out infinite alternate;
+}
+
+@keyframes vj-pulse {
+  from {
+    opacity: 0.25;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ── Cabeçalho limpo ── */
+
+.vj-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px 24px;
+  padding: 16px 0 22px;
+  border-bottom: 2px solid var(--vj-green);
+}
+
+.vj-header h2 {
+  font-size: clamp(38px, 5vw, 60px);
+  font-weight: 800;
+  color: var(--vj-ink);
+}
+
+.vj-header h2 em {
+  font-style: normal;
+  color: var(--vj-blue);
+}
+
+.vj-nav {
+  display: flex;
+  gap: 8px;
+}
+
+.vj-nav a {
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: var(--vj-sheet);
+  border: 1px solid var(--vj-rule);
+  color: var(--vj-ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+
+.vj-nav a:hover {
+  background: var(--vj-gold);
+  border-color: var(--vj-ink);
+}
+
+/* ── 1. Panorama em 3 Colunas ── */
+
+.vj-panorama {
+  padding: 26px 0 8px;
+}
+
+.vj-pano-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.vj-pano-card {
+  display: flex;
+  flex-direction: column;
+  padding: 22px;
+  background: var(--vj-sheet);
+  border: 1px solid var(--vj-rule);
+  border-radius: 14px;
+  box-shadow: 0 4px 14px rgba(23, 43, 42, 0.05);
+}
+
+.vj-pano-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.vj-office-pill {
+  font-family: var(--vj-display);
+  font-size: 26px;
+  font-weight: 800;
+}
+
+.vj-trend-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.vj-trend-pill.is-down {
+  background: #fdece8;
+  color: #a33320;
+}
+
+.vj-trend-pill.is-up {
+  background: #e6f6ee;
+  color: var(--vj-green);
+}
+
+.vj-pano-rates {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 0 10px;
+}
+
+.vj-rate-col small {
+  display: block;
+  font-size: 12.5px;
+  color: var(--vj-muted);
+}
+
+.vj-rate-col strong {
+  display: block;
+  font-family: var(--vj-display);
+  font-size: 38px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.vj-rate-col.is-old strong {
+  color: #8c9895;
+}
+
+.vj-rate-col.is-new strong {
+  color: var(--vj-blue);
+}
+
+.vj-rate-arrow {
+  font-size: 22px;
+  color: var(--vj-muted);
+  padding-top: 12px;
+}
+
+.vj-human-ratio {
+  font-size: 15px;
+  color: var(--vj-ink);
+  margin-bottom: 14px !important;
+}
+
+.vj-waffle-box {
+  padding: 14px;
+  background: var(--vj-cream);
+  border-radius: 10px;
+  margin-bottom: 16px;
+}
+
+.vj-waffle {
+  display: grid;
+  grid-template-columns: repeat(20, 1fr);
+  gap: 3.5px;
+}
+
+.vj-waffle i {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #dfd3b8;
+}
+
+.vj-waffle i.is-full {
+  background: var(--vj-gold);
+  box-shadow: inset 0 0 0 1.5px var(--vj-ink);
+}
+
+.vj-waffle i.is-part {
+  background: linear-gradient(90deg, var(--vj-gold) var(--part), #dfd3b8 var(--part));
+  box-shadow: inset 0 0 0 1px var(--vj-ink);
+}
+
+.vj-waffle-box small {
+  display: block;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--vj-muted);
+}
+
+.vj-card-link {
+  margin-top: auto;
+  align-self: flex-start;
+  padding: 6px 0;
+  border: 0;
+  background: transparent;
+  color: var(--vj-green);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.vj-card-link:hover {
+  text-decoration: underline;
+}
+
+/* ── Blocos e Colunas Gerais ── */
+
+.vj-block {
+  padding-top: 52px;
+  scroll-margin-top: 72px;
+}
+
+.vj-block-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 14px 24px;
+  margin-bottom: 20px;
+}
+
+.vj-block-head h3 {
+  font-size: clamp(28px, 3.4vw, 40px);
+  font-weight: 800;
+}
+
+.vj-two-col-wide {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(270px, 0.75fr);
+  gap: 22px;
+  align-items: stretch;
+}
+
+.vj-two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+  align-items: stretch;
+}
+
+/* Controles limpos */
+.vj-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  background: var(--vj-board);
+  border-radius: 999px;
+}
+
+.vj-tabs button {
+  padding: 7px 15px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.vj-tabs button[aria-selected='true'] {
+  background: var(--vj-green);
+  color: #fff;
+}
+
+.vj-uf-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.vj-uf-pills button {
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--vj-rule);
+  background: var(--vj-sheet);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.vj-uf-pills button[aria-checked='true'] {
+  background: var(--vj-blue);
+  border-color: var(--vj-blue);
+  color: #fff;
+}
+
+/* ── 2. Mural de Adesivos dos Estados ── */
+
+.vj-wall-board {
+  overflow-x: auto;
+  padding: 22px;
+  background:
+    radial-gradient(circle, rgba(23, 43, 42, 0.06) 1px, transparent 1.5px) 0 0 / 16px 16px,
+    var(--vj-board);
+  border-radius: 14px;
+}
+
+.vj-wall-head,
+.vj-wall-row {
+  display: grid;
+  grid-template-columns: 128px repeat(6, minmax(72px, 1fr));
+  gap: 12px;
+  align-items: center;
+  min-width: 590px;
+}
+
+.vj-wall-head b {
+  font-size: 12.5px;
+  color: var(--vj-muted);
+  text-align: center;
+}
+
+.vj-wall-row {
+  padding: 12px 0;
+  border-top: 1px dashed rgba(23, 43, 42, 0.14);
+}
+
+.vj-wall-cargo strong {
+  display: block;
+  font-family: var(--vj-display);
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.vj-wall-cargo small {
+  font-size: 12px;
+  color: var(--vj-muted);
+}
+
+.vj-uf-sticker {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  width: 100%;
+  max-width: 90px;
+  aspect-ratio: 1;
+  margin: 0 auto;
+  padding: 10px 4px 6px;
+  border: 3.5px solid #fff;
+  border-radius: 14px;
+  background: var(--vj-sheet);
+  box-shadow: 0 3px 8px rgba(30, 22, 8, 0.14);
+  transform: rotate(var(--tilt, 0deg));
+  transition: transform 0.18s ease;
+}
+
+.vj-uf-sticker:hover {
+  transform: rotate(0deg) scale(1.06);
+  z-index: 2;
+}
+
+.vj-uf-sticker.is-selected {
+  outline: 3px solid var(--vj-blue);
+  outline-offset: 2px;
+  z-index: 3;
+}
+
+.vj-uf-sticker b {
+  font-family: var(--vj-display);
+  font-size: 23px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.vj-uf-sticker span {
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.vj-uf-sticker small {
+  font-size: 11px;
+  color: var(--vj-muted);
+}
+
+.vj-uf-sticker.is-down {
+  background: #f7f0e2;
+  border-top-right-radius: 0;
+}
+
+.vj-uf-sticker.is-down::after {
+  content: '';
+  position: absolute;
+  top: -3.5px;
+  right: -3.5px;
+  width: var(--peel);
+  height: var(--peel);
+  background: linear-gradient(225deg, var(--vj-board) 0 50%, #fff 50%, #d5c5a5 100%);
+  border-bottom-left-radius: 7px;
+  box-shadow: -2px 2px 4px rgba(0, 0, 0, 0.16);
+}
+
+.vj-uf-sticker.is-up {
+  background: var(--vj-gold);
+  color: var(--vj-ink);
+  transform: rotate(-4deg) scale(1.06);
+  box-shadow: 0 6px 14px rgba(139, 101, 0, 0.28);
+}
+
+.vj-uf-sticker.is-up small {
+  color: var(--vj-ink);
+}
+
+.vj-uf-flag {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--vj-green);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  font-style: normal;
+}
+
+/* Card lateral do estado */
+.vj-side-card {
+  display: flex;
+  flex-direction: column;
+  padding: 22px;
+  background: var(--vj-sheet);
+  border: 1px solid var(--vj-rule);
+  border-radius: 14px;
+}
+
+.vj-side-card h4 {
+  font-size: 28px;
+  font-weight: 800;
+  margin-bottom: 10px;
+}
+
+.vj-side-compare {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--vj-cream);
+  border-radius: 8px;
+  font-size: 14px;
+  margin-bottom: 16px;
+}
+
+.vj-side-compare .is-up b {
+  color: var(--vj-green);
+}
+
+.vj-side-compare .is-down b {
+  color: #a33320;
+}
+
+.vj-side-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--vj-muted);
+  margin-bottom: 8px !important;
+}
+
+.vj-mini-list {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.vj-mini-list li {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  padding: 8px 10px;
+  background: var(--vj-cream);
+  border-radius: 8px;
+}
+
+.vj-party-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: var(--party-color, var(--vj-blue));
+  color: var(--party-ink, #fff);
+  font-family: var(--vj-display);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.vj-mini-list strong {
+  display: block;
+  font-size: 13.5px;
+}
+
+.vj-mini-list small {
+  font-size: 12px;
+  color: var(--vj-muted);
+}
+
+.vj-primary-btn {
+  margin-top: auto;
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 8px;
+  border: 0;
+  background: var(--vj-blue);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* ── 3. Cartela de Adesivos dos Partidos ── */
+
+.vj-sticker-sheet {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 22px;
+  background:
+    radial-gradient(circle, rgba(0, 0, 0, 0.05) 1px, transparent 1.5px) 0 0 / 16px 16px,
+    #fffdf9;
+  border: 2px dashed var(--vj-rule);
+  border-radius: 14px;
+}
+
+.vj-box-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--vj-muted);
+  margin-bottom: 12px !important;
+}
+
+.vj-praguinhas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 14px 12px;
+  padding: 16px 4px;
+}
+
+.vj-praguinha {
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  border: 4px solid #fff;
+  background:
+    radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.22), transparent 45%),
+    var(--party-color, var(--vj-blue));
+  color: var(--party-ink, #fff);
+  box-shadow: 0 4px 10px rgba(25, 18, 6, 0.2);
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  transform: rotate(var(--tilt, 0deg));
+  transition: transform 0.2s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+.vj-praguinha:hover,
+.vj-praguinha.is-picked {
+  transform: rotate(0deg) scale(1.08);
+  z-index: 2;
+}
+
+.vj-praguinha.is-picked {
+  outline: 3px solid var(--vj-gold);
+  outline-offset: 2px;
+}
+
+.vj-praguinha span {
+  display: grid;
+  justify-items: center;
+  line-height: 1;
+}
+
+.vj-praguinha b {
+  font-family: var(--vj-display);
+  font-weight: 900;
+  font-size: clamp(13px, calc(var(--size) * 0.23), 34px);
+}
+
+.vj-praguinha small {
+  font-size: clamp(10px, calc(var(--size) * 0.12), 14px);
+  font-weight: 700;
+  margin-top: 2px;
+}
+
+.vj-praguinha.is-rest {
+  background: #e5dac3;
+  color: var(--vj-ink);
+  border-style: dashed;
+  border-color: #baa989;
+}
+
+.vj-picked-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--vj-cream);
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.vj-contrast-stack {
+  display: grid;
+  gap: 16px;
+}
+
+.vj-contrast-card {
+  padding: 20px;
+  background: var(--vj-sheet);
+  border: 1px solid var(--vj-rule);
+  border-radius: 14px;
+}
+
+.vj-contrast-card ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.vj-simple-party {
+  display: grid;
+  grid-template-columns: 98px minmax(0, 1fr) 48px;
+  gap: 12px;
+  align-items: center;
+}
+
+.vj-simple-bar {
+  height: 11px;
+  background: var(--vj-cream);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.vj-simple-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+
+.vj-simple-bar .is-legenda {
+  background: var(--vj-gold);
+}
+
+.vj-simple-bar .is-candidate {
+  background: var(--vj-blue);
+}
+
+.vj-simple-party strong {
+  text-align: right;
+  font-size: 14.5px;
+}
+
+/* ── 4. Explorar Estado, Cidade e Eleitos ── */
+
+.vj-explorer-box {
+  padding: 24px;
+  background: var(--vj-sheet);
+  border: 1px solid var(--vj-rule);
+  border-radius: 14px;
+}
+
+.vj-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  padding-bottom: 20px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid var(--vj-rule);
+}
+
+.vj-city-select {
+  flex: 1 1 220px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--vj-rule);
+  background: var(--vj-cream);
+  font-size: 14.5px;
+}
+
+.vj-clean-parties {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.vj-clean-parties li + li {
+  border-top: 1px solid var(--vj-cream);
+}
+
+.vj-clean-parties button {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) 112px;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  padding: 10px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  text-align: left;
+}
+
+.vj-clean-parties button:hover,
+.vj-clean-parties button.is-selected {
+  background: var(--vj-cream);
+}
+
+.vj-cp-bar {
+  height: 10px;
+  background: #ebe1cc;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.vj-cp-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--party-color, var(--vj-blue));
+}
+
+.vj-cp-nums {
+  text-align: right;
+}
+
+.vj-cp-nums strong {
+  display: block;
+  font-size: 13.5px;
+}
+
+.vj-cp-nums small {
+  font-size: 11.5px;
+  color: var(--vj-muted);
+}
+
+.vj-text-btn {
+  margin-top: 10px;
+  padding: 6px 0;
+  border: 0;
+  background: transparent;
+  color: var(--vj-blue);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+/* Adesivos de Eleitos */
+.vj-elected-side {
+  display: flex;
+  flex-direction: column;
+  padding: 18px;
+  background: var(--vj-cream);
+  border-radius: 12px;
+}
+
+.vj-choose-city,
+.vj-empty-box {
+  padding: 20px;
+  background: var(--vj-sheet);
+  border-radius: 10px;
+  font-size: 14.5px;
+  color: var(--vj-muted);
+}
+
+.vj-choose-city strong {
+  display: block;
+  color: var(--vj-ink);
+  margin-bottom: 4px;
+}
+
+.vj-elected-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.vj-elected-sticker {
+  display: flex;
+  flex-direction: column;
+  padding: 9px;
+  background: var(--vj-sheet);
+  border: 3px solid #fff;
+  border-radius: 10px;
+  box-shadow: 0 3px 8px rgba(30, 20, 6, 0.14);
+  color: inherit;
+  text-decoration: none;
+  transform: rotate(var(--tilt, 0deg));
+  transition: transform 0.16s ease;
+}
+
+.vj-elected-sticker:hover {
+  transform: rotate(0deg) translateY(-2px);
+}
+
+.vj-es-photo .catalog-portrait {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  border-radius: 6px;
+  background: var(--vj-paper);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+
+.vj-es-photo .catalog-portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.vj-elected-sticker strong {
+  font-family: var(--vj-display);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.1;
+  margin-bottom: 2px;
+}
+
+.vj-elected-sticker small {
+  font-size: 12px;
+  color: var(--vj-muted);
+}
+
+.vj-curiosity-card {
+  margin-top: 16px;
+  padding: 14px;
+  background: var(--vj-sheet);
+  border-radius: 10px;
+  border-left: 4px solid var(--vj-gold);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+/* ── Rodapé discreto ── */
+
+.vj-footer {
+  margin-top: 32px;
+  font-size: 13.5px;
+  color: var(--vj-muted);
+}
+
+.vj-footer summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.vj-footer p {
+  margin-top: 8px;
+  max-width: 72ch;
+}
+
+/* ── Responsivo ── */
+
+@media (max-width: 960px) {
+  .vj-pano-grid,
+  .vj-two-col-wide,
+  .vj-two-col {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .vj-elected-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vj-page *,
+  .vj-page *::before,
+  .vj-page *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
