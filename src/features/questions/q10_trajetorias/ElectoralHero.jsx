@@ -1,13 +1,65 @@
-import { useState } from 'react';
-import { useCatalog } from '../../../catalog/useCatalog.jsx';
+import { useEffect, useState } from 'react';
+import { catalogQuery } from '../../../catalog/logic.js';
+import { request } from '../../../data/client.js';
+import useMotionPreference from '../../../hooks/useMotionPreference.js';
 import ElectoralCard from './ElectoralCard.jsx';
 import { electoralCard, observedPeriod, plannedPeriod } from './heroData.js';
 import './electoral-hero.css';
 
 const format = new Intl.NumberFormat('pt-BR');
 
-function ElectoralDeck({ people, onGo }) {
+const newSeed = () => Math.floor(Math.random() * 2 ** 32);
+
+function ElectoralDeck({ scope, onGo }) {
+  const [draw, setDraw] = useState(() => ({ seed: newSeed(), previous: '' }));
+  const [result, setResult] = useState(null);
   const [selected, setSelected] = useState(null);
+  const reducedMotion = useMotionPreference();
+  const people = result?.people || [];
+  const loading = result?.draw !== draw;
+  const error = !loading && result.error;
+  const query = catalogQuery({ ...scope, ...draw });
+  useEffect(() => {
+    const controller = new AbortController();
+    request('/catalogo/pessoas/baralho?' + query, {
+      signal: controller.signal,
+      timeout: 45000,
+    })
+      .then(({ rows }) => {
+        if (controller.signal.aborted) return;
+        setSelected(null);
+        setResult({ draw, people: rows.map(electoralCard) });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted)
+          setResult((current) => ({ draw, people: current?.people || [], error: true }));
+      });
+    return () => controller.abort();
+  }, [draw, query]);
+
+  const shuffle = () => {
+    if (loading) return;
+    setDraw({ seed: newSeed(), previous: people.map((person) => person.id_candidato).join(',') });
+  };
+  if (!people.length)
+    return (
+      <div className="q10-deck-empty">
+        <span>FICHÁRIO ELEITORAL</span>
+        <p role="status">
+          {loading
+            ? 'Buscando fichas no acervo…'
+            : error
+              ? 'O acervo não respondeu à consulta de fichas.'
+              : 'Nenhuma ficha encontrada neste recorte.'}
+        </p>
+        {error && (
+          <button type="button" onClick={shuffle}>
+            Tentar novamente
+          </button>
+        )}
+      </div>
+    );
+
   const current = people.findIndex((person) => person.id_candidato === selected);
   const active = Math.max(0, current);
   const person = people[active];
@@ -15,15 +67,19 @@ function ElectoralDeck({ people, onGo }) {
     <div className="q10-deck">
       <div
         className="q10-deck-stage"
-        onPointerMove={(event) => {
-          if (event.pointerType !== 'mouse') return;
-          const node = event.currentTarget;
-          const rect = node.getBoundingClientRect();
-          node.style.setProperty(
-            '--q10-tilt',
-            ((event.clientX - rect.left) / rect.width - 0.5) * 10 + 'deg',
-          );
-        }}
+        onPointerMove={
+          reducedMotion
+            ? undefined
+            : (event) => {
+                if (event.pointerType !== 'mouse') return;
+                const node = event.currentTarget;
+                const rect = node.getBoundingClientRect();
+                node.style.setProperty(
+                  '--q10-tilt',
+                  ((event.clientX - rect.left) / rect.width - 0.5) * 10 + 'deg',
+                );
+              }
+        }
         onPointerLeave={(event) => event.currentTarget.style.removeProperty('--q10-tilt')}
       >
         {people.map((entry, index) => (
@@ -32,21 +88,21 @@ function ElectoralDeck({ people, onGo }) {
             person={entry}
             active={index === active}
             position={(index - active + people.length) % people.length}
+            onSelect={
+              people.length > 1
+                ? () =>
+                    setSelected(
+                      (index === active ? people[(index + 1) % people.length] : entry).id_candidato,
+                    )
+                : undefined
+            }
           />
         ))}
       </div>
       <div className="q10-deck-controls" role="group" aria-label="Fichas eleitorais em destaque">
-        {people.map((entry, index) => (
-          <button
-            key={entry.id_candidato}
-            type="button"
-            aria-pressed={active === index}
-            aria-label={'Mostrar ficha de ' + entry.name}
-            onClick={() => setSelected(entry.id_candidato)}
-          >
-            {String(index + 1).padStart(2, '0')}
-          </button>
-        ))}
+        <button type="button" onClick={shuffle} disabled={loading}>
+          {loading ? 'Embaralhando…' : error ? 'Tentar embaralhar novamente' : 'Embaralhar fichas'}
+        </button>
         {onGo && (
           <button
             type="button"
@@ -62,15 +118,18 @@ function ElectoralDeck({ people, onGo }) {
           </button>
         )}
       </div>
+      <p className="q10-deck-status" role="status">
+        {loading
+          ? 'Buscando outras fichas…'
+          : error
+            ? 'Não foi possível renovar o baralho. As fichas atuais continuam disponíveis.'
+            : `Ficha de ${person.name}.`}
+      </p>
     </div>
   );
 }
 
 export default function ElectoralHero({ data, loading, error, scope, onGo }) {
-  const records = useCatalog('pessoas', { ...scope, ordem: 'antigas', limit: 3 }, true, 300);
-  const people = (records.data?.rows || [])
-    .filter((row) => row.id_candidato && (row.nome_pessoa || row.nome))
-    .map(electoralCard);
   const observed = observedPeriod(data?.rows);
   const total = data?.summary?.pessoas;
   return (
@@ -111,29 +170,11 @@ export default function ElectoralHero({ data, loading, error, scope, onGo }) {
           </p>
         )}
         <p className="q10-hero-note">
-          Os indicadores usam os registros identificados no recorte. O período previsto inclui 2026,
-          que ainda não integra a série analisada.
+          Os indicadores usam os registros identificados no recorte. O período previsto inclui 2026.
+          O período observado reflete as eleições com dados no acervo.
         </p>
       </div>
-      {people.length ? (
-        <ElectoralDeck people={people} onGo={onGo} />
-      ) : (
-        <div className="q10-deck-empty">
-          <span>FICHÁRIO ELEITORAL</span>
-          <p role="status">
-            {records.loading
-              ? 'Buscando fichas no acervo…'
-              : records.error
-                ? 'O acervo não respondeu à consulta de fichas.'
-                : 'Nenhuma ficha encontrada neste recorte.'}
-          </p>
-          {records.error && (
-            <button type="button" onClick={records.retry}>
-              Tentar novamente
-            </button>
-          )}
-        </div>
-      )}
+      <ElectoralDeck key={catalogQuery(scope)} scope={scope} onGo={onGo} />
     </header>
   );
 }

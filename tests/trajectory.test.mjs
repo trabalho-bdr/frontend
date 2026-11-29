@@ -4,7 +4,13 @@ import {
   electionOutcome,
   electoralHistory,
   officeChanges,
+  ballotYears,
+  interrupted,
+  officeLevel,
+  trajectoryReading,
+  trajectorySummary,
 } from '../src/features/questions/q10_trajetorias/trajectory.js';
+import { patternDistribution } from '../src/features/questions/q10_trajetorias/patterns.js';
 import { catalogQuery } from '../src/catalog/logic.js';
 
 test('símbolos distinguem eleição, suplência, derrota e resultado desconhecido', () => {
@@ -66,4 +72,48 @@ test('busca longitudinal omite ano vazio e preserva nome acentuado e recorte', (
   assert.equal(params.get('q'), 'João Silva');
   assert.equal(params.get('cargo'), 'PREFEITO');
   assert.equal(params.get('uf'), 'MA');
+});
+
+test('pictograma soma exatamente 100 unidades com desempate estável', () => {
+  const groups = patternDistribution(
+    ['unica', 'continua', 'retorno'].map((tipo) => ({ tipo, pessoas: 1 })),
+  );
+  assert.deepEqual(
+    groups.map(({ units }) => units),
+    [34, 33, 33],
+  );
+  assert.equal(groups[1].share, 100 / 3);
+  assert.deepEqual(patternDistribution([]), []);
+});
+
+test('o eixo distingue cargos e o tracejado depende de eleição aplicável', () => {
+  assert.equal(officeLevel('Deputado Distrital'), officeLevel('Deputado Estadual'));
+  assert.ok(officeLevel('Presidente') > officeLevel('Prefeito'));
+  assert.equal(officeLevel('VICE-PREFEITO'), 0);
+  const municipal = { ano: 2016, cargo: 'VEREADOR', uf: 'MA' };
+  const next = { ...municipal, ano: 2024 };
+  const options = [
+    { ...municipal, ano: 2020 },
+    { ano: 2022, cargo: 'SENADOR', uf: 'MA' },
+  ];
+  assert.equal(interrupted(municipal, next, options), true);
+  assert.equal(interrupted(municipal, next, options.slice(1)), false);
+  assert.deepEqual(ballotYears([municipal, next], options), [2016, 2020, 2022, 2024]);
+  assert.equal(ballotYears([{ ...municipal, ano: 2026 }]).at(-1), 2026);
+  assert.equal(ballotYears([]).at(-1), 2024);
+});
+
+test('a leitura conta anos únicos e vitórias registradas', () => {
+  const summary = trajectorySummary([
+    { ano: 2016, cargo: 'VEREADOR', situacao: 'ELEITO' },
+    { ano: 2016, cargo: 'VEREADOR', situacao: 'INDEFINIDO' },
+    { ano: 2024, cargo: 'PREFEITO', situacao: 'NAO_ELEITO' },
+  ]);
+  assert.equal(summary.years.length, 2);
+  assert.equal(summary.wins, 1);
+  assert.equal(summary.hasReturn, true);
+  assert.match(
+    trajectoryReading(summary).join(' '),
+    /2 eleições observadas e 1 vitória registrada/,
+  );
 });

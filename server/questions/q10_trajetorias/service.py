@@ -1,7 +1,8 @@
 from core.sql import query_sql
 from core.config import DB
-from questions.shared.scope import candidate_scope
+from catalogo import TRAJECTORY_BASE, where
 from questions.shared.statistics import percent
+from .patterns import PATTERNS, pattern_sql
 
 
 def calculate(f, context):
@@ -9,7 +10,8 @@ def calculate(f, context):
     from party_events import RENAMES, EVENTS, transition_kind
 
     cohort = {**f, "ano": None}
-    (base, params) = candidate_scope(cohort)
+    condition, params = where(cohort)
+    base = TRAJECTORY_BASE + ", scoped AS (SELECT * FROM b WHERE " + condition + ") "
     mapping = (
         "CASE WHEN partido='PL' AND ano<2006 THEN 'PL-HISTORICO' WHEN partido='PR' THEN 'PL' WHEN partido='PSD' AND ano<2011 THEN 'PSD-HISTORICO' "
         + " ".join(
@@ -41,11 +43,13 @@ def calculate(f, context):
             fragment_0=DB,
             fragment_1=mapping,
             fragment_2=event,
+            fragment_3=pattern_sql("participacoes", "intervalos>0"),
         ),
         params,
     )
     total = sum((r["pessoas"] for r in rows))
     for row in rows:
+        row["grupo"] = PATTERNS[row["tipo"]]
         row["valor"] = percent(row["pessoas"], total)
     return dict(
         rows=rows,
@@ -55,7 +59,7 @@ def calculate(f, context):
             "mudanca_organizacional": sum((r["mudanca_organizacional"] for r in rows)),
         },
         unit="percent",
-        method="Coorte: pessoas que passaram pelo cargo, partido e território selecionados em qualquer ano. Histórico: todos os cargos e territórios dessas pessoas nas seis UFs entre 2002 e 2024. Uma pessoa por identidade consistente; categorias de frequência mutuamente exclusivas.",
+        method="Coorte: pessoas que passaram pelo cargo, partido e território selecionados em qualquer ano. Histórico: todos os registros disponíveis dessas pessoas nas seis UFs, a partir de 2002. Uma pessoa por identidade consistente; categorias de frequência mutuamente exclusivas.",
         limitations=[
             "Primeiro/último registro do acervo não provam estreia ou encerramento de carreira. Candidaturas não são mandatos exercidos.",
             "Intervalo é ausência de candidatura observada por mais de quatro anos, uma definição operacional; não comprova interrupção da atividade política.",

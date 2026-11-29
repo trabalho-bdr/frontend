@@ -4,10 +4,12 @@ WITH contests AS (
  CASE WHEN UPPER(e.cargo) IN ('VEREADOR','PREFEITO') THEN c.id_municipio ELSE '' END
  ORDER BY e.turno DESC,c.id_candidatura) contest_rank
  FROM __SQL_fragment_0__.main.Candidatura c JOIN __SQL_fragment_1__.main.Eleicao e USING(id_eleicao)
- WHERE e.ano BETWEEN 2002 AND 2024 AND c.uf IN ('CE','MA','MS','RJ','RN','RS')
+ WHERE e.ano BETWEEN 2002 AND __SQL_fragment_8__ AND c.uf IN ('CE','MA','MS','RJ','RN','RS')
  AND e.tipo_eleicao NOT ILIKE '%SUPLEMENTAR%'
+ __SQL_fragment_6__
 ), last_results AS (
  SELECT * FROM __SQL_fragment_2__.main.Resultado_Candidatura
+ __SQL_fragment_7__
  QUALIFY DENSE_RANK() OVER(PARTITION BY id_candidatura ORDER BY turno DESC)=1
 ), results AS (
  SELECT id_candidatura,CASE WHEN COUNT(DISTINCT resultado)=1 THEN MAX(resultado) END resultado,

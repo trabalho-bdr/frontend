@@ -72,7 +72,7 @@ def research(
         raise HTTPException(422, "Opção de patrimônio zero inválida.")
     if question not in (1, 2, 3, 4, 5, 6, 7, 8, 10):
         raise HTTPException(422, "Pergunta não atendida por este endpoint.")
-    f = scope_filter(ano, cargo, uf, partido, municipio)
+    f = scope_filter(None if question == 10 else ano, cargo, uf, partido, municipio)
     if question == 1:
         data = cost(f)
     elif question == 2:

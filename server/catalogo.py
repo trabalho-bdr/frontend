@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response
 router = APIRouter(prefix="/api/catalogo", tags=["catalogo"])
 DB = "pipeline_bdr_der_completo_v4"
 from domain.normalization import PARTY_CONTRACT
+from questions.q10_trajetorias.patterns import PATTERNS, pattern_sql
 
 PARTY_NAME_GROUPS = tuple(tuple(group) for group in PARTY_CONTRACT["nameGroups"])
 UFS = ("CE", "MA", "MS", "RJ", "RN", "RS")
@@ -38,23 +39,37 @@ def available_table(name):
 
 # One record per person, contest and year, taking the last observed round.
 # Attributes in Candidato have no historical reference: the API identifies that limitation.
-BASE = query_sql(
-    "catalog/sql/catalogo_definitions_01.sql",
-    fragment_0=DB,
-    fragment_1=DB,
-    fragment_2=DB,
-    fragment_3=DB,
-    fragment_4=DB,
-    fragment_5=DB,
-)
-OPTIONS_BASE = query_sql(
-    "catalog/sql/catalogo_options_base.sql",
-    fragment_0=DB,
-    fragment_1=DB,
-    fragment_3=DB,
-    fragment_4=DB,
-    fragment_5=DB,
-)
+def catalog_base(contest_filter="", result_filter="", last_year=2024):
+    return query_sql(
+        "catalog/sql/catalogo_definitions_01.sql",
+        fragment_0=DB,
+        fragment_1=DB,
+        fragment_2=DB,
+        fragment_3=DB,
+        fragment_4=DB,
+        fragment_5=DB,
+        fragment_6=contest_filter,
+        fragment_7=result_filter,
+        fragment_8=int(last_year),
+    )
+
+
+BASE = catalog_base()
+TRAJECTORY_BASE = catalog_base(last_year=2026)
+def catalog_options_base(last_year):
+    return query_sql(
+        "catalog/sql/catalogo_options_base.sql",
+        fragment_0=DB,
+        fragment_1=DB,
+        fragment_3=DB,
+        fragment_4=DB,
+        fragment_5=DB,
+        fragment_6=int(last_year),
+    )
+
+
+OPTIONS_BASE = catalog_options_base(2024)
+TRAJECTORY_OPTIONS_BASE = catalog_options_base(2026)
 PUBLIC_FIELDS = "id,id_candidato,nome,nome_civil,numero,ano,cargo,uf,municipio_id,municipio,partido,escolaridade,situacao_registro,genero,raca,ocupacao,patrimonio,gastos,votos,resultado,situacao,idade,primeiro_ano,candidaturas_observadas"
 
 
@@ -299,6 +314,9 @@ def people_search(
     ordem: str = "recentes",
     limit: int = Query(12, ge=1, le=36),
     offset: int = Query(0, ge=0, le=1000000),
+    trajetoria: str = "",
+    com_vitoria: bool = False,
+    longitudinal: bool = False,
 ):
     """Filter matching elections, then paginate identities rather than candidatures."""
     orders = {
@@ -323,15 +341,25 @@ def people_search(
     ):
         raise HTTPException(422, "Este cargo exige separar os turnos para ordenar votos.")
     condition, params = where(f)
+    if trajetoria and trajetoria not in PATTERNS:
+        raise HTTPException(422, "Tipo de trajetória inválido.")
     prefix = (
-        BASE
+        (TRAJECTORY_BASE if longitudinal else BASE)
         + f""", safe_people AS (
       SELECT id_candidato FROM {DB}.main.Candidato GROUP BY 1
       HAVING COUNT(DISTINCT NULLIF(TRIM(titulo_eleitoral),''))<=1 AND COUNT(DISTINCT dt_nascimento)<=1
-    ), filtered AS (
+    ), matching AS (
       SELECT b.* FROM b JOIN safe_people USING(id_candidato) WHERE {condition}
     ) """
     )
+    if trajetoria or com_vitoria:
+        prefix += query_sql(
+            "catalog/sql/catalogo_people_trajectory_filter.sql",
+            pattern=pattern_sql("count(*)", "coalesce(bool_or(ano-anterior>4),false)"),
+        )
+        params += [trajetoria, trajetoria, com_vitoria]
+    else:
+        prefix += ", filtered AS (SELECT * FROM matching)"
     counts = read(prefix + query_sql("catalog/sql/catalogo_people_search_01.sql"), params)[0]
     sql = (
         prefix
@@ -367,8 +395,78 @@ def people_search(
     )
 
 
+@router.get("/pessoas/baralho")
+def people_deck(
+    seed: int = Query(0, ge=0, le=4294967295),
+    previous: str = Query("", max_length=300),
+    cargo: str = Query("", max_length=100),
+    uf: str = Query("", max_length=2),
+    partido: str = Query("", max_length=100),
+    municipio: str = Query("", max_length=100),
+):
+    """Return three identities and their official portrait references."""
+    uf, cargo = uf.strip().upper(), cargo.strip().upper()
+    if uf and uf not in UFS:
+        raise HTTPException(422, "UF fora dos seis estados do acervo.")
+    if municipio and (not uf or cargo not in MUNICIPAIS):
+        raise HTTPException(422, "Município exige UF e cargo municipal.")
+    excluded = tuple(filter(None, previous.split(",")))
+    if len(excluded) > 3:
+        raise HTTPException(422, "Informe até três fichas para substituir.")
+
+    clauses, params = ["TRUE"], []
+    for column, value in (
+        ("upper(e.cargo)", cargo), ("c.uf", uf), ("c.id_municipio", municipio)
+    ):
+        if value:
+            clauses.append(f"{column}=?")
+            params.append(value)
+    if partido:
+        clauses.append(
+            f"EXISTS(SELECT 1 FROM {DB}.main.Partido p WHERE p.id_partido=c.id_partido AND p.sigla=?)"
+        )
+        params.append(partido.strip().upper())
+
+    portraits = (
+        query_sql("catalog/sql/catalogo_people_deck_portraits.sql", db=DB, photo_test=PHOTO_TEST)
+        if available_table("Foto_Candidato")
+        else "SELECT NULL::VARCHAR id_candidato, NULL::VARCHAR foto_id, NULL::INTEGER ano_foto WHERE FALSE"
+    )
+    sample = query_sql(
+        "catalog/sql/catalogo_people_deck.sql", db=DB, portraits=portraits, scope=" AND ".join(clauses)
+    )
+    history = catalog_base(
+        "AND c.id_candidato IN (SELECT id_candidato FROM sample)",
+        "WHERE id_candidatura IN (SELECT id_candidatura FROM contests)",
+    )
+    rows = read(
+        sample + ", " + history.removeprefix("WITH ") + """
+        , summaries AS (
+            SELECT id_candidato,
+                min(ano) primeiro_registro, max(ano) ultimo_registro,
+                list(DISTINCT ano ORDER BY ano) anos,
+                count(DISTINCT id) FILTER (WHERE situacao='ELEITO') vitorias,
+                first(id ORDER BY ano DESC,id) ultima_candidatura_id,
+                first(nome ORDER BY ano DESC,id) FILTER (WHERE nullif(trim(nome),'') IS NOT NULL) nome_pessoa,
+                first(cargo ORDER BY ano DESC,id) ultimo_cargo,
+                first(partido ORDER BY ano DESC,id) ultima_sigla,
+                first(uf ORDER BY ano DESC,id) ultima_uf
+            FROM b GROUP BY id_candidato
+        )
+        SELECT s.*, d.foto_id, d.ano_foto foto_ano
+        FROM summaries s JOIN sample d USING (id_candidato)
+        ORDER BY d.already_shown, d.foto_id IS NULL, d.shuffle_key, d.id_candidato
+        """,
+        [*params, excluded, seed],
+    )
+    for row in rows:
+        photo_id = row.pop("foto_id")
+        row["foto_url"] = f"/api/catalogo/fotos/{photo_id}" if photo_id else None
+    return payload(rows=rows)
+
+
 @router.get("/opcoes")
-def options(ano: int | None = None, uf: str = "", cargo: str = ""):
+def options(ano: int | None = None, uf: str = "", cargo: str = "", longitudinal: bool = False):
     f = filters(
         ano=ano,
         uf=uf,
@@ -382,10 +480,11 @@ def options(ano: int | None = None, uf: str = "", cargo: str = ""):
         patrimonio_max=None,
     )
     condition, params = where(f)
-    coverage = read(OPTIONS_BASE + query_sql("catalog/sql/catalogo_options_04.sql"))[0]
-    elections = read(OPTIONS_BASE + query_sql("catalog/sql/catalogo_options_01.sql"))
+    base = TRAJECTORY_OPTIONS_BASE if longitudinal else OPTIONS_BASE
+    coverage = read(base + query_sql("catalog/sql/catalogo_options_04.sql"))[0]
+    elections = read(base + query_sql("catalog/sql/catalogo_options_01.sql"))
     facets = read(
-        OPTIONS_BASE
+        base
         + query_sql(
             "catalog/sql/catalogo_options_02.sql",
             fragment_0=condition,
@@ -414,7 +513,7 @@ def options(ano: int | None = None, uf: str = "", cargo: str = ""):
     )
 
 
-def person_profile(person_id, selected=""):
+def person_history(person_id, last_year=2024):
     identity = read(
         query_sql("catalog/sql/catalogo_person_profile_02.sql", fragment_0=DB), [person_id]
     )[0]
@@ -425,27 +524,46 @@ def person_profile(person_id, selected=""):
             409,
             "Identidade longitudinal inconsistente; o perfil não pode reunir estes registros com segurança.",
         )
+    base = catalog_base(
+        "AND c.id_candidato=?",
+        "WHERE id_candidatura IN (SELECT id_candidatura FROM contests)",
+        last_year=last_year,
+    )
     rows = read(
-        BASE + query_sql("catalog/sql/catalogo_person_profile_03.sql", fragment_0=PUBLIC_FIELDS),
-        [person_id],
+        base + query_sql("catalog/sql/catalogo_person_profile_03.sql", fragment_0=PUBLIC_FIELDS),
+        [person_id, person_id],
     )
     if not rows:
         raise HTTPException(404, "Sem candidaturas nas seis UFs e no período do acervo.")
+    attach_photos(rows)
+    for row in rows:
+        row.pop("sequencial", None)
+    return rows
+
+
+@router.get("/pessoas/{person_id}/trajetoria")
+def person_trajectory(person_id: str):
+    rows = person_history(person_id, last_year=2026)
+    return payload(
+        pessoa={"id": person_id, "nome": rows[-1]["nome"], "nome_civil": rows[-1]["nome_civil"]},
+        candidaturas=rows,
+    )
+
+
+def person_profile(person_id, selected=""):
+    rows = person_history(person_id, last_year=2026)
     if selected and not any(r["id"] == selected for r in rows):
         raise HTTPException(404, "A candidatura selecionada não pertence a este perfil histórico.")
     current = next((r for r in rows if r["id"] == selected), rows[-1])
-    attach_photos(rows)
     expenses = read(
         query_sql("catalog/sql/catalogo_person_profile_01.sql", fragment_0=DB), [current["id"]]
     )
     territory = "municipio_id=?" if current["cargo"] in MUNICIPAIS else "uf=?"
     territory_value = current["municipio_id"] if current["cargo"] in MUNICIPAIS else current["uf"]
     comparison = read(
-        BASE + query_sql("catalog/sql/catalogo_person_profile_04.sql", fragment_0=territory),
+        TRAJECTORY_BASE + query_sql("catalog/sql/catalogo_person_profile_04.sql", fragment_0=territory),
         [current["ano"], current["cargo"], current["uf"], territory_value],
     )[0]
-    for row in rows:
-        row.pop("sequencial", None)
     first_win = next((r for r in rows if r["situacao"] == "ELEITO"), None)
     returned = any(
         row["situacao"] in ("NAO_ELEITO", "SUPLENTE")

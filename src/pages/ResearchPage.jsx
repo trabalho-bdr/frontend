@@ -41,6 +41,7 @@ import {
 } from '../components/exhibition/Story.jsx';
 import QuestionNineShell from './QuestionNineShell.jsx';
 import ElectoralHero from '../features/questions/q10_trajetorias/ElectoralHero.jsx';
+import TrajectoryInvestigation from '../features/questions/q10_trajetorias/TrajectoryInvestigation.jsx';
 import useMotionPreference from '../hooks/useMotionPreference.js';
 import '../catalog/candidate-explorer.css';
 import '../catalog/acervo.css';
@@ -229,6 +230,14 @@ function Question({ q, definition, onGo, embedded }) {
           data={data}
           loading={state.loading}
           error={state.error}
+          scope={{ cargo, uf, partido: party, municipio: town }}
+          onGo={onGo}
+        />
+        <TrajectoryInvestigation
+          data={data}
+          loading={state.loading}
+          error={state.error}
+          retry={() => setRetry((previous) => previous + 1)}
           scope={{ cargo, uf, partido: party, municipio: town }}
           onGo={onGo}
         />

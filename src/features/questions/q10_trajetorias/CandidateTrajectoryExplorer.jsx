@@ -1,23 +1,80 @@
 import { useEffect, useState } from 'react';
 import { useCatalog } from '../../../catalog/useCatalog.jsx';
-import { candidateContext, catalogQuery } from '../../../catalog/logic.js';
+import { candidateContext, catalogQuery, municipal } from '../../../catalog/logic.js';
+import Portrait from '../../../catalog/Portrait.jsx';
+import { patterns } from './patterns.js';
+import { trajectorySummary } from './trajectory.js';
 import TrajectoryChart from './TrajectoryChart.jsx';
 import './trajectory.css';
 
-export default function CandidateTrajectoryExplorer({ scope, onGo }) {
+function PersonSummary({ profile, name }) {
+  const summary = trajectorySummary(profile.candidaturas);
+  const portrait = profile.candidaturas.find((row) => row.foto_url);
+  return (
+    <aside className="q10-person-summary" aria-label="Resumo da pessoa">
+      {portrait && <Portrait name={name} url={portrait.foto_url} photoYear={portrait.foto_ano} />}
+      <h4>{name}</h4>
+      {profile.pessoa.nome && profile.pessoa.nome !== name && (
+        <p>Nome de urna: {profile.pessoa.nome}</p>
+      )}
+      <dl>
+        {[
+          ['Primeiro registro', summary.first],
+          ['Último registro', summary.last],
+          ['Eleições observadas', summary.years.length],
+          ['Vitórias registradas', summary.wins],
+          ['Cargos distintos', summary.offices.join(', ') || '—'],
+          ['Partidos registrados', summary.parties.join(', ') || '—'],
+        ].map(([label, value]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{value ?? '—'}</dd>
+          </div>
+        ))}
+      </dl>
+    </aside>
+  );
+}
+
+export default function CandidateTrajectoryExplorer({ scope, onGo, withFilters = false }) {
   const [text, setText] = useState('');
   const [query, setQuery] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [page, setPage] = useState(0);
   const [selected, setSelected] = useState(null);
+  const [draft, setDraft] = useState(scope);
+  const [applied, setApplied] = useState(scope);
+  const options = useCatalog(
+    'opcoes',
+    { uf: draft.uf, cargo: draft.cargo, longitudinal: true },
+    withFilters || !!selected,
+    150,
+  );
+  const elections = options.data?.eleicoes || [];
+  const offices = [...new Set(elections.map(({ cargo }) => cargo))].sort();
+  const states = [...new Set(elections.map(({ uf }) => uf))].sort();
+  const changeFilter = (field, value) =>
+    setDraft((previous) => ({
+      ...previous,
+      ...(['uf', 'cargo'].includes(field) ? { municipio: '', partido: '' } : {}),
+      [field]: value,
+    }));
   const scopeKey = catalogQuery({ ...scope, ano: '' });
   const results = useCatalog(
     'pessoas',
-    { ...scope, ano: '', q: query, ordem: 'nome', limit: 8, offset: page * 8 },
+    {
+      ...(withFilters ? applied : scope),
+      ano: '',
+      longitudinal: true,
+      q: query,
+      ordem: 'nome',
+      limit: 8,
+      offset: page * 8,
+    },
     submitted,
   );
   const profile = useCatalog(
-    'pessoas/' + encodeURIComponent(selected?.id_candidato || ''),
+    'pessoas/' + encodeURIComponent(selected?.id_candidato || '') + '/trajetoria',
     {},
     !!selected,
   );
@@ -26,23 +83,33 @@ export default function CandidateTrajectoryExplorer({ scope, onGo }) {
     setSelected(null);
   }, [scopeKey]);
   const rows = results.data?.rows || [];
+  const profileName =
+    profile.data?.pessoa?.nome_civil ||
+    profile.data?.pessoa?.nome ||
+    selected?.nome_pessoa ||
+    selected?.nome;
   return (
     <section
       className="candidate-trajectory-explorer"
       aria-label="Pesquisar candidato e analisar sua trajetória"
     >
-      <h4>Pesquise um candidato para analisar a trajetória</h4>
+      {withFilters ? (
+        <h2>Consulte uma trajetória eleitoral</h2>
+      ) : (
+        <h4>Pesquise um candidato para analisar a trajetória</h4>
+      )}
       <p>
-        Busque pelo nome civil ou de urna. Os filtros de cargo, estado, município e partido
-        selecionam candidatos que passaram por esse recorte em qualquer ano; o gráfico reúne todo o
-        histórico disponível do candidato escolhido.
+        Pesquise uma pessoa e veja como seus cargos, vitórias e mudanças eleitorais se distribuíram
+        ao longo do tempo. A busca usa os filtros para localizar pessoas e o gráfico reúne todo o
+        histórico disponível da pessoa selecionada.
       </p>
       <form
         className="evidence-people-search"
         onSubmit={(event) => {
           event.preventDefault();
-          if (text.trim().length < 2) return;
+          if (text.trim().length < 2 && (!withFilters || text.trim())) return;
           setQuery(text.trim());
+          if (withFilters) setApplied(draft);
           setSubmitted(true);
           setPage(0);
           setSelected(null);
@@ -58,11 +125,109 @@ export default function CandidateTrajectoryExplorer({ scope, onGo }) {
             placeholder="Nome civil ou de urna"
             minLength={2}
             maxLength={80}
-            required
+            required={!withFilters}
           />
         </label>
-        <button type="submit">Pesquisar candidatos</button>
+        {withFilters && (
+          <>
+            <label>
+              UF
+              <select
+                value={draft.uf || ''}
+                onChange={(event) => changeFilter('uf', event.target.value)}
+              >
+                <option value="">Todas as UFs</option>
+                {[...new Set([draft.uf, ...states].filter(Boolean))].map((value) => (
+                  <option key={value}>{value}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Cargo
+              <select
+                value={draft.cargo || ''}
+                onChange={(event) => changeFilter('cargo', event.target.value)}
+              >
+                <option value="">Todos os cargos</option>
+                {[...new Set([draft.cargo, ...offices].filter(Boolean))].map((value) => (
+                  <option key={value}>{value}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Município
+              <select
+                value={draft.municipio || ''}
+                disabled={!draft.uf || !municipal(draft.cargo)}
+                onChange={(event) => changeFilter('municipio', event.target.value)}
+              >
+                <option value="">
+                  {draft.uf && municipal(draft.cargo)
+                    ? 'Todos os municípios'
+                    : 'Selecione UF e cargo municipal'}
+                </option>
+                {draft.municipio &&
+                  !options.data?.municipios?.some(({ id }) => id === draft.municipio) && (
+                    <option value={draft.municipio}>Município do recorte</option>
+                  )}
+                {options.data?.municipios?.map(({ id, nome }) => (
+                  <option key={id} value={id}>
+                    {nome}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Partido
+              <select
+                value={draft.partido || ''}
+                onChange={(event) => changeFilter('partido', event.target.value)}
+              >
+                <option value="">Todos os partidos</option>
+                {[
+                  ...new Set(
+                    [draft.partido, ...(options.data?.facets?.partido || [])].filter(Boolean),
+                  ),
+                ].map((value) => (
+                  <option key={value}>{value}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Tipo de trajetória
+              <select
+                value={draft.trajetoria || ''}
+                onChange={(event) => changeFilter('trajetoria', event.target.value)}
+              >
+                <option value="">Todos os tipos</option>
+                {patterns.map(({ id, name }) => (
+                  <option key={id} value={id}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="q10-win-filter">
+              <input
+                type="checkbox"
+                checked={Boolean(draft.com_vitoria)}
+                onChange={(event) => changeFilter('com_vitoria', event.target.checked)}
+              />
+              Somente com vitórias observadas
+            </label>
+          </>
+        )}
+        <button type="submit">Pesquisar candidaturas</button>
       </form>
+      {withFilters && options.loading && <p role="status">Carregando as opções do acervo…</p>}
+      {withFilters && options.error && (
+        <p role="status">
+          As opções de filtro não carregaram.{' '}
+          <button type="button" onClick={options.retry}>
+            Tentar novamente
+          </button>
+        </p>
+      )}
       {results.loading && <p role="status">Pesquisando candidatos…</p>}
       {results.error && (
         <div role="alert">
@@ -136,14 +301,22 @@ export default function CandidateTrajectoryExplorer({ scope, onGo }) {
           )}
           {profile.data && (
             <>
-              <TrajectoryChart
-                key={selected.id_candidato}
-                name={profile.data.pessoa?.nome || selected.nome_pessoa || selected.nome}
-                rows={profile.data.candidaturas || []}
-              />
-              <button onClick={() => onGo('candidatos', 'perfil', '', candidateContext(selected))}>
-                Abrir perfil completo e fontes →
-              </button>
+              <div className="q10-person-study">
+                <PersonSummary profile={profile.data} name={profileName} />
+                <TrajectoryChart
+                  key={selected.id_candidato}
+                  name={profileName}
+                  rows={profile.data.candidaturas || []}
+                  elections={elections}
+                />
+              </div>
+              {onGo && (
+                <button
+                  onClick={() => onGo('candidatos', 'perfil', '', candidateContext(selected))}
+                >
+                  Abrir perfil completo e fontes →
+                </button>
+              )}
             </>
           )}
         </section>

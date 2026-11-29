@@ -96,6 +96,37 @@ class CatalogTests(unittest.TestCase):
   row=c.search(scope(ano=2020),limit=1,offset=0)['rows'][0]
   self.assertEqual(row['foto_url'],'/api/catalogo/fotos/c24')
   self.assertEqual(row['foto_ano'],2024)
+ def test_electoral_deck_selects_distinct_identities_and_best_linked_portrait(self):
+  self.add_official_photo(year=2020,sequence='20')
+  self.add_official_photo()
+  self.con.execute("UPDATE Foto_Candidato SET largura=400,altura=500 WHERE ano_foto=2020")
+  args=dict(seed=42,previous='',cargo='',uf='',partido='',municipio='')
+  initial=c.people_deck(**args)['rows']
+  self.assertEqual([row['id_candidato'] for row in initial],['p1','p2'])
+  self.assertEqual(initial[0]['foto_url'],'/api/catalogo/fotos/c20')
+  self.assertEqual(initial[0]['foto_ano'],2020)
+  self.assertEqual(initial[0]['ultima_candidatura_id'],'c24')
+  self.assertEqual(initial[0]['anos'],[2002,2020,2024])
+  self.assertNotIn('private-identity',str(initial))
+  args['previous']='p1'
+  self.assertEqual(c.people_deck(**args)['rows'][0]['id_candidato'],'p2')
+  args['uf']='CE'
+  self.assertEqual([r['id_candidato'] for r in c.people_deck(**args)['rows']],['p1'])
+  self.con.execute('DROP TABLE Foto_Candidato')
+  self.assertIsNone(c.people_deck(**args)['rows'][0]['foto_url'])
+ def test_trajectory_filters_use_complete_histories_and_newly_observed_years(self):
+  selection=scope(q='jose', uf='CE', cargo='VEREADOR', partido='PA', municipio='1')
+  found=c.people_search(selection, ordem='nome', limit=8, offset=0, trajetoria='retorno', com_vitoria=True)
+  self.assertEqual(found['total'],1)
+  self.assertEqual(found['rows'][0]['anos'],[2002,2020,2024])
+  self.assertEqual(c.people_search(selection, 'nome', 8, 0, trajetoria='unica')['total'],0)
+  self.con.execute("INSERT INTO Eleicao VALUES ('26',2026,'DEPUTADO FEDERAL','2026-10-04',1,'ORDINÁRIA')")
+  self.con.execute("INSERT INTO Candidatura SELECT 'c26', id_candidato, '26', id_municipio, id_partido, uf, nome_urna, numero_urna, escolaridade_candidatura, situacao_registro, patrimonio, gastos_campanha_total, '26' FROM Candidatura WHERE id_candidatura='c24'")
+  trajectory=c.person_trajectory('p1')
+  self.assertEqual(trajectory['candidaturas'][-1]['ano'],2026)
+  self.assertNotIn('sequencial', trajectory['candidaturas'][-1])
+  self.assertEqual(c.options(longitudinal=True)['eleicoes'][0]['ano'],2026)
+  self.assertEqual(c.options()['eleicoes'][0]['ano'],2024)
  def test_historical_profile_keeps_the_same_portrait_when_selection_changes(self):
   self.add_official_photo()
   profile=c.person_profile('p1','c20')
