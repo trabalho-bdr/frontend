@@ -8,7 +8,7 @@ from functools import lru_cache
 
 from fastapi import HTTPException
 
-ANOS = (2018, 2020, 2022, 2024)
+ANOS = (2018, 2020, 2022, 2024, 2026)
 UFS = ("CE", "MA", "MS", "RJ", "RN", "RS")
 
 
@@ -231,9 +231,10 @@ def resumo(
     criterio="sugeridas",
     id_candidatura=None,
     id_municipio=None,
+    partido=None,
 ):
     if ano not in ANOS:
-        raise HTTPException(422, "A Q9 aceita os anos 2018, 2020, 2022 e 2024.")
+        raise HTTPException(422, "Ano fora da cobertura prevista da Q9.")
     if not cargo or not cargo.strip():
         raise HTTPException(422, "Selecione o cargo disputado.")
     uf = uf.upper() if uf else None
@@ -253,6 +254,12 @@ def resumo(
             )
         candidato = encontrados[0]
     source, where, params = _recorte(refs, ano, cargo, uf, id_candidatura, id_municipio)
+    if partido:
+        if "partido" not in refs:
+            raise HTTPException(503, "Cadastro de partidos indisponível.")
+        source += f" JOIN {refs['partido']} p ON p.id_partido=c.id_partido"
+        where += " AND upper(trim(p.sigla))=?"
+        params.append(partido.strip().upper())
     # Agrega na fonte antes de trazer a classificação para o processo Python.
     # Um JOIN entre arrays locais e todas as despesas pode deslocar a leitura
     # inteira do MotherDuck para a máquina do servidor.

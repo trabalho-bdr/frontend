@@ -1,0 +1,124 @@
+.q9-money {
+  border-top: 1px solid #c9beaa;
+}
+
+.q9-note-stage {
+  display: grid;
+  place-items: center;
+  padding: clamp(2rem, 7vw, 5rem) 1rem;
+  margin: 2rem 0;
+  background: #eee7d8;
+  perspective: 900px;
+}
+
+.q9-note {
+  display: grid;
+  width: min(100%, 460px);
+  gap: 0.4rem;
+  padding: clamp(1rem, 4vw, 2rem);
+  color: #fdf4dc;
+  background: #23483e;
+  border: 5px double #a8b28d;
+  box-shadow:
+    0 18px 24px #263b3244,
+    0 5px #172f28;
+  transform: rotateX(10deg) rotateY(var(--tilt, -9deg)) rotateZ(-3deg);
+  transition: transform 0.25s ease-out;
+  animation: q9-float 3.2s ease-in-out 1;
+}
+
+.q9-note strong {
+  font:
+    400 clamp(2.5rem, 9vw, 6rem) Georgia,
+    serif;
+}
+
+.q9-note small {
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+}
+
+.q9-notes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr));
+  gap: 0.75rem;
+  margin: 1.5rem 0;
+}
+
+.q9-money [data-mode='physical'] {
+  --ink: #285747;
+}
+.q9-money [data-mode='audiovisual'] {
+  --ink: #794338;
+}
+.q9-money [data-mode='digital'] {
+  --ink: #305974;
+}
+.q9-money [data-mode='other'] {
+  --ink: #795824;
+}
+.q9-money [data-mode='unspecified'] {
+  --ink: #575568;
+}
+
+.q9-notes button {
+  display: grid;
+  gap: 0.4rem;
+  text-align: left;
+  color: var(--ink);
+  background: #fffdf7;
+  border-color: var(--ink);
+  border-top-width: 5px;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
+  animation: q9-note-entry 0.45s ease-out backwards;
+  animation-delay: calc(var(--order) * 65ms);
+}
+
+.q9-notes button:is(:hover, :focus-visible, [aria-pressed='true']) {
+  transform: translateY(-4px);
+  box-shadow: 0 6px 0 var(--ink);
+}
+
+.q9-notes strong {
+  font:
+    400 1.75rem Georgia,
+    serif;
+}
+.q9-proportions {
+  display: flex;
+  height: 1rem;
+  overflow: hidden;
+}
+.q9-proportions span {
+  background: var(--ink);
+}
+.q9-money details {
+  margin-top: 1.5rem;
+}
+.q9-money summary {
+  cursor: pointer;
+}
+
+@keyframes q9-float {
+  50% {
+    translate: 0 -8px;
+  }
+}
+
+@keyframes q9-note-entry {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .q9-money .q9-note,
+  .q9-money .q9-notes button {
+    animation: none;
+    transition: none;
+    transform: none;
+  }
+}

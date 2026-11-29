@@ -341,9 +341,10 @@ def evolucao_q9(
 
 @lru_cache(maxsize=24)
 def _resumo_q9_cache(
-    banco, ano, cargo, uf, criterio, janela, id_candidatura=None, id_municipio=None
+    banco, ano, cargo, uf, criterio, janela, id_candidatura=None, id_municipio=None, partido=None
 ):
-    return q9.resumo(_consultar, ano, cargo, uf, criterio, id_candidatura, id_municipio)
+    args = (_consultar, ano, cargo, uf, criterio, id_candidatura, id_municipio)
+    return q9.resumo(*args, partido=partido) if partido else q9.resumo(*args)
 
 
 @app.get("/q9/candidatos")
@@ -366,6 +367,7 @@ def despesas_q9(
     atualizar: bool = False,
     id_candidatura: str | None = None,
     id_municipio: str | None = None,
+    partido: str | None = None,
 ):
     if atualizar:
         _resumo_q9_cache.cache_clear()
@@ -378,4 +380,5 @@ def despesas_q9(
         int(time.monotonic() // 180),
         id_candidatura,
         id_municipio,
+        partido,
     )
