@@ -10,8 +10,8 @@ class ResearchTests(unittest.TestCase):
  def prepare(self):
   self.con.execute('''CREATE TABLE Perfil_Eleitorado_Municipio(id_municipio VARCHAR,ano INTEGER,faixa_etaria VARCHAR,genero VARCHAR,grau_instrucao VARCHAR,quantidade_eleitores BIGINT);
    INSERT INTO Perfil_Eleitorado_Municipio VALUES ('1',2024,'18 ANOS','MASCULINO','SUPERIOR COMPLETO',30),('1',2024,'30 A 34 ANOS','FEMININO','ENSINO MÉDIO COMPLETO',70),('1',2024,'INVÁLIDA','FEMININO','ENSINO MÉDIO COMPLETO',5),('2',2024,'18 ANOS','FEMININO','SUPERIOR COMPLETO',40),('2',2024,'40 A 44 ANOS','MASCULINO','ENSINO MÉDIO COMPLETO',60);
-   CREATE TABLE Censo_Municipio(id_municipio VARCHAR,ano_referencia INTEGER,populacao BIGINT,idhm DOUBLE,idade_mediana DOUBLE,indice_envelhecimento DOUBLE);
-   INSERT INTO Censo_Municipio VALUES ('1',2022,1000,.6,30,20),('2',2022,2000,.7,35,30);
+   CREATE TABLE Censo_Municipio(id_municipio VARCHAR,ano_referencia INTEGER,populacao BIGINT,idhm DOUBLE,idade_mediana DOUBLE,indice_envelhecimento DOUBLE,pib DOUBLE);
+   INSERT INTO Censo_Municipio VALUES ('1',2022,1000,.6,30,20,10000000),('2',2022,2000,.7,35,30,120000000);
    CREATE TABLE Participacao_Eleitoral(id_municipio VARCHAR,ano_participacao INTEGER,cargo VARCHAR,eleitorado_apto BIGINT,abstencoes BIGINT);
    INSERT INTO Participacao_Eleitoral VALUES ('1',2024,NULL,105,21),('2',2024,NULL,100,30);
    CREATE TABLE Votos_Partido_Municipio(id_eleicao VARCHAR,id_partido VARCHAR,id_municipio VARCHAR,turno INTEGER,votos_nominais BIGINT,votos_legenda BIGINT);
@@ -94,6 +94,6 @@ class ResearchTests(unittest.TestCase):
   self.assertEqual(next(r for r in merged['rows'] if r['ano']==2024)['valor'],30)
 
  def test_idhm_is_read_from_actual_2010_reference(self):
-  self.prepare();self.con.execute("INSERT INTO Censo_Municipio VALUES ('1',2010,NULL,.5,NULL,NULL)")
+  self.prepare();self.con.execute("INSERT INTO Censo_Municipio VALUES ('1',2010,NULL,.5,NULL,NULL,NULL)")
   with patch.object(p,'read',side_effect=self.query):data=p.territory(self.scoped(),'idhm','abstencao')
   first=next(r for r in data['rows'] if r['id']=='1');self.assertEqual(first['x'],.5)

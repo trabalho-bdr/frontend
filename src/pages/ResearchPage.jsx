@@ -45,6 +45,7 @@ import QuestionSevenShell from './QuestionSevenShell.jsx';
 import QuestionEightShell from './QuestionEightShell.jsx';
 import ElectoralHero from '../features/questions/q10_trajetorias/ElectoralHero.jsx';
 import TrajectoryInvestigation from '../features/questions/q10_trajetorias/TrajectoryInvestigation.jsx';
+import TerritorioStory from '../components/TerritorioStory.jsx';
 import useMotionPreference from '../hooks/useMotionPreference.js';
 import '../catalog/candidate-explorer.css';
 import '../catalog/acervo.css';
@@ -61,6 +62,7 @@ const fmt = (v, unit) =>
 export default function ResearchPage({ question, onGo, embedded = false }) {
   const q = Number(question) || 0,
     definition = researchQuestions.find((r) => r.id === q);
+  if (q === 3) return <TerritorioStory onGo={onGo} embedded={embedded} />;
   if (!definition)
     return (
       <section className="research-index">
