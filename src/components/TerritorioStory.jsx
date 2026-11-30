@@ -2,14 +2,19 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { geoMercator, geoPath } from 'd3-geo';
 import { request } from '../data/client.js';
 import { states } from '../data/catalog.js';
-import { partyStyle } from '../catalog/partyColors.js';
+import { candidateContext } from '../catalog/logic.js';
+import { partyColors, partyStyle } from '../catalog/partyColors.js';
 import { COVERAGE, municipalityId, prepareGeography } from '../atlas/geography.js';
 import {
-  cityExtremes,
+  alluvialPartyLayout,
+  buildAbstentionTimeline,
+  crossProfileMatrix,
+  groupGovernorsByState,
   known,
-  metrics,
   partyProfiles,
+  officeVoteSummary,
   profileBand,
+  rankMunicipalities,
   stateTurnoutStickers,
   topPartiesByBand,
   turnoutComparison,
@@ -18,12 +23,17 @@ import {
 import './territorio-story.css';
 
 const UFS = states.map((s) => s.uf);
-const OFFICES = {
-  2024: [
+const RANK_PAGE_SIZE = 10;
+const MUNICIPAL_YEARS = [2024, 2020, 2016, 2012, 2008, 2004];
+const GENERAL_YEARS = [2022, 2018, 2014, 2010, 2006, 2002];
+const ALL_YEARS = [2024, 2022, 2020, 2018, 2016, 2014, 2012, 2010, 2008, 2006, 2004, 2002];
+
+const OFFICES_BY_CYCLE = {
+  municipal: [
     ['VEREADOR', 'Vereador'],
     ['PREFEITO', 'Prefeito'],
   ],
-  2022: [
+  geral: [
     ['DEPUTADO FEDERAL', 'Deputado federal'],
     ['DEPUTADO ESTADUAL', 'Deputado estadual'],
     ['GOVERNADOR', 'Governador'],
@@ -31,10 +41,13 @@ const OFFICES = {
   ],
 };
 
+const officesForYear = (y) =>
+  MUNICIPAL_YEARS.includes(Number(y)) ? OFFICES_BY_CYCLE.municipal : OFFICES_BY_CYCLE.geral;
+
 const BAND_TITLES = {
   populacao: [
     ['Cidades pequenas', 'Até 20 mil moradores'],
-    ['Cidades médias', '20 a 100 mil moradores'],
+    ['Cidades médias', 'De 20 a 100 mil moradores'],
     ['Grandes cidades', 'Mais de 100 mil moradores'],
   ],
   pib_pc: [
@@ -47,14 +60,11 @@ const BAND_TITLES = {
     ['IDHM médio', 'De 0,600 a 0,699'],
     ['Maior IDHM', 'A partir de 0,700'],
   ],
-  aptos: [
-    ['Menor colégio', 'Até 20 mil eleitores'],
-    ['Colégio médio', '20 a 100 mil eleitores'],
-    ['Grande colégio', 'Mais de 100 mil eleitores'],
-  ],
 };
 
+const BAND_LINE_COLORS = ['#176b50', '#174a8b', '#c85a32'];
 const MAP_PALETTE = ['#e6dec8', '#b8d4cc', '#67a395', '#287265', '#13463d'];
+const WAFFLE_CELLS = Array.from({ length: 100 }, (_, i) => i);
 const geoCache = new Map();
 
 const num = (n, digits = 0) =>
@@ -74,10 +84,10 @@ const compact = (n) => {
   return num(n, 0);
 };
 
-const oneIn = (rate) => {
-  if (!known(rate) || rate <= 0) return null;
-  const n = Math.max(1, Math.round(100 / rate));
-  return `1 em cada ${n} eleitores`;
+const signedInt = (n) => {
+  if (!known(n)) return '';
+  if (n > 0) return `+${num(n)}`;
+  return num(n);
 };
 
 const stateName = (uf) => states.find((s) => s.uf === uf)?.nome || uf;
@@ -105,11 +115,10 @@ function useRead(path, params, revision, enabled = true) {
   return enabled ? (state.key === key ? state : { loading: true }) : {};
 }
 
-function Status({ query, retry, label = 'Carregando municípios…' }) {
+function Status({ query, retry, label = 'Carregando dados municipais...' }) {
   if (query.loading)
     return (
       <p className="tr-status" role="status">
-        <span className="tr-pulse" aria-hidden="true" />
         {label}
       </p>
     );
@@ -118,34 +127,18 @@ function Status({ query, retry, label = 'Carregando municípios…' }) {
       <p className="tr-status is-error" role="alert">
         Não foi possível carregar agora.{' '}
         <button type="button" onClick={retry}>
-          Tentar de novo
+          Tentar novamente
         </button>
       </p>
     );
   return null;
 }
 
-function VoterDotsTwenty({ rate, label }) {
-  if (!known(rate)) return null;
-  const absent = Math.max(1, Math.min(20, Math.round((rate / 100) * 20)));
+function MetricSwitch({ value, onChange }) {
   return (
-    <div
-      className="tr-voter-dots"
-      role="img"
-      aria-label={`${label}: ${pct(rate)} não votaram (cerca de ${absent} em cada 20 eleitores)`}
-    >
-      {Array.from({ length: 20 }, (_, i) => (
-        <i key={i} className={i < absent ? 'is-absent' : 'is-present'} />
-      ))}
-    </div>
-  );
-}
-
-function MetricPills({ value, onChange }) {
-  return (
-    <div className="tr-pills" role="tablist" aria-label="Recorte socioeconômico">
+    <div className="tr-seg" role="tablist" aria-label="Recorte socioeconômico">
       {[
-        ['populacao', 'Tamanho (População)'],
+        ['populacao', 'População'],
         ['pib_pc', 'PIB por pessoa'],
         ['idhm', 'IDHM'],
       ].map(([k, label]) => (
@@ -163,97 +156,156 @@ function MetricPills({ value, onChange }) {
   );
 }
 
-/* ───────────── 1. PANORAMA EM 3 COLUNAS: PEQUENO × MÉDIO × GRANDE (OU RENDA/IDH) ───────────── */
+/* ───────────── 1. GRADE DE 100 ELEITORES (WAFFLE 10×10) + PÓDIO DE COLUNAS ───────────── */
+
+function VoterWaffle({ abstencao, label }) {
+  const absentCount = known(abstencao) ? Math.max(0, Math.min(100, Math.round(abstencao))) : 0;
+  return (
+    <div className="tr-waffle-wrap">
+      <svg
+        viewBox="0 0 136 136"
+        className="tr-waffle-svg"
+        role="img"
+        aria-label={`${label}: de cada 100 eleitores, cerca de ${absentCount} faltaram e ${100 - absentCount} votaram`}
+      >
+        {WAFFLE_CELLS.map((idx) => {
+          const col = idx % 10;
+          const row = Math.floor(idx / 10);
+          const isAbsent = idx < absentCount;
+          return (
+            <rect
+              key={idx}
+              x={col * 13.6 + 1}
+              y={row * 13.6 + 1}
+              width="10.8"
+              height="10.8"
+              rx="2"
+              className={isAbsent ? 'tr-wf-absent' : 'tr-wf-voted'}
+            />
+          );
+        })}
+      </svg>
+      <div className="tr-waffle-copy">
+        <strong>{pct(abstencao)}</strong>
+        <span>faltaram às urnas</span>
+        <small>
+          <b>{absentCount} em cada 100</b> eleitores não votaram
+        </small>
+      </div>
+    </div>
+  );
+}
 
 export function TerritoryOverview({
-  before,
-  after,
+  activeRows,
+  before22,
+  after24,
   year,
   onYear,
   metric,
   onMetric,
   bandLeaders,
   onPickParty,
+  guided = false,
 }) {
-  const comparison = useMemo(() => turnoutComparison(before, after), [before, after]);
-  const rows = year === 2024 ? after : before;
-  const groups = useMemo(() => turnoutGroups(rows, metric), [rows, metric]);
+  const comparison = useMemo(() => turnoutComparison(before22, after24), [before22, after24]);
+  const groups = useMemo(() => turnoutGroups(activeRows, metric), [activeRows, metric]);
   const titles = BAND_TITLES[metric] || BAND_TITLES.populacao;
 
-  return (
-    <section className="tr-panorama" aria-label="Retrato das três faixas de municípios">
-      <div className="tr-pano-controls">
-        <div className="tr-tabs" role="tablist" aria-label="Ano da eleição">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={year === 2024}
-            onClick={() => onYear(2024)}
-          >
-            2024 · Municipal
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={year === 2022}
-            onClick={() => onYear(2022)}
-          >
-            2022 · Geral
-          </button>
-        </div>
+  const maxLeaderPct = useMemo(
+    () => Math.max(15, ...bandLeaders.flatMap((b) => (b?.leaders || []).map((l) => l.value || 0))),
+    [bandLeaders],
+  );
 
-        <MetricPills value={metric} onChange={onMetric} />
+  return (
+    <section
+      className="tr-overview"
+      id="tr-perfis"
+      aria-label="Comparação das três faixas municipais"
+    >
+      {guided && (
+        <header className="tr-section-head">
+          <div>
+            <h2>Em 2024, o porte separou as taxas</h2>
+            <p>Abstenção e partidos mais votados para vereador.</p>
+          </div>
+        </header>
+      )}
+      <div className="tr-toolbar">
+        {!guided && (
+          <div className="tr-toolbar-left">
+            <label className="tr-inline-select">
+              <span>Eleição:</span>
+              <select
+                className="tr-select"
+                value={year}
+                onChange={(e) => onYear(Number(e.target.value))}
+              >
+                {ALL_YEARS.map((y) => (
+                  <option key={y} value={y}>
+                    {y} ({MUNICIPAL_YEARS.includes(y) ? 'Municipal' : 'Geral'})
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <MetricSwitch value={metric} onChange={onMetric} />
+          </div>
+        )}
+
+        <div className="tr-waffle-key" aria-hidden="true">
+          <span>
+            <i className="is-absent" /> Faltou
+          </span>
+          <span>
+            <i className="is-voted" /> Votou (cada bloco = 1% dos eleitores)
+          </span>
+        </div>
       </div>
 
-      <div className="tr-band-grid">
+      <div className="tr-columns-three">
         {groups.map((g, idx) => {
           const [heading, subtitle] = titles[idx] || [g.label, ''];
-          const ratio = oneIn(g.value);
           const topParties = bandLeaders[idx]?.leaders || [];
 
           return (
-            <article className="tr-band-card" key={g.label}>
-              <div className="tr-band-top">
+            <article className="tr-band-col" key={g.label}>
+              <header className="tr-band-head">
                 <div>
-                  <span className="tr-tier-badge">FAIXA {idx + 1}</span>
-                  <h3>{heading}</h3>
-                  <small>{subtitle}</small>
+                  <h2>{heading}</h2>
+                  <p>{subtitle}</p>
                 </div>
-                <span className="tr-city-count">{num(g.n)} cidades</span>
-              </div>
+                <span className="tr-count">{num(g.n)} cidades</span>
+              </header>
 
-              <div className="tr-abstention-box">
-                <div className="tr-abs-nums">
-                  <span>Não foram votar ({year})</span>
-                  <strong>{pct(g.value)}</strong>
-                  {ratio && <small>{ratio}</small>}
-                </div>
-                <VoterDotsTwenty rate={g.value} label={heading} />
-                <span className="tr-dots-caption">
-                  Em cada 20 eleitores, os laranjas faltaram à urna
-                </span>
-              </div>
+              <VoterWaffle abstencao={g.value} label={heading} />
 
               {topParties.length > 0 && (
-                <div className="tr-band-parties">
-                  <span className="tr-mini-label">Mais votados nesta faixa</span>
-                  <div className="tr-mini-stickers">
-                    {topParties.map((p, pIdx) => (
-                      <button
-                        type="button"
-                        key={p.party}
-                        className="tr-round-sticker"
-                        style={{
-                          ...partyStyle(p.party),
-                          '--tilt': ((idx * 19 + pIdx * 31) % 7) - 3 + 'deg',
-                        }}
-                        onClick={() => onPickParty(p.party)}
-                        title={`Ver perfil do ${p.party}`}
-                      >
-                        <b>{p.party}</b>
-                        <small>{pct(p.value, 0)}</small>
-                      </button>
-                    ))}
+                <div className="tr-podium-block">
+                  <span className="tr-caption">3 partidos mais votados ({year})</span>
+                  <div className="tr-podium-cols">
+                    {topParties.map((p, pIdx) => {
+                      const colH = Math.max(26, Math.round((p.value / maxLeaderPct) * 64));
+                      return (
+                        <button
+                          type="button"
+                          key={p.party}
+                          className="tr-podium-btn"
+                          style={partyStyle(p.party)}
+                          onClick={() => onPickParty(p.party)}
+                        >
+                          <span className="tr-pod-val">{pct(p.value, 1)}</span>
+                          <span
+                            className="tr-pod-pillar"
+                            style={{ height: `${colH}px` }}
+                            aria-hidden="true"
+                          >
+                            <b>{p.party}</b>
+                          </span>
+                          <small className="tr-pod-rank">{pIdx + 1}º lugar</small>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -263,135 +315,660 @@ export function TerritoryOverview({
       </div>
 
       {comparison.n > 0 && (
-        <div className="tr-insight-strip">
-          <span className="tr-pill-highlight">CURIOSIDADE 2022 → 2024</span>
-          <p>
-            A abstenção caiu em <b>{num(comparison.down)}</b> das <b>{num(comparison.n)}</b> cidades
-            do interior — mas como subiu nas metrópoles, o total geral de eleitores passou de{' '}
-            <b>{pct(comparison.before)}</b> (2022) para <b>{pct(comparison.after)}</b> (2024).
-          </p>
-        </div>
+        <p className="tr-summary-line">
+          <b>Recorte recente (2022 a 2024):</b> a abstenção diminuiu em{' '}
+          <b>{num(comparison.down)}</b> das <b>{num(comparison.n)}</b> cidades, mas cresceu nas
+          metrópoles — levando o total do eleitorado de <b>{pct(comparison.before)}</b> para{' '}
+          <b>{pct(comparison.after)}</b>.
+        </p>
       )}
     </section>
   );
 }
 
-/* ───────────── 2. MURAL DE ADESIVOS DOS 6 ESTADOS (2 COLUNAS) ───────────── */
+/* ───────── 2. TRAJETÓRIA HISTÓRICA (2002–2024) & QUEM ESTÁ NO PODER ───────── */
 
-function StateStickersSection({ beforeRows, afterRows, year, selectedUf, onSelectUf, onJumpMap }) {
-  const stickers24 = useMemo(() => stateTurnoutStickers(afterRows, UFS), [afterRows]);
-  const stickers22 = useMemo(() => stateTurnoutStickers(beforeRows, UFS), [beforeRows]);
-
-  const byUf22 = useMemo(() => new Map(stickers22.map((s) => [s.uf, s])), [stickers22]);
-  const currentList = year === 2024 ? stickers24 : stickers22;
-
-  const activeUf = selectedUf || 'RJ';
-  const activeRows = (year === 2024 ? afterRows : beforeRows).filter((r) => r.uf === activeUf);
-  const stateBands = useMemo(() => turnoutGroups(activeRows, 'populacao'), [activeRows]);
-  const s22 = byUf22.get(activeUf);
-  const s24 = stickers24.find((s) => s.uf === activeUf);
-
+function OfficeSnapshot({ year, cargo, label, revision, onPick, retry }) {
+  const query = useRead(
+    '/pesquisa/3/partidos-perfil',
+    { ano: year, cargo, uf: '', metric: 'populacao', porte: '' },
+    revision,
+  );
+  const summary = useMemo(() => officeVoteSummary(query.data?.rows || []), [query.data]);
+  const leaders = summary.parties.slice(0, 3);
   return (
-    <section className="tr-block" id="tr-estados">
-      <header className="tr-block-head">
+    <div className="tr-ballot-office">
+      <button
+        className="tr-office-pick"
+        onClick={() => onPick(year, cargo)}
+        aria-label={`Explorar ${label}, eleição de ${year}`}
+      >
+        <strong>{label}</strong>
+        <span aria-hidden="true">↗</span>
+      </button>
+      <Status query={query} retry={retry} label="Consultando votação…" />
+      {query.data &&
+        (summary.total > 0 ? (
+          <>
+            <div
+              className="tr-office-votebar"
+              role="img"
+              aria-label={`Votos válidos para ${label}: ${leaders.map((p) => `${p.party} ${pct(p.share)}`).join(', ')}; demais partidos ${pct(100 - leaders.reduce((s, p) => s + p.share, 0))}`}
+            >
+              {leaders.map((p) => (
+                <i
+                  key={p.party}
+                  style={{
+                    width: `${p.share}%`,
+                    background: partyColors[p.party] || 'var(--tr-blue)',
+                  }}
+                />
+              ))}
+            </div>
+            <div className="tr-office-parties">
+              {leaders.map((p) => (
+                <span key={p.party}>
+                  <i
+                    style={{ background: partyColors[p.party] || 'var(--tr-blue)' }}
+                    aria-hidden="true"
+                  />
+                  <b>{p.party}</b> {pct(p.share)}
+                </span>
+              ))}
+            </div>
+            <small>
+              {compact(summary.total)} votos válidos / {num(summary.municipalities)} municípios
+            </small>
+          </>
+        ) : (
+          <small>Sem votação disponível neste cargo e ano.</small>
+        ))}
+    </div>
+  );
+}
+
+export function GeneralTrajectory({ query, retry, revision = 0, onPickOffice = () => {} }) {
+  const rows = (query.data?.abstencao_geral || []).filter((r) => known(r.abstencao));
+  const max = Math.max(10, Math.ceil(Math.max(0, ...rows.map((r) => r.abstencao)) / 10) * 10);
+  return (
+    <section
+      className="tr-section tr-general"
+      id="tr-trajetoria"
+      aria-labelledby="tr-general-title"
+    >
+      <header className="tr-section-head">
         <div>
-          <span className="tr-kicker">OS SEIS ESTADOS</span>
-          <h3>No Nordeste falta menos gente; no RJ, RS e MS passa de 1 em 4</h3>
+          <h2 id="tr-general-title">Quem faltou. Como os votos se dividiram.</h2>
+          <p>Os seis estados, antes de escolher um recorte.</p>
         </div>
-        <small className="tr-hint">Clique em um estado para comparar suas cidades</small>
       </header>
-
-      <div className="tr-two-col-wide">
-        <div className="tr-state-board">
-          {currentList.map((s, idx) => {
-            const prev = byUf22.get(s.uf);
-            const curr24 = stickers24.find((x) => x.uf === s.uf);
-            const roseIn24 =
-              known(curr24?.abstencao) &&
-              known(prev?.abstencao) &&
-              curr24.abstencao > prev.abstencao;
-            const isSelected = activeUf === s.uf;
-
+      <Status query={query} retry={retry} label="Carregando trajetória…" />
+      {query.data && (
+        <div className="tr-split">
+          {[
+            ['geral', 'Gerais'],
+            ['municipal', 'Municipais'],
+          ].map(([cycle, label]) => {
+            const points = rows
+              .filter((r) =>
+                (cycle === 'municipal' ? MUNICIPAL_YEARS : GENERAL_YEARS).includes(r.ano),
+              )
+              .sort((a, b) => a.ano - b.ano);
+            const start = points[0],
+              end = points.at(-1);
+            const x = (r) =>
+              points.length < 2 ? 230 : 48 + ((r.ano - start.ano) / (end.ano - start.ano)) * 370;
+            const y = (r) => 204 - (r.abstencao / max) * 170;
+            const path = points
+              .map((r, i) => `${i && r.ano - points[i - 1].ano === 4 ? 'L' : 'M'} ${x(r)} ${y(r)}`)
+              .join(' ');
             return (
-              <button
-                type="button"
-                key={s.uf}
-                aria-pressed={isSelected}
-                className={
-                  'tr-uf-sticker' +
-                  (roseIn24 ? ' is-high' : ' is-low') +
-                  (isSelected ? ' is-selected' : '')
-                }
-                style={{ '--tilt': ((idx * 37) % 7) - 3 + 'deg' }}
-                onClick={() => onSelectUf(s.uf)}
-              >
-                <em className="tr-uf-tag">
-                  {year === 2024
-                    ? roseIn24
-                      ? '↑ Mais faltas'
-                      : '↓ Mais presença'
-                    : `${s.municipios} cidades`}
-                </em>
-                <b>{s.uf}</b>
-                <strong>{pct(s.abstencao)}</strong>
-                <small>
-                  {year === 2024 && known(prev?.abstencao)
-                    ? `era ${pct(prev.abstencao)} em 2022`
-                    : 'não votaram'}
-                </small>
-              </button>
+              <article className="tr-general-cycle" key={cycle}>
+                <header className="tr-election-heading">
+                  <span>{end?.ano || 'Sem ano'}</span>
+                  <h3>Eleições {label.toLowerCase()}</h3>
+                </header>
+                {points.length ? (
+                  <>
+                    {points.length > 1 ? (
+                      <svg
+                        viewBox="0 0 470 244"
+                        className="tr-chart-svg"
+                        role="img"
+                        aria-label={`Abstenção nas eleições ${label.toLowerCase()}, ${points.map((r) => `${r.ano}: ${pct(r.abstencao)}`).join('; ')}`}
+                      >
+                        {[0, max / 2, max].map((v) => (
+                          <g key={v}>
+                            <line
+                              x1="44"
+                              x2="430"
+                              y1={204 - (v / max) * 170}
+                              y2={204 - (v / max) * 170}
+                              className="tr-grid-line"
+                            />
+                            <text
+                              x="38"
+                              y={208 - (v / max) * 170}
+                              textAnchor="end"
+                              className="tr-grid-label"
+                            >
+                              {num(v)}%
+                            </text>
+                          </g>
+                        ))}
+                        <path
+                          d={path}
+                          fill="none"
+                          stroke={cycle === 'municipal' ? 'var(--tr-green)' : 'var(--tr-blue)'}
+                          strokeWidth="3"
+                        />
+                        {points.map((r) => (
+                          <g key={r.ano}>
+                            <circle
+                              cx={x(r)}
+                              cy={y(r)}
+                              r="4.5"
+                              fill={cycle === 'municipal' ? 'var(--tr-green)' : 'var(--tr-blue)'}
+                            >
+                              <title>
+                                {r.ano}: {pct(r.abstencao)} / {num(r.municipios)} municípios
+                              </title>
+                            </circle>
+                            <text x={x(r)} y="229" textAnchor="middle" className="tr-grid-label">
+                              {r.ano}
+                            </text>
+                          </g>
+                        ))}
+                      </svg>
+                    ) : (
+                      <div className="tr-election-turnout">
+                        <svg
+                          viewBox="0 0 100 100"
+                          role="img"
+                          aria-label={`${pct(start.abstencao)} dos eleitores aptos não votaram em ${start.ano}`}
+                        >
+                          <circle
+                            cx="50"
+                            cy="50"
+                            r="39"
+                            fill="none"
+                            stroke="var(--tr-voted)"
+                            strokeWidth="10"
+                          />
+                          <circle
+                            cx="50"
+                            cy="50"
+                            r="39"
+                            fill="none"
+                            stroke="var(--tr-terracotta)"
+                            strokeWidth="10"
+                            strokeDasharray={`${start.abstencao * 2.45044} 245.044`}
+                            transform="rotate(-90 50 50)"
+                          />
+                          <text x="50" y="54" textAnchor="middle" className="tr-turnout-number">
+                            {pct(start.abstencao)}
+                          </text>
+                        </svg>
+                        <div>
+                          <strong>não votaram</strong>
+                          <span>{pct(100 - start.abstencao)} compareceram</span>
+                        </div>
+                      </div>
+                    )}
+                    {points.length > 1 && (
+                      <p className="tr-general-reading">
+                        <b>
+                          {start.ano}: {pct(start.abstencao)}
+                        </b>
+                        {points.length > 1 && (
+                          <>
+                            {' '}
+                            →{' '}
+                            <b>
+                              {end.ano}: {pct(end.abstencao)}
+                            </b>
+                          </>
+                        )}
+                      </p>
+                    )}
+                    <small>
+                      {points.length === 1
+                        ? 'Um ano disponível neste ciclo.'
+                        : `${points.length} eleições disponíveis.`}{' '}
+                      {num(end.municipios)} municípios no último ano.
+                    </small>
+                    <div className="tr-election-offices">
+                      <p className="tr-ballot-caption">Votação por cargo</p>
+                      {OFFICES_BY_CYCLE[cycle].map(([cargo, officeLabel]) => (
+                        <OfficeSnapshot
+                          key={cargo}
+                          year={end.ano}
+                          cargo={cargo}
+                          label={officeLabel}
+                          revision={revision}
+                          retry={retry}
+                          onPick={onPickOffice}
+                        />
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  <p className="tr-empty">Sem registros neste ciclo.</p>
+                )}
+              </article>
             );
           })}
         </div>
-
-        <aside className="tr-side-card" aria-live="polite">
-          <span className="tr-kicker">
-            {stateName(activeUf)} · {activeRows.length} cidades
-          </span>
-          <h4>Quem falta por tamanho de cidade ({year})</h4>
-
-          {s22 && s24 && (
-            <div className="tr-side-compare">
-              <span>
-                2022: <b>{pct(s22.abstencao)}</b>
-              </span>
-              <span>→</span>
-              <span>
-                2024: <b>{pct(s24.abstencao)}</b>
-              </span>
-            </div>
-          )}
-
-          <ul className="tr-tier-bars">
-            {stateBands.map((b, idx) => (
-              <li key={b.label}>
-                <div className="tr-tb-head">
-                  <span>{BAND_TITLES.populacao[idx][0]}</span>
-                  <strong>{known(b.value) ? pct(b.value) : 'Sem cidades'}</strong>
-                </div>
-                <div className="tr-tb-track">
-                  <i
-                    style={{
-                      width: `${known(b.value) ? Math.min(100, (b.value / 35) * 100) : 0}%`,
-                    }}
-                  />
-                </div>
-              </li>
-            ))}
-          </ul>
-
-          <button type="button" className="tr-primary-btn" onClick={() => onJumpMap(activeUf)}>
-            Abrir mapa de {stateName(activeUf)} ↓
-          </button>
-        </aside>
-      </div>
+      )}
+      <p className="tr-footnote">
+        Barras: três partidos mais votados; cinza: demais partidos. Votação do primeiro turno.{' '}
+        {rows.length > 0 && `Abstenção disponível: ${rows.map((r) => r.ano).join(' e ')}. `}Taxas
+        ponderadas pelo eleitorado apto. Ciclos eleitorais distintos; turno não identificado na
+        base.
+      </p>
     </section>
   );
 }
 
-/* ───────────── 3. PARTIDOS POR PERFIL MUNICIPAL (2 COLUNAS) ───────────── */
+function HistoricalPowerSection({
+  uf,
+  onUf,
+  porte,
+  onPorte,
+  metric,
+  onMetric,
+  revision,
+  onOpenCandidate,
+  onPickParty,
+  onRetry,
+}) {
+  const [cycle, setCycle] = useState('municipal');
+  const [powerOffice, setPowerOffice] = useState('PREFEITO');
 
-function PartyTerritorySection({
+  const histQuery = useRead(
+    '/pesquisa/3/historico',
+    { uf, metric, porte, cargo: powerOffice },
+    revision,
+  );
+  const data = histQuery.data;
+
+  const timeline = useMemo(
+    () => buildAbstentionTimeline(data?.abstencao_serie || [], data?.abstencao_geral || [], cycle),
+    [data, cycle],
+  );
+
+  const governorsByState = useMemo(
+    () => groupGovernorsByState(data?.governadores || [], uf ? [uf] : UFS),
+    [data, uf],
+  );
+
+  const bandTitles = (BAND_TITLES[metric] || BAND_TITLES.populacao).map((t) => t[0]);
+  const powerList = (data?.poder_partidos || []).slice(0, 8);
+  const maxPower = Math.max(
+    1,
+    ...powerList.flatMap((p) => (p.por_ano || []).map((pt) => pt.eleitos || 0)),
+  );
+
+  const years = timeline.years;
+  const xForIdx = (i) => (years.length <= 1 ? 240 : 44 + (i / (years.length - 1)) * 356);
+
+  const allVals = timeline.bands.flatMap((b) => b.points.map((p) => p.value)).filter(known);
+  const minY = allVals.length ? Math.max(0, Math.floor(Math.min(...allVals) / 5) * 5 - 2) : 8;
+  const maxY = allVals.length ? Math.ceil(Math.max(...allVals) / 5) * 5 + 2 : 32;
+  const ySpan = Math.max(8, maxY - minY);
+  const yForVal = (v) => 222 - ((v - minY) / ySpan) * 184;
+
+  const officeUnit =
+    powerOffice === 'PREFEITO'
+      ? 'prefeituras'
+      : powerOffice === 'VEREADOR'
+        ? 'vereadores'
+        : 'eleitos';
+
+  return (
+    <section className="tr-section" id="tr-historico-recorte">
+      <header className="tr-section-head">
+        <div>
+          <h2>Trajetória no recorte</h2>
+          <p>Abstenção e resultados eleitorais por estado e perfil municipal.</p>
+        </div>
+      </header>
+
+      <div className="tr-controls-row">
+        <MetricSwitch value={metric} onChange={onMetric} />
+
+        <select
+          className="tr-select"
+          value={uf}
+          onChange={(e) => onUf(e.target.value)}
+          aria-label="Filtrar estado na trajetória"
+        >
+          <option value="">Todos os 6 estados</option>
+          {states.map((s) => (
+            <option key={s.uf} value={s.uf}>
+              {s.nome}
+            </option>
+          ))}
+        </select>
+
+        <select
+          className="tr-select"
+          value={porte}
+          onChange={(e) => onPorte(e.target.value)}
+          aria-label="Filtrar porte municipal na trajetória"
+        >
+          <option value="">Todos os portes</option>
+          <option value="0">Pequenas (até 20 mil)</option>
+          <option value="1">Médias (20 a 100 mil)</option>
+          <option value="2">Grandes (mais de 100 mil)</option>
+        </select>
+      </div>
+
+      <Status
+        query={histQuery}
+        retry={onRetry}
+        label="Carregando trajetória histórica 2002–2024..."
+      />
+
+      {data && (
+        <>
+          <div className="tr-split">
+            {/* Coluna Esquerda: Linha do Tempo da Abstenção 2002–2024 */}
+            <div className="tr-col">
+              <header className="tr-col-head">
+                <div>
+                  <h3>Abstenção por perfil</h3>
+                  <p>Registros disponíveis no ciclo escolhido.</p>
+                </div>
+                <div className="tr-seg" role="tablist" aria-label="Ciclo eleitoral">
+                  {[
+                    ['municipal', 'Municipais'],
+                    ['geral', 'Gerais'],
+                  ].map(([k, lbl]) => (
+                    <button
+                      type="button"
+                      role="tab"
+                      key={k}
+                      aria-selected={cycle === k}
+                      onClick={() => setCycle(k)}
+                    >
+                      {lbl}
+                    </button>
+                  ))}
+                </div>
+              </header>
+
+              {years.length > 0 && (
+                <>
+                  <svg
+                    viewBox="0 0 510 252"
+                    className="tr-chart-svg"
+                    role="img"
+                    aria-label="Abstenção nos anos disponíveis nas três faixas municipais"
+                  >
+                    {[minY, Math.round((minY + maxY) / 2), maxY].map((tick) => {
+                      const ty = yForVal(tick);
+                      return (
+                        <g key={tick}>
+                          <line x1="38" y1={ty} x2="408" y2={ty} className="tr-grid-line" />
+                          <text x="32" y={ty + 4} textAnchor="end" className="tr-grid-label">
+                            {tick}%
+                          </text>
+                        </g>
+                      );
+                    })}
+
+                    {years.map((y, idx) => {
+                      const x = xForIdx(idx);
+                      const showLabel =
+                        years.length <= 7 || idx % 2 === 0 || idx === years.length - 1;
+                      return (
+                        <g key={y}>
+                          <line x1={x} y1="34" x2={x} y2="222" className="tr-grid-line" />
+                          {showLabel && (
+                            <text x={x} y="240" textAnchor="middle" className="tr-grid-label">
+                              {y}
+                            </text>
+                          )}
+                        </g>
+                      );
+                    })}
+
+                    {timeline.bands.map((b, bIdx) => {
+                      const valid = b.points
+                        .map((pt, i) => ({
+                          ...pt,
+                          x: xForIdx(i),
+                          y: known(pt.value) ? yForVal(pt.value) : null,
+                        }))
+                        .filter((pt) => pt.y !== null);
+                      if (!valid.length) return null;
+                      const d = valid
+                        .map(
+                          (pt, i) => `${i === 0 ? 'M' : 'L'} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`,
+                        )
+                        .join(' ');
+                      const lastPt = valid.at(-1);
+                      const color = BAND_LINE_COLORS[bIdx];
+
+                      return (
+                        <g key={b.band}>
+                          <path
+                            d={d}
+                            fill="none"
+                            stroke={color}
+                            strokeWidth="2.8"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                          {valid.map((pt) => (
+                            <circle
+                              key={pt.ano}
+                              cx={pt.x}
+                              cy={pt.y}
+                              r="3.8"
+                              fill={color}
+                              className="tr-line-dot"
+                            >
+                              <title>
+                                {bandTitles[bIdx]} ({pt.ano}): {pct(pt.value)}
+                              </title>
+                            </circle>
+                          ))}
+                          <text x="416" y={lastPt.y + 4} fill={color} className="tr-line-endlabel">
+                            {pct(lastPt.value)}
+                          </text>
+                        </g>
+                      );
+                    })}
+                  </svg>
+
+                  <div className="tr-band-trends">
+                    {timeline.bands.map((b, bIdx) => {
+                      if (!b.first || !b.last) return null;
+                      const grew = b.delta !== null && b.delta > 0.2;
+                      const fell = b.delta !== null && b.delta < -0.2;
+                      return (
+                        <div className="tr-trend-chip" key={b.band}>
+                          <span className="tr-trend-head">
+                            <i style={{ background: BAND_LINE_COLORS[bIdx] }} aria-hidden="true" />
+                            <strong>{bandTitles[bIdx]}</strong>
+                          </span>
+                          <small>
+                            {b.first.ano === b.last.ano ? (
+                              `${b.last.ano}: ${pct(b.last.value)}`
+                            ) : (
+                              <>
+                                {b.first.ano}: {pct(b.first.value)} → {b.last.ano}:{' '}
+                                <b>{pct(b.last.value)}</b>{' '}
+                                <em className={grew ? 'is-up' : fell ? 'is-down' : ''}>
+                                  ({grew ? 'cresceu' : fell ? 'diminuiu' : 'estável'})
+                                </em>
+                              </>
+                            )}
+                          </small>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+            </div>
+
+            {/* Coluna Direita: Balanço de Poder dos Partidos (Quem Cresceu ou Diminuiu) */}
+            <div className="tr-col tr-col-ruled">
+              <header className="tr-col-head">
+                <div>
+                  <h3>
+                    Partidos no poder ({data.ano_inicial_poder || 2002}–
+                    {data.ano_atual_poder || 2024})
+                  </h3>
+                  <p>Eleitos por partido; comparação com a eleição anterior.</p>
+                </div>
+
+                <div className="tr-seg" role="tablist" aria-label="Cargo no poder">
+                  {[
+                    ['PREFEITO', 'Prefeituras'],
+                    ['VEREADOR', 'Vereadores'],
+                    ['DEPUTADO FEDERAL', 'Dep. federal'],
+                  ].map(([val, lbl]) => (
+                    <button
+                      type="button"
+                      role="tab"
+                      key={val}
+                      aria-selected={powerOffice === val}
+                      onClick={() => setPowerOffice(val)}
+                    >
+                      {lbl}
+                    </button>
+                  ))}
+                </div>
+              </header>
+
+              {powerList.length > 0 ? (
+                <ul className="tr-power-list">
+                  {powerList.map((item) => {
+                    const grew = item.tendencia === 'cresceu';
+                    const fell = item.tendencia === 'diminuiu';
+                    const [g0, g1, g2] = item.grupos_atual || [0, 0, 0];
+
+                    return (
+                      <li key={item.partido} className="tr-power-row">
+                        <button
+                          type="button"
+                          className="tr-power-btn"
+                          style={partyStyle(item.sigla_cor)}
+                          onClick={() => onPickParty(item.sigla_cor)}
+                        >
+                          <div className="tr-power-main">
+                            <span className="tr-party-mini">{item.partido}</span>
+                            <div>
+                              <strong>
+                                {num(item.atual)} {officeUnit} em {data.ano_atual_poder}
+                              </strong>
+                              <small>
+                                {data.ano_inicial_poder}: {num(item.inicial)} | Pequenas: {num(g0)},
+                                Médias: {num(g1)}, Grandes: {num(g2)}
+                              </small>
+                            </div>
+                          </div>
+
+                          <div className="tr-power-right">
+                            <div
+                              className="tr-mini-spark"
+                              aria-label={`Evolução de ${item.partido} entre ${data.ano_inicial_poder} e ${data.ano_atual_poder}`}
+                            >
+                              {item.por_ano.map((pt) => {
+                                const h = Math.max(3, Math.round((pt.eleitos / maxPower) * 26));
+                                return (
+                                  <i
+                                    key={pt.ano}
+                                    style={{ height: `${h}px` }}
+                                    title={`${pt.ano}: ${num(pt.eleitos)}`}
+                                  />
+                                );
+                              })}
+                            </div>
+
+                            {item.delta_recente !== null && (
+                              <span
+                                className={
+                                  grew
+                                    ? 'tr-delta-badge is-grew'
+                                    : fell
+                                      ? 'tr-delta-badge is-fell'
+                                      : 'tr-delta-badge'
+                                }
+                              >
+                                {grew
+                                  ? `Cresceu (${signedInt(item.delta_recente)})`
+                                  : fell
+                                    ? `Diminuiu (${signedInt(item.delta_recente)})`
+                                    : 'Manteve (0)'}
+                              </span>
+                            )}
+                          </div>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <p className="tr-empty">Sem registros de eleitos para este filtro.</p>
+              )}
+            </div>
+          </div>
+
+          {/* Faixa Inferior: Quem Governa e Quem Governou os 6 Estados (2002–2022) */}
+          {governorsByState.length > 0 && (
+            <div className="tr-gov-strip">
+              <div className="tr-gov-head">
+                <h3>Quem governa cada estado hoje e quem esteve no poder (2002 a 2022)</h3>
+                <span>Clique em qualquer governador(a) eleito(a) para abrir sua trajetória</span>
+              </div>
+
+              <div className="tr-gov-rows">
+                {governorsByState.map((st) => (
+                  <div className="tr-gov-row" key={st.uf}>
+                    <div className="tr-gov-uf">
+                      <strong>{st.uf}</strong>
+                      <small>{stateName(st.uf)}</small>
+                    </div>
+
+                    <div className="tr-gov-timeline">
+                      {st.historico.map((g) => {
+                        const isCurrent = st.atual?.ano === g.ano;
+                        return (
+                          <button
+                            type="button"
+                            key={`${g.uf}-${g.ano}`}
+                            style={partyStyle(g.partido)}
+                            className={isCurrent ? 'tr-gov-card is-current' : 'tr-gov-card'}
+                            onClick={() => onOpenCandidate && onOpenCandidate(g)}
+                          >
+                            <span className="tr-gov-year">
+                              {g.ano} {isCurrent ? '· Atual' : ''}
+                            </span>
+                            <strong>{g.nome}</strong>
+                            <b className="tr-gov-party">{g.partido}</b>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+/* ───────────── 3. PLACAR CONECTADO (1º AO 6º LUGAR NAS 3 FAIXAS, 2002–2024) ───────────── */
+
+function PartySlopeSection({
   year,
   onYear,
   cargo,
@@ -411,138 +988,161 @@ function PartyTerritorySection({
   const topSix = profiles.slice(0, 6);
   const selected = profiles.find((p) => p.party === activeParty) || topSix[0] || null;
   const bandNames = (BAND_TITLES[metric] || BAND_TITLES.populacao).map((t) => t[0]);
+  const availableOffices = officesForYear(year);
 
-  const maxShare = Math.max(15, ...topSix.flatMap((p) => p.groups.map((g) => g?.value || 0)));
+  const alluvial = useMemo(
+    () =>
+      alluvialPartyLayout(topSix, {
+        topN: 6,
+        width: 920,
+        height: 320,
+        nodeWidth: 184,
+        minNodeH: 30,
+        padGap: 10,
+      }),
+    [topSix],
+  );
 
   return (
-    <section className="tr-block" id="tr-partidos" ref={innerRef}>
-      <header className="tr-block-head">
+    <section className="tr-section" id="tr-partidos" ref={innerRef}>
+      <header className="tr-section-head">
         <div>
-          <span className="tr-kicker">PARTIDOS PELO TERRITÓRIO</span>
-          <h3>Quem domina o interior e quem cresce nas cidades maiores</h3>
+          <h2>Explore os partidos e os perfis ({year})</h2>
+          <p>Escolha o recorte. Selecione um partido para acompanhar sua faixa.</p>
         </div>
       </header>
 
-      <div className="tr-surface-box">
-        <div className="tr-filter-bar">
-          <div className="tr-tabs" role="tablist" aria-label="Ano">
-            {[2024, 2022].map((y) => (
-              <button
-                type="button"
-                role="tab"
-                key={y}
-                aria-selected={year === y}
-                onClick={() => onYear(y)}
-              >
-                {y}
-              </button>
-            ))}
-          </div>
-
-          <div className="tr-pills" role="tablist" aria-label="Cargo">
-            {OFFICES[year].map(([val, label]) => (
-              <button
-                type="button"
-                role="tab"
-                key={val}
-                aria-selected={cargo === val}
-                onClick={() => onCargo(val)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-
-          <MetricPills value={metric} onChange={onMetric} />
-
+      <div className="tr-controls-row">
+        <label className="tr-inline-select">
+          <span>Ano:</span>
           <select
-            className="tr-uf-select"
-            value={uf}
-            onChange={(e) => onUf(e.target.value)}
-            aria-label="Filtrar estado"
+            className="tr-select"
+            value={year}
+            onChange={(e) => onYear(Number(e.target.value))}
           >
-            <option value="">Todos os 6 estados</option>
-            {states.map((s) => (
-              <option key={s.uf} value={s.uf}>
-                {s.nome}
+            {ALL_YEARS.map((y) => (
+              <option key={y} value={y}>
+                {y}
               </option>
             ))}
           </select>
+        </label>
+
+        <div className="tr-seg" role="tablist" aria-label="Cargo">
+          {availableOffices.map(([val, label]) => (
+            <button
+              type="button"
+              role="tab"
+              key={val}
+              aria-selected={cargo === val}
+              onClick={() => onCargo(val)}
+            >
+              {label}
+            </button>
+          ))}
         </div>
 
-        <Status query={{ loading, error }} retry={retry} label="Calculando força dos partidos…" />
+        <MetricSwitch value={metric} onChange={onMetric} />
 
-        {!loading && topSix.length > 0 && (
-          <div className="tr-two-col">
-            {/* Coluna Esquerda: As 6 maiores siglas comparadas nas 3 faixas */}
-            <div>
-              <div className="tr-legend-row">
-                <span className="tr-box-title">Clique em um partido para inspecionar</span>
-                <span className="tr-band-key">
-                  <i>1</i> {bandNames[0]} · <i>2</i> {bandNames[1]} · <i>3</i> {bandNames[2]}
-                </span>
-              </div>
+        <select
+          className="tr-select"
+          value={uf}
+          onChange={(e) => onUf(e.target.value)}
+          aria-label="Estado"
+        >
+          <option value="">Todos os 6 estados</option>
+          {states.map((s) => (
+            <option key={s.uf} value={s.uf}>
+              {s.nome}
+            </option>
+          ))}
+        </select>
+      </div>
 
-              <ul className="tr-party-compare-list">
-                {topSix.map((p) => {
-                  const isPicked = selected?.party === p.party;
-                  return (
-                    <li key={p.party} style={partyStyle(p.party)}>
-                      <button
-                        type="button"
-                        className={isPicked ? 'is-selected' : ''}
-                        aria-pressed={isPicked}
-                        onClick={() => onParty(p.party)}
-                      >
-                        <span className="tr-party-pill">{p.party}</span>
+      <Status query={{ loading, error }} retry={retry} label="Calculando ranking dos partidos..." />
 
-                        <span className="tr-three-steps">
-                          {[0, 1, 2].map((bIdx) => {
-                            const v = p.groups[bIdx]?.value;
-                            return (
-                              <span className="tr-step-cell" key={bIdx}>
-                                <small>{bIdx + 1}</small>
-                                <i>
-                                  <b
-                                    style={{
-                                      width: `${known(v) ? Math.min(100, (v / maxShare) * 100) : 0}%`,
-                                    }}
-                                  />
-                                </i>
-                                <strong>{known(v) ? pct(v, 0) : '—'}</strong>
-                              </span>
-                            );
-                          })}
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
+      {!loading && topSix.length > 0 && (
+        <div className="tr-leaderboard-flow">
+          <svg
+            viewBox={`0 0 ${alluvial.width} ${alluvial.height}`}
+            className="tr-chart-svg tr-flow-svg"
+            role="img"
+            aria-label="Ranking conectado dos seis maiores partidos nas três faixas municipais"
+          >
+            {alluvial.xCenters.map((xc, idx) => (
+              <text key={xc} x={xc} y="22" textAnchor="middle" className="tr-flow-colhead">
+                {bandNames[idx]}
+              </text>
+            ))}
 
-            {/* Coluna Direita: Cartão com Adesivo da Sigla Selecionada */}
-            {selected && (
-              <div
-                className="tr-party-spotlight"
-                style={partyStyle(selected.party)}
-                aria-live="polite"
-              >
-                <div className="tr-ps-header">
-                  <div className="tr-big-sticker">
-                    <b>{selected.party}</b>
-                  </div>
-                  <div>
-                    <span className="tr-kicker">DESEMPENHO POR FAIXA ({year})</span>
-                    <h4>{selected.party}</h4>
-                    <p>{compact(selected.votes)} votos somados neste recorte</p>
-                  </div>
+            {alluvial.ribbons.map((rib) => {
+              const isActive = selected?.party === rib.party;
+              const color = partyColors[rib.party] || '#174a8b';
+              return (
+                <path
+                  key={`${rib.party}-${rib.from}`}
+                  d={rib.d}
+                  fill={color}
+                  className={
+                    isActive ? 'tr-alluvial-ribbon is-active' : 'tr-alluvial-ribbon is-muted'
+                  }
+                  onClick={() => onParty(rib.party)}
+                />
+              );
+            })}
 
+            {alluvial.nodesByBand.map((colNodes, bIdx) =>
+              colNodes.map((node) => {
+                const isActive = selected?.party === node.party;
+                return (
+                  <g
+                    key={`${node.party}-${bIdx}`}
+                    style={partyStyle(node.party)}
+                    className={
+                      isActive ? 'tr-plaque-node is-active' : 'tr-plaque-node is-unselected'
+                    }
+                    onClick={() => onParty(node.party)}
+                  >
+                    <rect
+                      x={node.x0}
+                      y={node.y0}
+                      width={node.x1 - node.x0}
+                      height={node.h}
+                      rx="4"
+                    />
+                    <text x={node.x0 + 10} y={node.yMid + 5} className="tr-plaque-party">
+                      {node.rank}º {node.party}
+                    </text>
+                    <text
+                      x={node.x1 - 10}
+                      y={node.yMid + 5}
+                      textAnchor="end"
+                      className="tr-plaque-pct"
+                    >
+                      {pct(node.value, 1)}
+                    </text>
+                  </g>
+                );
+              }),
+            )}
+          </svg>
+
+          {selected && (
+            <div className="tr-party-summary" style={partyStyle(selected.party)} aria-live="polite">
+              <div className="tr-party-sum-head">
+                <div className="tr-party-id">
+                  <span className="tr-party-badge">{selected.party}</span>
+                  <strong>
+                    {compact(selected.votes)} votos válidos em {year}
+                  </strong>
+                </div>
+
+                <label className="tr-inline-select">
+                  <span>Consultar outro partido:</span>
                   <select
-                    className="tr-more-party-select"
+                    className="tr-select"
                     value={selected.party}
                     onChange={(e) => onParty(e.target.value)}
-                    aria-label="Escolher outro partido"
                   >
                     {profiles.map((p) => (
                       <option key={p.party} value={p.party}>
@@ -550,69 +1150,200 @@ function PartyTerritorySection({
                       </option>
                     ))}
                   </select>
-                </div>
-
-                <div className="tr-ps-bands">
-                  {[0, 1, 2].map((bIdx) => {
-                    const g = selected.groups[bIdx];
-                    const val = g?.value;
-                    const presenceCities = g?.municipios_com_votos ?? 0;
-                    const totalCities = g?.municipios ?? 0;
-                    return (
-                      <div className="tr-ps-row" key={bIdx}>
-                        <div className="tr-ps-row-top">
-                          <strong>{bandNames[bIdx]}</strong>
-                          <b>{known(val) ? pct(val, 1) + ' dos votos' : 'Sem cidades'}</b>
-                        </div>
-                        <div className="tr-ps-bar">
-                          <i
-                            style={{
-                              width: `${known(val) ? Math.min(100, (val / maxShare) * 100) : 0}%`,
-                            }}
-                          />
-                        </div>
-                        {totalCities > 0 && (
-                          <small>
-                            Recebeu votos em {num(presenceCities)} de {num(totalCities)} cidades
-                          </small>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
+                </label>
               </div>
-            )}
-          </div>
-        )}
-      </div>
+
+              <div className="tr-party-sum-cols">
+                {[0, 1, 2].map((bIdx) => {
+                  const g = selected.groups[bIdx];
+                  const val = g?.value;
+                  const cVotes = g?.municipios_com_votos ?? 0;
+                  const cTotal = g?.municipios ?? 0;
+                  return (
+                    <div className="tr-party-sum-cell" key={bIdx}>
+                      <span>{bandNames[bIdx]}</span>
+                      <strong>{known(val) ? `${pct(val, 1)} dos votos` : 'Sem municípios'}</strong>
+                      {cTotal > 0 && (
+                        <small>
+                          Recebeu votos em {num(cVotes)} de {num(cTotal)} cidades
+                        </small>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
     </section>
   );
 }
 
-/* ───────────── 4. MAPA INTERATIVO + CARTÃO-POSTAL DA CIDADE (2 COLUNAS) ───────────── */
+/* ───────── LINHA DO PODER MUNICIPAL (PREFEITOS E CÂMARA 2004–2024) ───────── */
+
+function MunicipalityPowerPanel({ cityId, revision, onOpenCandidate }) {
+  const powerQuery = useRead(
+    '/pesquisa/3/municipio-poder',
+    { municipio: cityId },
+    revision,
+    Boolean(cityId),
+  );
+  const data = powerQuery.data;
+  if (powerQuery.loading) {
+    return <p className="tr-city-power-loading">Consultando histórico de eleitos da cidade...</p>;
+  }
+  if (!data) return null;
+
+  const currentMayor = data.prefeito_atual;
+  const mayors = data.prefeitos || [];
+  const council = (data.camara_partidos || []).slice(0, 6);
+  const turnoutHist = (data.abstencao_historica || []).filter((r) => known(r.abstencao));
+  const firstTurnout = turnoutHist[0] || null;
+  const lastTurnout = turnoutHist.at(-1) || null;
+  const turnoutDiff =
+    firstTurnout && lastTurnout && firstTurnout.ano !== lastTurnout.ano
+      ? lastTurnout.abstencao - firstTurnout.abstencao
+      : null;
+
+  const eventLabel = (ev) => {
+    if (ev === 'reeleito') return 'Reeleito(a)';
+    if (ev === 'mesmo_partido') return 'Mesmo partido manteve';
+    if (ev === 'troca_partido') return 'Troca de partido';
+    return '';
+  };
+
+  return (
+    <div className="tr-city-power">
+      {currentMayor && (
+        <div className="tr-mayor-now" style={partyStyle(currentMayor.partido)}>
+          <div>
+            <span className="tr-power-label">
+              Prefeitura atual (eleito em {currentMayor.ano}
+              {currentMayor.turno === 2 ? ', 2º turno' : ''})
+            </span>
+            <div className="tr-mayor-headline">
+              <span className="tr-party-mini">{currentMayor.partido}</span>
+              <strong>{currentMayor.nome}</strong>
+              {eventLabel(currentMayor.evento) && (
+                <em className="tr-mayor-event">{eventLabel(currentMayor.evento)}</em>
+              )}
+            </div>
+            {known(currentMayor.votos) && (
+              <small>{num(currentMayor.votos)} votos registrados</small>
+            )}
+          </div>
+
+          {onOpenCandidate && (
+            <button
+              type="button"
+              className="tr-secondary-btn"
+              onClick={() => onOpenCandidate(currentMayor)}
+            >
+              Ver trajetória do prefeito
+            </button>
+          )}
+        </div>
+      )}
+
+      {mayors.length > 0 && (
+        <div className="tr-mayor-chain-block">
+          <span className="tr-power-label">
+            Quem esteve na prefeitura ({mayors[0].ano} a {mayors.at(-1).ano})
+          </span>
+          <div className="tr-mayor-chain">
+            {mayors.map((m) => (
+              <button
+                type="button"
+                key={`${m.ano}-${m.id}`}
+                style={partyStyle(m.partido)}
+                className={m.atual ? 'tr-mayor-step is-current' : 'tr-mayor-step'}
+                onClick={() => onOpenCandidate && onOpenCandidate(m)}
+              >
+                <span className="tr-ms-year">{m.ano}</span>
+                <strong>{m.nome}</strong>
+                <b className="tr-ms-party">{m.partido}</b>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {council.length > 0 && (
+        <div className="tr-council-block">
+          <span className="tr-power-label">
+            Câmara de Vereadores em {data.ano_camara_atual} (comparado a{' '}
+            {data.ano_camara_anterior || 'anterior'})
+          </span>
+          <div className="tr-council-chips">
+            {council.map((c) => {
+              const grew = c.tendencia === 'cresceu';
+              const fell = c.tendencia === 'diminuiu';
+              return (
+                <span key={c.partido} className="tr-council-chip" style={partyStyle(c.sigla_cor)}>
+                  <i className="tr-party-swatch" aria-hidden="true" />
+                  <b>{c.partido}</b>: {c.atual} {c.atual === 1 ? 'cadeira' : 'cadeiras'}
+                  {c.delta !== null && (
+                    <em className={grew ? 'is-up' : fell ? 'is-down' : ''}>
+                      {' '}
+                      (
+                      {grew
+                        ? `cresceu ${signedInt(c.delta)}`
+                        : fell
+                          ? `caiu ${signedInt(c.delta)}`
+                          : 'manteve'}
+                      )
+                    </em>
+                  )}
+                </span>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {firstTurnout && lastTurnout && firstTurnout.ano !== lastTurnout.ano && (
+        <p className="tr-city-turnout-arc">
+          <b>
+            Abstenção no município ({firstTurnout.ano} a {lastTurnout.ano}):
+          </b>{' '}
+          foi de {pct(firstTurnout.abstencao)} em {firstTurnout.ano} para{' '}
+          <b>{pct(lastTurnout.abstencao)}</b> em {lastTurnout.ano} (
+          {turnoutDiff > 0.2 ? 'cresceu' : turnoutDiff < -0.2 ? 'diminuiu' : 'ficou estável'}).
+        </p>
+      )}
+    </div>
+  );
+}
+
+/* ───────────── 4. MAPA + RANKING + LINHA DO PODER DO MUNICÍPIO ───────────── */
 
 function mapBinsForMode(mode) {
   if (mode === 'pib_pc')
     return {
+      label: 'PIB por pessoa',
       breaks: [18000, 30000, 50000, 80000],
-      legend: ['Até R$ 18 mil', '18–30 mil', '30–50 mil', '50–80 mil', 'R$ 80 mil+'],
+      legend: ['Até R$ 18 mil', '18 a 30 mil', '30 a 50 mil', '50 a 80 mil', 'Acima de 80 mil'],
       fmt: (v) => (known(v) ? `R$ ${compact(v)}` : 'Sem dado'),
     };
   if (mode === 'idhm')
     return {
+      label: 'IDHM',
       breaks: [0.58, 0.64, 0.7, 0.75],
-      legend: ['< 0,58', '0,58–0,64', '0,64–0,70', '0,70–0,75', '0,75+'],
+      legend: ['Até 0,58', '0,58 a 0,64', '0,64 a 0,70', '0,70 a 0,75', '0,75 ou mais'],
       fmt: (v) => (known(v) ? num(v, 3) : 'Sem dado'),
     };
   if (mode === 'participacao_partido')
     return {
+      label: 'Votos no partido',
       breaks: [5, 12, 22, 35],
-      legend: ['< 5%', '5–12%', '12–22%', '22–35%', '35%+'],
+      legend: ['Até 5%', '5% a 12%', '12% a 22%', '22% a 35%', '35% ou mais'],
       fmt: (v) => pct(v, 1),
     };
   return {
+    label: 'Abstenção',
     breaks: [14, 18, 22, 26],
-    legend: ['< 14%', '14–18%', '18–22%', '22–26%', '26%+'],
+    legend: ['Até 14%', '14% a 18%', '18% a 22%', '22% a 26%', '26% ou mais'],
     fmt: (v) => pct(v, 1),
   };
 }
@@ -624,22 +1355,28 @@ function colorForValue(val, breaks) {
   return MAP_PALETTE[idx];
 }
 
-function TerritoryMapAndPostcard({
+function TerritoryAtlasAndRanking({
   rows,
   year,
-  cargo,
   uf,
   onUf,
+  porte,
+  onPorte,
   activeParty,
+  selectedCityId,
+  onSelectCityId,
   loading,
   error,
   retry,
+  revision,
   onGo,
+  onOpenCandidate,
   innerRef,
 }) {
   const [mapMode, setMapMode] = useState('abstencao');
-  const [cityId, setCityId] = useState('');
+  const [order, setOrder] = useState('desc');
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(0);
   const [geoState, setGeoState] = useState({ source: null, geo: null, error: false });
 
   const source = uf || 'estados';
@@ -668,6 +1405,10 @@ function TerritoryMapAndPostcard({
     };
   }, [source]);
 
+  useEffect(() => {
+    setPage(0);
+  }, [mapMode, order, uf, porte, search, year, activeParty]);
+
   const geo = geoState.source === source ? geoState.geo : null;
   const pathGen = useMemo(
     () =>
@@ -675,8 +1416,8 @@ function TerritoryMapAndPostcard({
         ? geoPath(
             geoMercator().fitExtent(
               [
-                [18, 16],
-                [542, 384],
+                [16, 14],
+                [544, 376],
               ],
               geo,
             ),
@@ -692,347 +1433,617 @@ function TerritoryMapAndPostcard({
   }, [rows]);
 
   const bins = mapBinsForMode(mapMode);
-  const extremes = useMemo(
-    () =>
-      cityExtremes(
-        rows,
-        mapMode === 'participacao_partido' ? 'participacao_partido' : 'abstencao',
-        3,
-      ),
-    [rows, mapMode],
+  const ranking = useMemo(
+    () => rankMunicipalities(rows, { metric: mapMode, order, porte, query: search }),
+    [rows, mapMode, order, porte, search],
   );
 
-  const filteredCities = useMemo(() => {
-    const q = search.trim().toLocaleLowerCase('pt-BR');
-    const base = q
-      ? rows.filter((r) => `${r.nome} ${r.uf}`.toLocaleLowerCase('pt-BR').includes(q))
-      : rows;
-    return [...base].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
-  }, [rows, search]);
+  const pageCount = Math.max(1, Math.ceil(ranking.items.length / RANK_PAGE_SIZE));
+  const safePage = Math.min(page, pageCount - 1);
+  const pageItems = ranking.items.slice(safePage * RANK_PAGE_SIZE, (safePage + 1) * RANK_PAGE_SIZE);
 
-  const activeCity = cityLookup.get(String(cityId)) || extremes.highest[0] || rows[0] || null;
+  const activeCity = cityLookup.get(String(selectedCityId)) || ranking.items[0] || rows[0] || null;
 
   const sizeBandIdx = activeCity ? profileBand(activeCity.populacao, 'populacao') : null;
   const sizeLabel = sizeBandIdx != null ? BAND_TITLES.populacao[sizeBandIdx][0] : 'Município';
 
   return (
-    <section className="tr-block" id="tr-mapa" ref={innerRef}>
-      <header className="tr-block-head">
+    <section className="tr-section" id="tr-mapa" ref={innerRef}>
+      <header className="tr-section-head">
         <div>
-          <span className="tr-kicker">MAPA E CARTÃO DA CIDADE</span>
-          <h3>Explore cada estado e consulte o retrato de qualquer município</h3>
+          <h2>Mapa, ranking e quem comanda cada cidade ({year})</h2>
+          <p>
+            Selecione um município no mapa ou no ranking para ver o prefeito atual, todos os
+            prefeitos desde 2004 e a mudança na Câmara
+          </p>
         </div>
       </header>
 
-      <div className="tr-surface-box">
-        <div className="tr-filter-bar">
-          <div className="tr-pills" role="tablist" aria-label="Colorir mapa por">
+      <div className="tr-controls-row">
+        <div className="tr-seg" role="tablist" aria-label="Indicador do mapa e do ranking">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mapMode === 'abstencao'}
+            onClick={() => setMapMode('abstencao')}
+          >
+            Abstenção
+          </button>
+          {activeParty && (
             <button
               type="button"
               role="tab"
-              aria-selected={mapMode === 'abstencao'}
-              onClick={() => setMapMode('abstencao')}
+              aria-selected={mapMode === 'participacao_partido'}
+              onClick={() => setMapMode('participacao_partido')}
             >
-              Abstenção
+              Votos do {activeParty}
             </button>
-            {activeParty && (
-              <button
-                type="button"
-                role="tab"
-                aria-selected={mapMode === 'participacao_partido'}
-                onClick={() => setMapMode('participacao_partido')}
-              >
-                Votos do {activeParty}
-              </button>
-            )}
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mapMode === 'pib_pc'}
-              onClick={() => setMapMode('pib_pc')}
-            >
-              PIB por pessoa
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mapMode === 'idhm'}
-              onClick={() => setMapMode('idhm')}
-            >
-              IDHM
-            </button>
-          </div>
+          )}
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mapMode === 'pib_pc'}
+            onClick={() => setMapMode('pib_pc')}
+          >
+            PIB por pessoa
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mapMode === 'idhm'}
+            onClick={() => setMapMode('idhm')}
+          >
+            IDHM
+          </button>
+        </div>
 
-          <div className="tr-uf-pills" role="radiogroup" aria-label="Estado no mapa">
+        <div className="tr-uf-bar" role="radiogroup" aria-label="Filtrar estado">
+          <button
+            type="button"
+            role="radio"
+            aria-checked={!uf}
+            onClick={() => {
+              onUf('');
+              onSelectCityId('');
+            }}
+          >
+            6 estados
+          </button>
+          {states.map((s) => (
             <button
               type="button"
               role="radio"
-              aria-checked={!uf}
+              key={s.uf}
+              aria-checked={uf === s.uf}
               onClick={() => {
-                onUf('');
-                setCityId('');
+                onUf(s.uf);
+                onSelectCityId('');
               }}
             >
-              6 Estados
+              {s.uf}
             </button>
-            {states.map((s) => (
+          ))}
+        </div>
+
+        <select
+          className="tr-select"
+          value={porte}
+          onChange={(e) => onPorte(e.target.value)}
+          aria-label="Filtrar porte municipal"
+        >
+          <option value="">Todos os portes</option>
+          <option value="0">Pequenas (até 20 mil)</option>
+          <option value="1">Médias (20 a 100 mil)</option>
+          <option value="2">Grandes (mais de 100 mil)</option>
+        </select>
+      </div>
+
+      <Status query={{ loading, error }} retry={retry} />
+
+      {!loading && rows.length > 0 && (
+        <div className="tr-split">
+          {/* Coluna esquerda: Mapa + Ficha e Linha do Poder do Município */}
+          <div className="tr-col">
+            <div className="tr-map-head">
+              <span>
+                {uf
+                  ? `${stateName(uf)}: clique em uma cidade no mapa ou ao lado`
+                  : 'Clique em um dos 6 estados pintados para ver seus municípios'}
+              </span>
+              {uf && (
+                <button type="button" className="tr-text-btn" onClick={() => onUf('')}>
+                  Voltar aos 6 estados
+                </button>
+              )}
+            </div>
+
+            <div className="tr-map-frame">
+              {!geo ? (
+                <p className="tr-map-loading">
+                  {geoState.error ? 'Malha geográfica indisponível.' : 'Carregando mapa...'}
+                </p>
+              ) : (
+                <svg
+                  viewBox="0 0 560 390"
+                  className="tr-map-svg"
+                  role="img"
+                  aria-label={uf ? `Mapa municipal de ${stateName(uf)}` : 'Mapa dos seis estados'}
+                >
+                  {geo.features.map((feat, i) => {
+                    if (!uf) {
+                      const stateCode = feat.properties?.uf || feat.properties?.sigla || '';
+                      const inScope = COVERAGE.includes(stateCode);
+                      const st = stateStickerMap.get(stateCode);
+                      const val =
+                        mapMode === 'participacao_partido' ? st?.partyShare : st?.abstencao;
+                      const isActiveUf = activeCity?.uf === stateCode;
+                      return (
+                        <path
+                          key={stateCode || i}
+                          d={pathGen(feat) || ''}
+                          fill={inScope ? colorForValue(val, bins.breaks) : '#ebe4d4'}
+                          stroke={isActiveUf ? '#172b2a' : '#fffcf5'}
+                          strokeWidth={isActiveUf ? 2 : inScope ? 1.2 : 0.6}
+                          className={inScope ? 'is-clickable' : ''}
+                          onClick={() => inScope && onUf(stateCode)}
+                        >
+                          {inScope && (
+                            <title>
+                              {stateName(stateCode)}: {bins.fmt(val)}
+                            </title>
+                          )}
+                        </path>
+                      );
+                    }
+
+                    const mId = municipalityId(feat);
+                    const cityRow = cityLookup.get(mId);
+                    const inPorte =
+                      porte === '' ||
+                      (cityRow && profileBand(cityRow.populacao, 'populacao') === Number(porte));
+                    const val = inPorte ? cityRow?.[mapMode] : null;
+                    const isPicked = activeCity && String(activeCity.id) === mId;
+
+                    return (
+                      <path
+                        key={mId || i}
+                        d={pathGen(feat) || ''}
+                        fill={inPorte ? colorForValue(val, bins.breaks) : '#ebe4d4'}
+                        stroke={isPicked ? '#b8422f' : '#fffcf5'}
+                        strokeWidth={isPicked ? 2.2 : 0.45}
+                        className={cityRow ? 'is-clickable' : ''}
+                        onClick={() => cityRow && onSelectCityId(String(cityRow.id))}
+                      >
+                        <title>
+                          {cityRow ? `${cityRow.nome}: ${bins.fmt(cityRow[mapMode])}` : 'Município'}
+                        </title>
+                      </path>
+                    );
+                  })}
+                </svg>
+              )}
+            </div>
+
+            <div className="tr-map-legend" aria-hidden="true">
+              {bins.legend.map((lbl, idx) => (
+                <span key={lbl}>
+                  <i style={{ background: MAP_PALETTE[idx] }} />
+                  {lbl}
+                </span>
+              ))}
+            </div>
+
+            {activeCity && (
+              <div className="tr-city-readout" aria-live="polite">
+                <div className="tr-city-title">
+                  <div>
+                    <h3>
+                      {activeCity.nome} ({activeCity.uf})
+                    </h3>
+                    <span>
+                      {sizeLabel}, {num(activeCity.populacao)} moradores
+                    </span>
+                  </div>
+                  <div className="tr-city-actions">
+                    {!uf && (
+                      <button
+                        type="button"
+                        className="tr-secondary-btn"
+                        onClick={() => onUf(activeCity.uf)}
+                      >
+                        Mapa de {activeCity.uf}
+                      </button>
+                    )}
+                    {onGo && (
+                      <button
+                        type="button"
+                        className="tr-primary-btn"
+                        onClick={() =>
+                          onGo('territorios', 'municipio', '', {
+                            uf: activeCity.uf,
+                            municipioId: activeCity.id,
+                            municipioNome: activeCity.nome,
+                          })
+                        }
+                      >
+                        Ficha completa
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <dl className="tr-city-metrics">
+                  <div>
+                    <dt>Abstenção ({year})</dt>
+                    <dd>{pct(activeCity.abstencao)}</dd>
+                  </div>
+                  {activeParty && (
+                    <div>
+                      <dt>Votos no {activeParty}</dt>
+                      <dd>{pct(activeCity.participacao_partido)}</dd>
+                    </div>
+                  )}
+                  <div>
+                    <dt>PIB por pessoa</dt>
+                    <dd>
+                      {known(activeCity.pib_pc) ? `R$ ${num(activeCity.pib_pc, 0)}` : 'Sem dado'}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>IDHM</dt>
+                    <dd>{known(activeCity.idhm) ? num(activeCity.idhm, 3) : 'Sem dado'}</dd>
+                  </div>
+                </dl>
+
+                <MunicipalityPowerPanel
+                  cityId={String(activeCity.id)}
+                  revision={revision}
+                  onOpenCandidate={onOpenCandidate}
+                />
+              </div>
+            )}
+          </div>
+
+          {/* Coluna direita: Ranking Direto */}
+          <div className="tr-col tr-col-ruled tr-ranking-col">
+            <div className="tr-rank-controls">
+              <div className="tr-seg" role="tablist" aria-label="Ordenação do ranking">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={order === 'desc'}
+                  onClick={() => setOrder('desc')}
+                >
+                  Maiores valores
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={order === 'asc'}
+                  onClick={() => setOrder('asc')}
+                >
+                  Menores valores
+                </button>
+              </div>
+
+              <input
+                type="search"
+                className="tr-search-input"
+                placeholder="Buscar cidade..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                aria-label="Buscar município no ranking"
+              />
+            </div>
+
+            <div className="tr-rank-meta">
+              <span>
+                Ranking de <b>{bins.label.toLowerCase()}</b> ({num(ranking.totalRanked)} cidades
+                {ranking.missingCount > 0 ? `, ${num(ranking.missingCount)} sem dado` : ''})
+              </span>
+            </div>
+
+            {pageItems.length > 0 ? (
+              <ol className="tr-rank-list">
+                {pageItems.map((item) => {
+                  const isSelected = activeCity && String(activeCity.id) === String(item.id);
+                  const barPct =
+                    ranking.maxValue > 0
+                      ? Math.max(3, Math.min(100, (Math.abs(item.value) / ranking.maxValue) * 100))
+                      : 0;
+
+                  return (
+                    <li key={item.id}>
+                      <button
+                        type="button"
+                        className={isSelected ? 'tr-rank-row is-selected' : 'tr-rank-row'}
+                        onClick={() => onSelectCityId(String(item.id))}
+                      >
+                        <span className="tr-rank-pos">{item.rank}º</span>
+
+                        <span className="tr-rank-body">
+                          <span className="tr-rank-top">
+                            <strong>
+                              {item.nome} ({item.uf})
+                            </strong>
+                            <b className="tr-rank-val">{bins.fmt(item.value)}</b>
+                          </span>
+
+                          <span className="tr-rank-bar" aria-hidden="true">
+                            <i style={{ width: `${barPct}%` }} />
+                          </span>
+
+                          <span className="tr-rank-sub">
+                            {compact(item.populacao)} hab., PIB{' '}
+                            {known(item.pib_pc) ? `R$ ${compact(item.pib_pc)}` : '—'}, IDHM{' '}
+                            {known(item.idhm) ? num(item.idhm, 3) : '—'}
+                            {mapMode !== 'abstencao' ? `, abstenção ${pct(item.abstencao, 1)}` : ''}
+                          </span>
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            ) : (
+              <p className="tr-empty">Nenhum município encontrado para essa busca.</p>
+            )}
+
+            {ranking.items.length > RANK_PAGE_SIZE && (
+              <nav className="tr-pagination" aria-label="Páginas do ranking municipal">
+                <button
+                  type="button"
+                  disabled={safePage === 0}
+                  onClick={() => setPage((p) => Math.max(0, p - 1))}
+                >
+                  Anterior
+                </button>
+                <span>
+                  Página {safePage + 1} de {pageCount}
+                </span>
+                <button
+                  type="button"
+                  disabled={safePage + 1 >= pageCount}
+                  onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))}
+                >
+                  Próxima
+                </button>
+              </nav>
+            )}
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/* ───────────── 5. MATRIZ PORTE × ECONOMIA + SETAS ESTADUAIS 2022–2024 ───────────── */
+
+function heatCellClass(abstencao) {
+  if (!known(abstencao)) return 'tr-heat-0';
+  if (abstencao >= 23) return 'tr-heat-4';
+  if (abstencao >= 19) return 'tr-heat-3';
+  if (abstencao >= 15.5) return 'tr-heat-2';
+  return 'tr-heat-1';
+}
+
+function MatrixAndStatesSection({
+  activeRows,
+  before22,
+  after24,
+  year,
+  onPickSizeAndJump,
+  onJumpState,
+}) {
+  const [econMetric, setEconMetric] = useState('pib_pc');
+  const matrix = useMemo(
+    () => crossProfileMatrix(activeRows, econMetric),
+    [activeRows, econMetric],
+  );
+
+  const st22 = useMemo(() => stateTurnoutStickers(before22, UFS), [before22]);
+  const st24 = useMemo(() => stateTurnoutStickers(after24, UFS), [after24]);
+  const statePairs = useMemo(
+    () =>
+      UFS.map((uf) => ({
+        uf,
+        nome: stateName(uf),
+        v22: st22.find((s) => s.uf === uf)?.abstencao ?? null,
+        v24: st24.find((s) => s.uf === uf)?.abstencao ?? null,
+      })).sort((a, b) => (a.v24 ?? 0) - (b.v24 ?? 0)),
+    [st22, st24],
+  );
+
+  const scaleX = (val) => 56 + Math.max(0, Math.min(1, (val - 12) / 18)) * 276;
+
+  return (
+    <section className="tr-section" id="tr-cruzamento">
+      <div className="tr-split">
+        <div className="tr-col">
+          <header className="tr-col-head">
+            <div>
+              <h2>Tamanho ou economia: o que pesa mais nas faltas ({year})</h2>
+              <p>Compare cidades pequenas, médias e grandes divididas por renda ou IDHM</p>
+            </div>
+            <div className="tr-seg" role="tablist" aria-label="Indicador econômico">
               <button
                 type="button"
-                role="radio"
-                key={s.uf}
-                aria-checked={uf === s.uf}
-                onClick={() => {
-                  onUf(s.uf);
-                  setCityId('');
-                }}
+                role="tab"
+                aria-selected={econMetric === 'pib_pc'}
+                onClick={() => setEconMetric('pib_pc')}
               >
-                {s.uf}
+                PIB por pessoa
               </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={econMetric === 'idhm'}
+                onClick={() => setEconMetric('idhm')}
+              >
+                IDHM
+              </button>
+            </div>
+          </header>
+
+          <div
+            className="tr-matrix-grid"
+            role="group"
+            aria-label="Abstenção cruzando porte municipal e nível econômico"
+          >
+            <div className="tr-matrix-head">
+              <span>Porte da cidade</span>
+              {matrix.econLabels.map((lbl) => (
+                <span key={lbl}>{lbl}</span>
+              ))}
+            </div>
+
+            {matrix.rows.map((row) => (
+              <div className="tr-matrix-row" key={row.sizeLabel}>
+                <button
+                  type="button"
+                  className="tr-row-link"
+                  onClick={() => onPickSizeAndJump(String(row.sizeBand))}
+                >
+                  {row.sizeLabel}
+                </button>
+                {row.cells.map((cell) => {
+                  const fillW = known(cell.abstencao)
+                    ? Math.min(100, Math.round((cell.abstencao / 30) * 100))
+                    : 0;
+                  return (
+                    <div
+                      key={cell.econLabel}
+                      className={`tr-matrix-cell ${heatCellClass(cell.abstencao)}`}
+                    >
+                      <strong>{pct(cell.abstencao)}</strong>
+                      <span className="tr-cell-meter" aria-hidden="true">
+                        <i style={{ width: `${fillW}%` }} />
+                      </span>
+                      <small>{num(cell.n)} cidades</small>
+                    </div>
+                  );
+                })}
+              </div>
             ))}
           </div>
         </div>
 
-        <Status query={{ loading, error }} retry={retry} />
-
-        {!loading && rows.length > 0 && (
-          <div className="tr-two-col">
-            {/* Coluna Esquerda: Mapa Interativo + Extremos */}
-            <div className="tr-map-card">
-              <div className="tr-map-top">
-                <span className="tr-box-title">
-                  {uf
-                    ? `${stateName(uf)} — clique em um município`
-                    : 'Clique em um dos 6 estados em destaque para abrir suas cidades'}
-                </span>
-                {uf && (
-                  <button type="button" className="tr-back-map" onClick={() => onUf('')}>
-                    ← Ver 6 estados
-                  </button>
-                )}
-              </div>
-
-              <div className="tr-map-canvas">
-                {!geo ? (
-                  <p className="tr-map-loading">
-                    {geoState.error ? 'Malha geográfica indisponível.' : 'Abrindo mapa…'}
-                  </p>
-                ) : (
-                  <svg
-                    viewBox="0 0 560 400"
-                    className="tr-map-svg"
-                    role="img"
-                    aria-label={uf ? `Mapa municipal de ${stateName(uf)}` : 'Mapa dos seis estados'}
-                  >
-                    {geo.features.map((feat, i) => {
-                      if (!uf) {
-                        const stateCode = feat.properties?.uf || feat.properties?.sigla || '';
-                        const inScope = COVERAGE.includes(stateCode);
-                        const st = stateStickerMap.get(stateCode);
-                        const val =
-                          mapMode === 'participacao_partido' ? st?.partyShare : st?.abstencao;
-                        return (
-                          <path
-                            key={stateCode || i}
-                            d={pathGen(feat) || ''}
-                            fill={inScope ? colorForValue(val, bins.breaks) : '#ece6d8'}
-                            stroke="#ffffff"
-                            strokeWidth={inScope ? 1.4 : 0.7}
-                            className={inScope ? 'is-clickable' : ''}
-                            onClick={() => inScope && onUf(stateCode)}
-                          >
-                            {inScope && (
-                              <title>
-                                {stateName(stateCode)}: {bins.fmt(val)}
-                              </title>
-                            )}
-                          </path>
-                        );
-                      }
-
-                      const mId = municipalityId(feat);
-                      const cityRow = cityLookup.get(mId);
-                      const val = cityRow?.[mapMode];
-                      const isPicked = activeCity && String(activeCity.id) === mId;
-
-                      return (
-                        <path
-                          key={mId || i}
-                          d={pathGen(feat) || ''}
-                          fill={colorForValue(val, bins.breaks)}
-                          stroke={isPicked ? '#e9b931' : '#ffffff'}
-                          strokeWidth={isPicked ? 2.2 : 0.45}
-                          className="is-clickable"
-                          onClick={() => cityRow && setCityId(String(cityRow.id))}
-                        >
-                          <title>
-                            {cityRow ? `${cityRow.nome}: ${bins.fmt(val)}` : 'Município'}
-                          </title>
-                        </path>
-                      );
-                    })}
-                  </svg>
-                )}
-              </div>
-
-              <div className="tr-map-legend" aria-hidden="true">
-                {bins.legend.map((lbl, idx) => (
-                  <span key={lbl}>
-                    <i style={{ background: MAP_PALETTE[idx] }} />
-                    {lbl}
-                  </span>
-                ))}
-              </div>
-
-              {extremes.highest.length > 0 && (
-                <div className="tr-extremes-row">
-                  <div>
-                    <small>Maiores taxas aqui</small>
-                    <div className="tr-ext-chips">
-                      {extremes.highest.slice(0, 2).map((c) => (
-                        <button type="button" key={c.id} onClick={() => setCityId(String(c.id))}>
-                          {c.nome}/{c.uf} ·{' '}
-                          <b>
-                            {pct(
-                              mapMode === 'participacao_partido'
-                                ? c.participacao_partido
-                                : c.abstencao,
-                            )}
-                          </b>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  <div>
-                    <small>Menores taxas aqui</small>
-                    <div className="tr-ext-chips">
-                      {extremes.lowest.slice(0, 2).map((c) => (
-                        <button type="button" key={c.id} onClick={() => setCityId(String(c.id))}>
-                          {c.nome}/{c.uf} ·{' '}
-                          <b>
-                            {pct(
-                              mapMode === 'participacao_partido'
-                                ? c.participacao_partido
-                                : c.abstencao,
-                            )}
-                          </b>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              )}
+        <div className="tr-col tr-col-ruled">
+          <header className="tr-col-head">
+            <div>
+              <h2>Como cada estado mudou de 2022 para 2024</h2>
+              <p>A seta parte da abstenção de 2022 e aponta para onde chegou em 2024</p>
             </div>
+          </header>
 
-            {/* Coluna Direita: Busca + Cartão-Postal da Cidade */}
-            <div className="tr-postcard-wrap">
-              <div className="tr-city-picker">
-                <input
-                  type="search"
-                  placeholder="Buscar cidade pelo nome…"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  aria-label="Filtrar cidades pelo nome"
-                />
-                <select
-                  value={activeCity ? String(activeCity.id) : ''}
-                  onChange={(e) => setCityId(e.target.value)}
-                  aria-label="Selecionar município"
-                >
-                  {filteredCities.slice(0, 300).map((c) => (
-                    <option key={c.id} value={String(c.id)}>
-                      {c.nome} ({c.uf})
-                    </option>
-                  ))}
-                </select>
-              </div>
+          <svg
+            viewBox="0 0 490 292"
+            className="tr-chart-svg"
+            role="img"
+            aria-label="Setas mostrando a mudança da taxa de abstenção de 2022 para 2024 nos seis estados"
+          >
+            <defs>
+              <marker
+                id="tr-arrow-down"
+                viewBox="0 0 10 10"
+                refX="7"
+                refY="5"
+                markerWidth="6"
+                markerHeight="6"
+                orient="auto-start-reverse"
+              >
+                <path d="M 0 1 L 9 5 L 0 9 z" className="tr-marker-down" />
+              </marker>
+              <marker
+                id="tr-arrow-up"
+                viewBox="0 0 10 10"
+                refX="7"
+                refY="5"
+                markerWidth="6"
+                markerHeight="6"
+                orient="auto-start-reverse"
+              >
+                <path d="M 0 1 L 9 5 L 0 9 z" className="tr-marker-up" />
+              </marker>
+            </defs>
 
-              {activeCity && (
-                <article className="tr-postcard" aria-live="polite">
-                  <div className="tr-postcard-head">
-                    <div>
-                      <span className="tr-postal-stamp">
-                        {activeCity.uf} · {sizeLabel}
-                      </span>
-                      <h4>{activeCity.nome}</h4>
-                    </div>
-                    <span className="tr-year-seal">{year}</span>
-                  </div>
+            {[12, 16, 20, 24, 28].map((t) => {
+              const x = scaleX(t);
+              return (
+                <g key={t}>
+                  <line x1={x} y1="26" x2={x} y2="274" className="tr-grid-line" />
+                  <text x={x} y="18" textAnchor="middle" className="tr-grid-label">
+                    {t}%
+                  </text>
+                </g>
+              );
+            })}
 
-                  <div className="tr-postcard-highlights">
-                    <div className="tr-ph-box is-warm">
-                      <small>Não foram votar ({year})</small>
-                      <strong>{pct(activeCity.abstencao)}</strong>
-                      <span>{compact(activeCity.abstencoes)} ausentes</span>
-                    </div>
+            {statePairs.map((s, idx) => {
+              const y = 50 + idx * 41;
+              const x1 = known(s.v22) ? scaleX(s.v22) : 56;
+              const x2 = known(s.v24) ? scaleX(s.v24) : 56;
+              const fell = known(s.v22) && known(s.v24) && s.v24 < s.v22;
 
-                    {activeParty && (
-                      <div className="tr-ph-box" style={partyStyle(activeParty)}>
-                        <small>Votos no {activeParty}</small>
-                        <strong>{pct(activeCity.participacao_partido)}</strong>
-                        <span>
-                          {compact(activeCity.votos_partido)} de {compact(activeCity.votos_validos)}
-                        </span>
-                      </div>
-                    )}
-                  </div>
+              return (
+                <g key={s.uf} className="tr-arrow-row" onClick={() => onJumpState(s.uf)}>
+                  <line x1="48" y1={y} x2="342" y2={y} className="tr-arc-baseline" />
+                  <text x="10" y={y + 5} className="tr-arc-uf">
+                    {s.uf}
+                  </text>
 
-                  <dl className="tr-postcard-facts">
-                    <div>
-                      <dt>População (Censo 2022)</dt>
-                      <dd>{num(activeCity.populacao)} moradores</dd>
-                    </div>
-                    <div>
-                      <dt>Eleitores aptos ({year})</dt>
-                      <dd>{num(activeCity.aptos)} eleitores</dd>
-                    </div>
-                    <div>
-                      <dt>PIB por pessoa (2022)</dt>
-                      <dd>
-                        {known(activeCity.pib_pc) ? `R$ ${num(activeCity.pib_pc, 0)}` : 'Sem dado'}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>IDHM (Censo 2010)</dt>
-                      <dd>{known(activeCity.idhm) ? num(activeCity.idhm, 3) : 'Sem dado'}</dd>
-                    </div>
-                  </dl>
+                  <circle cx={x1} cy={y} r="3.5" className="tr-start-dot" />
+                  <line
+                    x1={x1}
+                    y1={y}
+                    x2={x2}
+                    y2={y}
+                    className={fell ? 'tr-arrow-line is-down' : 'tr-arrow-line is-up'}
+                    markerEnd={fell ? 'url(#tr-arrow-down)' : 'url(#tr-arrow-up)'}
+                  />
 
-                  {onGo && (
-                    <button
-                      type="button"
-                      className="tr-open-city-btn"
-                      onClick={() =>
-                        onGo('territorios', 'municipio', '', {
-                          uf: activeCity.uf,
-                          municipioId: activeCity.id,
-                          municipioNome: activeCity.nome,
-                        })
-                      }
-                    >
-                      Abrir ficha completa do município →
-                    </button>
-                  )}
-                </article>
-              )}
-            </div>
-          </div>
-        )}
+                  <rect
+                    x="350"
+                    y={y - 11}
+                    width="44"
+                    height="20"
+                    rx="3"
+                    className={fell ? 'tr-tag-bg is-down' : 'tr-tag-bg is-up'}
+                  />
+                  <text x="372" y={y + 3} textAnchor="middle" className="tr-tag-txt">
+                    {fell ? 'Caiu' : 'Subiu'}
+                  </text>
+
+                  <text x="402" y={y + 4} className="tr-arrow-nums">
+                    {num(s.v22, 1)}% para {pct(s.v24, 1)}
+                  </text>
+                </g>
+              );
+            })}
+          </svg>
+        </div>
       </div>
     </section>
   );
 }
 
-/* ───────────────────── COMPONENTE PRINCIPAL (Q3 · TERRITÓRIO) ───────────────────── */
+/* ───────────────────── COMPONENTE PRINCIPAL ───────────────────── */
 
 export default function TerritorioStory({ onGo, embedded = false }) {
   const [year, setYear] = useState(2024);
   const [cargo, setCargo] = useState('VEREADOR');
   const [uf, setUf] = useState('');
+  const [porte, setPorte] = useState('');
   const [metric, setMetric] = useState('populacao');
   const [party, setParty] = useState('');
-  const [stateCardUf, setStateCardUf] = useState('RJ');
+  const [selectedCityId, setSelectedCityId] = useState('');
   const [revision, setRevision] = useState(0);
 
+  const generalHistory = useRead('/pesquisa/3/trajetoria', {}, revision);
+  const scrollToId = (id) =>
+    document
+      .getElementById(id)
+      ?.scrollIntoView({ block: 'start', behavior: reduceMotion() ? 'auto' : 'smooth' });
   const partidosRef = useRef(null);
   const mapaRef = useRef(null);
 
@@ -1045,28 +2056,50 @@ export default function TerritorioStory({ onGo, embedded = false }) {
 
   const changeYear = (nextYear) => {
     setYear(nextYear);
-    setCargo(OFFICES[nextYear][0][0]);
+    const valid = officesForYear(nextYear);
+    if (!valid.some(([val]) => val === cargo)) {
+      setCargo(valid[0][0]);
+    }
   };
 
-  const before = useRead(
+  const openCandidate = (candRow) => {
+    if (!onGo || !candRow) return;
+    onGo('candidatos', 'perfil', '', candidateContext(candRow));
+  };
+
+  const before22 = useRead(
     '/pesquisa/3',
     { ano: 2022, cargo: 'DEPUTADO FEDERAL', metric: 'populacao', target: 'abstencao' },
     revision,
   );
-  const after = useRead(
+  const after24 = useRead(
     '/pesquisa/3',
     { ano: 2024, cargo: 'VEREADOR', metric: 'populacao', target: 'abstencao' },
     revision,
   );
 
-  // Panorama party stickers across all 6 states for the selected year + metric
+  const overviewOffice = MUNICIPAL_YEARS.includes(year) ? 'VEREADOR' : 'DEPUTADO FEDERAL';
+  const yearTurnoutQuery = useRead(
+    '/pesquisa/3',
+    { ano: year, cargo: overviewOffice, metric: 'populacao', target: 'abstencao' },
+    revision,
+    year !== 2024 && year !== 2022,
+  );
+
+  const activeOverviewRows =
+    year === 2024
+      ? after24.data?.rows || []
+      : year === 2022
+        ? before22.data?.rows || []
+        : yearTurnoutQuery.data?.rows || [];
+
   const overviewProfileQuery = useRead(
     '/pesquisa/3/partidos-perfil',
     {
-      ano: year,
-      cargo: year === 2024 ? 'VEREADOR' : 'DEPUTADO FEDERAL',
+      ano: 2024,
+      cargo: 'VEREADOR',
       uf: '',
-      metric,
+      metric: 'populacao',
       porte: '',
     },
     revision,
@@ -1077,7 +2110,6 @@ export default function TerritorioStory({ onGo, embedded = false }) {
   );
   const bandLeaders = useMemo(() => topPartiesByBand(overviewProfiles, 3), [overviewProfiles]);
 
-  // Filtered party profiles for Block 03
   const profileQuery = useRead(
     '/pesquisa/3/partidos-perfil',
     { ano: year, cargo, uf, metric, porte: '' },
@@ -1086,7 +2118,6 @@ export default function TerritorioStory({ onGo, embedded = false }) {
   const profiles = useMemo(() => partyProfiles(profileQuery.data?.rows || []), [profileQuery.data]);
   const activeParty = profiles.find((p) => p.party === party)?.party || profiles[0]?.party || '';
 
-  // Municipal rows for Block 04 (map & postcard)
   const local = useRead(
     '/pesquisa/3',
     { ano: year, cargo, uf, partido: activeParty, metric, target: 'abstencao', porte: '' },
@@ -1098,59 +2129,64 @@ export default function TerritorioStory({ onGo, embedded = false }) {
     <div className="tr-page">
       {!embedded && onGo && (
         <button type="button" className="catalog-back" onClick={() => onGo('perguntas')}>
-          ← As dez perguntas
+          Voltar às dez perguntas
         </button>
       )}
 
       <header className="tr-header">
-        <div>
-          <span className="tr-kicker">CE · MA · MS · RJ · RN · RS · 1.236 CIDADES</span>
-          <h1>
-            Na cidade pequena, quase todos votam. <em>Na grande, 1 em 4 falta.</em>
-          </h1>
+        <div className="tr-title-block">
+          <h1>Território, voto e abstenção.</h1>
+          <p className="tr-subhead">
+            CE, MA, MS, RJ, RN e RS. Do panorama às diferenças entre municípios.
+          </p>
         </div>
 
-        <nav className="tr-nav" aria-label="Atalhos">
-          <a href="#tr-estados">Estados</a>
-          <a href="#tr-partidos">Partidos</a>
-          <a href="#tr-mapa">Mapa e Cidades</a>
+        <nav className="tr-nav" aria-label="Seções da página">
+          <button onClick={() => scrollToId('tr-trajetoria')}>Trajetória</button>
+          <button onClick={() => scrollToId('tr-perfis')}>Perfis</button>
+          <button onClick={() => scrollTo(partidosRef)}>Explorar</button>
         </nav>
       </header>
 
-      <Status query={before} retry={retry} />
-      <Status query={after} retry={retry} />
+      <GeneralTrajectory
+        query={generalHistory}
+        retry={retry}
+        revision={revision}
+        onPickOffice={(nextYear, nextCargo) => {
+          changeYear(nextYear);
+          setCargo(nextCargo);
+          setUf('');
+          setPorte('');
+          setParty('');
+          scrollTo(partidosRef);
+        }}
+      />
+      <Status query={before22} retry={retry} />
+      <Status query={after24} retry={retry} />
 
-      {before.data && after.data && (
+      {before22.data && after24.data && (
         <>
           <TerritoryOverview
-            before={before.data.rows || []}
-            after={after.data.rows || []}
-            year={year}
+            activeRows={after24.data.rows || []}
+            guided
+            before22={before22.data?.rows || []}
+            after24={after24.data?.rows || []}
+            year={2024}
             onYear={changeYear}
-            metric={metric}
+            metric="populacao"
             onMetric={setMetric}
             bandLeaders={bandLeaders}
             onPickParty={(sigla) => {
+              changeYear(2024);
+              setCargo('VEREADOR');
               setParty(sigla);
               scrollTo(partidosRef);
-            }}
-          />
-
-          <StateStickersSection
-            beforeRows={before.data.rows || []}
-            afterRows={after.data.rows || []}
-            year={year}
-            selectedUf={stateCardUf}
-            onSelectUf={setStateCardUf}
-            onJumpMap={(chosenUf) => {
-              setUf(chosenUf);
-              scrollTo(mapaRef);
             }}
           />
         </>
       )}
 
-      <PartyTerritorySection
+      <PartySlopeSection
         year={year}
         onYear={changeYear}
         cargo={cargo}
@@ -1168,30 +2204,65 @@ export default function TerritorioStory({ onGo, embedded = false }) {
         innerRef={partidosRef}
       />
 
-      <TerritoryMapAndPostcard
-        rows={local.data?.rows || []}
-        year={year}
-        cargo={cargo}
+      <HistoricalPowerSection
         uf={uf}
         onUf={setUf}
+        porte={porte}
+        onPorte={setPorte}
+        metric={metric}
+        onMetric={setMetric}
+        revision={revision}
+        onRetry={retry}
+        onOpenCandidate={onGo ? openCandidate : null}
+        onPickParty={(sigla) => {
+          setParty(sigla);
+          scrollTo(partidosRef);
+        }}
+      />
+
+      <MatrixAndStatesSection
+        activeRows={activeOverviewRows}
+        before22={before22.data?.rows || []}
+        after24={after24.data?.rows || []}
+        year={year}
+        onPickSizeAndJump={(band) => {
+          setPorte(band);
+          scrollTo(mapaRef);
+        }}
+        onJumpState={(chosenUf) => {
+          setUf(chosenUf);
+          scrollTo(mapaRef);
+        }}
+      />
+
+      <TerritoryAtlasAndRanking
+        rows={local.data?.rows || []}
+        year={year}
+        uf={uf}
+        onUf={setUf}
+        porte={porte}
+        onPorte={setPorte}
         activeParty={activeParty}
+        selectedCityId={selectedCityId}
+        onSelectCityId={setSelectedCityId}
         loading={Boolean(local.loading)}
         error={Boolean(local.error)}
         retry={retry}
+        revision={revision}
         onGo={onGo}
+        onOpenCandidate={onGo ? openCandidate : null}
         innerRef={mapaRef}
       />
 
       <footer className="tr-footer">
         <details>
-          <summary>Fontes, anos de referência e limites da leitura</summary>
+          <summary>Fontes, anos de referência e limites metodológicos</summary>
           <p>
-            Cobertura: 1.236 municípios de CE, MA, MS, RJ, RN e RS nas eleições regulares de 2022 e
-            2024. População e PIB por pessoa referem-se a 2022 (IBGE/SIDRA 5938; PIB municipal
-            dividido pela população não equivale à renda domiciliar); o IDHM tem referência no Censo
-            2010 (ausente em Paraíso das Águas/MS e Pinto Bandeira/RS). Votos partidários somam
-            votos nominais e de legenda no 1º turno. Os padrões comparam municípios e não provam o
-            comportamento individual de um eleitor.
+            Seis estados. Abstenção anual disponível em 2022 e 2024, sem turno identificado.
+            População e PIB: 2022; IDHM: 2010. Faixas fixas na comparação histórica. PIB por
+            habitante não é renda familiar. Eleitos refletem os resultados nas urnas, não
+            necessariamente o exercício atual do mandato. Renomeações partidárias são harmonizadas;
+            fusões permanecem separadas.
           </p>
         </details>
       </footer>

@@ -36,14 +36,51 @@ def territory(f, metric, target):
 
 
 @router.get("/3/partidos-perfil")
-def territory_party_profiles(ano: int = 2024, cargo: str = "VEREADOR", uf: str = "", metric: str = "populacao", porte: str = ""):
+def territory_party_profiles(
+    ano: int = 2024, cargo: str = "VEREADOR", uf: str = "", metric: str = "populacao", porte: str = ""
+):
     from questions.q03_territorio_voto_abstencao.service import party_profiles
-    allowed = {2024: ("VEREADOR", "PREFEITO"), 2022: ("DEPUTADO FEDERAL", "DEPUTADO ESTADUAL", "GOVERNADOR", "SENADOR", "PRESIDENTE")}
-    if cargo not in allowed.get(ano, ()):
-        raise HTTPException(422, "Escolha um cargo da eleição de 2022 ou 2024.")
-    f = scope_filter(ano, cargo, uf, "", "")
+
+    municipal_years = (2004, 2008, 2012, 2016, 2020, 2024)
+    general_years = (2002, 2006, 2010, 2014, 2018, 2022)
+    cargo_up = cargo.upper().strip()
+    if ano in municipal_years and cargo_up in ("VEREADOR", "PREFEITO"):
+        pass
+    elif ano in general_years and cargo_up in (
+        "DEPUTADO FEDERAL",
+        "DEPUTADO ESTADUAL",
+        "GOVERNADOR",
+        "SENADOR",
+        "PRESIDENTE",
+    ):
+        pass
+    else:
+        raise HTTPException(422, "Escolha um ano (2002–2024) e cargo compatíveis.")
+    f = scope_filter(ano, cargo_up, uf, "", "")
     f["porte"] = porte
     return party_profiles(f, context(), metric)
+
+
+@router.get("/3/historico")
+def territory_historical_series(
+    uf: str = "", metric: str = "populacao", porte: str = "", cargo: str = "PREFEITO"
+):
+    from questions.q03_territorio_voto_abstencao.service import territory_history
+
+    return territory_history({"uf": uf, "porte": porte}, context(), metric=metric, cargo_poder=cargo)
+
+
+@router.get("/3/trajetoria")
+def territory_general_trajectory():
+    from questions.q03_territorio_voto_abstencao.service import territory_history
+    return territory_history({}, context(), include_power=False)
+
+
+@router.get("/3/municipio-poder")
+def territory_municipality_power(municipio: str = ""):
+    from questions.q03_territorio_voto_abstencao.service import municipality_power
+
+    return municipality_power(municipio, context())
 
 
 def electorate(f, question, youth, universe):
