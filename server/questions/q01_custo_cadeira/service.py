@@ -1,6 +1,15 @@
-from core.sql import query_sql
-from questions.shared.scope import candidate_scope
 import json
+from catalogo import catalog_base
+from core.sql import query_sql
+from fastapi import HTTPException
+from questions.shared.scope import PROPORTIONAL, candidate_scope, scope_filter
+
+STORY_YEARS = {
+    office: (2020, 2024) if office == "VEREADOR" else (2018, 2022, 2026)
+    for office in PROPORTIONAL
+}
+STORY_BASE = catalog_base(last_year=max(year for years in STORY_YEARS.values() for year in years))
+SQL = "questions/q01_custo_cadeira/sql/"
 
 
 def calculate(f, context):
@@ -45,3 +54,69 @@ def municipalities(f, context):
     for row in result["rows"]:
         row["valor"] = row["gasto_por_eleito"]
     return result
+
+
+def story_scope(ano, cargo, uf, partido="", municipio=""):
+    cargo = cargo.strip().upper()
+    if cargo not in STORY_YEARS or (ano is not None and ano not in STORY_YEARS[cargo]):
+        raise HTTPException(422, "Escolha um cargo legislativo e um ano eleitoral compatível.")
+    # A validação comum mantém território e textos. O calendário da reportagem inclui 2026.
+    return {**scope_filter(None, cargo, uf, partido, municipio), "ano": ano}
+
+
+def story_query(f, context, name):
+    base, params = candidate_scope(f, base=STORY_BASE)
+    return context.query(base + query_sql(SQL + name + ".sql"), params)
+
+
+def story_options(ano, cargo, uf, municipio, context):
+    if not cargo:
+        elections = story_query({}, context, "story_elections")
+        return {
+            "anos_por_cargo": STORY_YEARS,
+            "eleicoes": [row for row in elections if row["ano"] in STORY_YEARS.get(row["cargo"], ())],
+        }
+    f = story_scope(ano, cargo, uf, municipio=municipio)
+    rows = story_query({**f, "municipio": ""}, context, "story_options")
+    return {
+        "municipios": [
+            {"id": row["id"], "nome": row["nome"]}
+            for row in rows if row["tipo"] == "municipio"
+        ] if f["uf"] and cargo.strip().upper() == "VEREADOR" else [],
+        "partidos": [
+            row["nome"] for row in story_query(f, context, "story_parties") if row["nome"]
+        ],
+    }
+
+
+def ratio(total, count):
+    return total / count if total is not None and count else None
+
+
+def distribution(ano, cargo, uf, partido, municipio, context):
+    f = story_scope(ano, cargo, uf, partido, municipio)
+    series = [
+        row for row in story_query({**f, "ano": None}, context, "service_distribution_01")
+        if row["ano"] in STORY_YEARS[f["cargo"]]
+    ]
+    for row in series:
+        row["valor"] = ratio(row["total"], row["eleitos"])
+        row["apenas_eleitos"] = ratio(row["gasto_eleitos"], row["eleitos"])
+        row["media_eleitos"] = ratio(row["gasto_eleitos"], row["eleitos_com_valor"])
+    selected = next((row for row in series if row["ano"] == ano), None)
+    ipca = context.data_path / "ipca.json"
+    cities = []
+    if f["cargo"] == "VEREADOR":
+        cities = story_query({**f, "municipio": ""}, context, "story_cities")
+        for city in cities:
+            city["valor"] = ratio(city["total"], city["eleitos"])
+    return {
+        "rows": series,
+        "summary": selected,
+        "inflation": json.loads(ipca.read_text(encoding="utf-8")) if ipca.exists() else {},
+        "topo": [row["gastos"] for row in story_query(f, context, "service_distribution_02")] if selected else [],
+        "faixas": story_query(f, context, "story_bands") if selected else [],
+        "assentos": story_query(f, context, "story_seats") if selected else [],
+        "concentracao": story_query(f, context, "service_distribution_03")[0] if selected else None,
+        "municipios": cities,
+    }

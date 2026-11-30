@@ -108,6 +108,22 @@ def research(
     }
 
 
+@router.get("/1/recortes")
+def cost_options(ano: int | None = None, cargo: str = "", uf: str = "", municipio: str = ""):
+    from questions.q01_custo_cadeira import service
+
+    return service.story_options(ano, cargo, uf, municipio, context())
+
+
+@router.get("/1/distribuicao")
+def cost_distribution(
+    ano: int = 2024, cargo: str = "VEREADOR", uf: str = "", partido: str = "", municipio: str = ""
+):
+    from questions.q01_custo_cadeira import service
+
+    return service.distribution(ano, cargo, uf, partido, municipio, context())
+
+
 @router.get("/{question}/municipios")
 def research_municipalities(
     question: int,
