@@ -1,0 +1,186 @@
+.q10-investigation {
+  color: #28392e;
+  padding-block: clamp(1rem, 4vw, 2.75rem);
+  border-top: 1px solid #bdae90;
+}
+
+.q10-investigation h2 {
+  margin: 0.45rem 0 0.7rem;
+  color: #224638;
+  font:
+    600 clamp(1.85rem, 4.6vw, 3.5rem) / 1.06 Georgia,
+    serif;
+}
+
+.q10-investigation h2 + p {
+  max-width: 75ch;
+  line-height: 1.6;
+}
+.q10-pattern-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(1rem, 4vw, 3.25rem);
+  background: #fffaf0;
+  border-block: 1px solid #bdae90;
+  padding: clamp(0.9rem, 3vw, 2rem);
+  align-items: center;
+}
+
+.q10-pattern-grid {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  width: min(100%, 19rem);
+  margin-inline: auto;
+  gap: clamp(3px, 0.7vw, 8px);
+}
+
+.q10-pattern-visual [data-group='unica'] {
+  --group-color: #264e3e;
+}
+.q10-pattern-visual [data-group='continua'] {
+  --group-color: #305974;
+}
+.q10-pattern-visual [data-group='retorno'] {
+  --group-color: #815038;
+}
+.q10-pattern-grid svg {
+  width: 100%;
+  fill: #d8cfbb;
+}
+.q10-pattern-grid svg[data-highlight='true'] {
+  fill: var(--group-color);
+}
+.q10-pattern-options {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 1.25rem;
+}
+.q10-pattern-options button {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6rem;
+  text-align: left;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #bdae90;
+  background: #fffaf0;
+  font: inherit;
+  color: #28392e;
+  cursor: pointer;
+}
+.q10-pattern-options button[aria-pressed='true'] {
+  box-shadow: inset 4px 0 var(--group-color);
+  background: #eceadd;
+  font-weight: 700;
+}
+.q10-pattern-options button:focus-visible,
+.q10-investigation select:focus-visible,
+.q10-investigation input:focus-visible {
+  outline: 2px solid #305974;
+  outline-offset: 2px;
+}
+.q10-pattern-reading h3 {
+  font:
+    600 clamp(1.4rem, 3vw, 2.35rem) Georgia,
+    serif;
+  margin: 0 0 0.5rem;
+}
+.q10-pattern-reading > strong {
+  font:
+    700 clamp(1.2rem, 2.6vw, 1.9rem) Georgia,
+    serif;
+  color: #224638;
+}
+.q10-pattern-reading p {
+  line-height: 1.55;
+}
+.q10-pattern-example {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.8rem;
+  background: #eee9db;
+  padding: 0.65rem;
+}
+.q10-pattern-example span:first-child {
+  flex-basis: 100%;
+  font-size: 0.8rem;
+}
+.q10-pattern-reading small {
+  display: block;
+  line-height: 1.45;
+}
+
+.q10-investigation .candidate-trajectory-explorer {
+  margin-top: clamp(1.75rem, 5vw, 3.5rem);
+  border-top-style: solid;
+}
+.q10-investigation .evidence-people-search {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.8rem;
+  align-items: end;
+}
+.q10-investigation .evidence-people-search label {
+  display: grid;
+  min-width: 0;
+  width: auto;
+  gap: 0.3rem;
+}
+.q10-investigation .evidence-people-search :is(input:not([type='checkbox']), select) {
+  min-height: 44px;
+  width: 100%;
+  color: #28392e;
+  background: #fffaf0;
+  border: 1px solid #bdae90;
+  padding: 0.5rem;
+  font: inherit;
+}
+.q10-investigation .evidence-people-search .q10-win-filter {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 0.55rem;
+}
+.q10-investigation .q10-win-filter input {
+  width: auto;
+  accent-color: #245b4d;
+}
+.q10-person-study {
+  display: grid;
+  grid-template-columns: minmax(11rem, 0.65fr) minmax(0, 2.35fr);
+  align-items: start;
+  gap: 1rem;
+  margin-block: 1.4rem 1rem;
+}
+.q10-person-study .candidate-trajectory {
+  margin: 0;
+}
+.q10-person-study .candidate-trajectory-layout {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+.q10-person-study .trajectory-legend {
+  padding: 0.75rem 0 0;
+  border: 0;
+  border-top: 1px solid #d8cbb5;
+}
+.q10-person-study .trajectory-legend ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.85rem;
+  margin: 0.35rem 0;
+}
+.trajectory-line-legend i {
+  display: inline-block;
+  width: 26px;
+  border-top: 2px solid #526f61;
+}
+.trajectory-line-legend li:nth-child(2) i {
+  border-top-style: dashed;
+}
+@media (max-width: 700px) {
+  .q10-pattern-layout,
+  .q10-person-study {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

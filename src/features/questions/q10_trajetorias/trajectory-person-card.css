@@ -1,0 +1,133 @@
+.q10-person-summary {
+  min-inline-size: 0;
+  align-self: start;
+  background: #fcf5e5;
+  color: #28392e;
+  border: 1px solid #bdae90;
+  overflow-wrap: anywhere;
+}
+
+.q10-person-folio {
+  padding: 0.6rem 0.85rem;
+  background: #284a3d;
+  color: #fffaf0;
+  font:
+    600 0.72rem/1.35 'IBM Plex Mono',
+    monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.q10-person-content {
+  padding: clamp(0.65rem, 1.5vw, 1rem);
+}
+
+.q10-person-portrait {
+  margin: 0 0 0.75rem;
+  text-align: center;
+}
+
+.q10-person-photo-frame {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  box-sizing: border-box;
+  width: min(100%, 14rem);
+  block-size: clamp(8.5rem, 15vw, 12rem);
+  margin-inline: auto;
+  background: #e9e0cd;
+  border: 1px solid #c5b697;
+  overflow: hidden;
+}
+
+.q10-person-photo-frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  object-fit: contain;
+  object-position: center;
+}
+
+.q10-person-photo-frame span {
+  border: 1px solid #bdae90;
+  padding: 0.45em;
+  font:
+    600 clamp(1.55rem, 3vw, 2.5rem) / 1 Georgia,
+    serif;
+  color: #284a3d;
+}
+
+.q10-person-portrait figcaption {
+  margin-top: 0.4rem;
+  font-size: 0.75rem;
+  color: #534c3d;
+}
+
+.q10-person-summary h4 {
+  margin: 0;
+  font:
+    600 clamp(1.12rem, 2vw, 1.45rem) / 1.18 Georgia,
+    serif;
+}
+
+.q10-person-summary .q10-person-ballot {
+  margin: 0.35rem 0 0;
+  font-size: 0.84rem;
+  line-height: 1.4;
+}
+
+.q10-person-indicators,
+.q10-person-history {
+  display: grid;
+  gap: 0.65rem;
+  margin: 0.85rem 0 0;
+  padding-top: 0.7rem;
+  border-top: 1px solid #c5b697;
+}
+
+.q10-person-indicators {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.q10-person-summary dt {
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+
+.q10-person-summary dd {
+  margin: 0.18rem 0 0;
+}
+
+.q10-person-indicators dd {
+  font:
+    700 clamp(1.12rem, 1.8vw, 1.6rem) / 1.12 Georgia,
+    serif;
+  font-variant-numeric: tabular-nums;
+  color: #284a3d;
+}
+
+.q10-person-history dt {
+  font-weight: 700;
+}
+
+.q10-person-history dd {
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .q10-person-photo-frame img {
+    animation: q10-person-portrait-in 180ms ease-out;
+  }
+}
+
+@keyframes q10-person-portrait-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

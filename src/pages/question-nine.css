@@ -1,0 +1,19 @@
+.q9-shell { max-width: 1180px; margin: 0 auto; color: #2b2924; }
+.q9-shell-head { padding: clamp(2rem, 5vw, 5rem) 0 2rem; border-bottom: 1px solid #988e7b; }
+.q9-shell-head span, .q9-shell-content > span { font-size: .74rem; letter-spacing: .18em; text-transform: uppercase; color: #70634e; }
+.q9-shell-head h1 { font-family: Georgia, serif; font-weight: 400; font-size: clamp(2.4rem, 5vw, 4.5rem); margin: .6rem 0; }
+.q9-shell-head p { max-width: 48rem; line-height: 1.6; }
+.q9-shell button:focus-visible { outline: 2px solid #713d32; outline-offset: 3px; }
+.q9-shell-filters { padding: 1.5rem; margin: 2rem 0; background: #f3efe6; border: 1px solid #d8ceba; }
+.q9-shell-filters h2 { font: 400 1.4rem Georgia, serif; margin: 0 0 1rem; }
+.q9-shell-filters > div { display: flex; flex-wrap: wrap; gap: 1rem; }
+.q9-shell-filters label { display: grid; gap: .4rem; min-width: 145px; flex: 1; font-size: .82rem; }
+.q9-search-filter { display: grid; align-content: start; gap: .4rem; min-width: min(100%, 145px); flex: 1; }
+.q9-search-filter .choice-label { color: inherit; font: inherit; font-size: .82rem; }
+.q9-search-filter .party-select-trigger { background: #fffdf8; color: #2b2924; border-color: #a9a08e; }
+.q9-shell-filters select, .q9-shell-filters input { width: 100%; padding: .7rem; border: 1px solid #a9a08e; background: #fffdf8; color: #2b2924; }
+.q9-shell-filters p { font-size: .82rem; margin-bottom: 0; }
+.q9-shell-content { min-height: 280px; padding: 2rem 0 4rem; }
+.q9-shell-content h2 { font: 400 clamp(2rem, 4vw, 3rem) Georgia, serif; margin: .6rem 0; }
+.q9-shell-pending { max-width: 48rem; border-left: 3px solid #a4967c; padding: 1rem 1.25rem; background: #f5f1e9; margin-top: 2rem; }
+.q9-shell-content button { padding: .8rem 1rem; border: 1px solid #713d32; color: #713d32; background: transparent; cursor: pointer; }

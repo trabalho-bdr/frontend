@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { questao1Agregados, sampleCandidates } from '../src/data/questao1Snapshot.js';
+import { questao1Agregados, sampleCandidates } from './fixtures/legacy/questao1Snapshot.js';
 import { fetchQuestao1Overview, fetchQuestao1Ranking, fetchQuestao1Dispersao } from '../src/data/questao1Client.js';
 
 test('agregados de 2024 para Vereador possuem valores nominais e divisão exata', () => {
@@ -23,7 +23,7 @@ test('série temporal preserva anos compatíveis sem misturar cargos', () => {
   assert.deepEqual(depFed.serie_temporal.map(s => s.ano), [2018, 2022]);
 });
 
-test('ranking ordena por custo_voto com votos estritamente positivos', async () => {
+test('ranking indisponível não apresenta candidaturas arquivadas por custo_voto', async () => {
   const res = await fetchQuestao1Ranking({
     ano: 2024,
     cargo: 'VEREADOR',
@@ -32,7 +32,7 @@ test('ranking ordena por custo_voto com votos estritamente positivos', async () 
     limit: 5
   });
 
-  assert.ok(res.rows.length > 0);
+  assert.equal(res.source,'unavailable');assert.deepEqual(res.rows,[]);
   // Todos os itens ordenados por custo_voto devem ter votos > 0
   for (const row of res.rows) {
     if (row.custo_voto != null) {
@@ -49,7 +49,7 @@ test('ranking ordena por custo_voto com votos estritamente positivos', async () 
   }
 });
 
-test('ranking ordena por maior despesa total', async () => {
+test('ranking indisponível não apresenta despesas arquivadas', async () => {
   const res = await fetchQuestao1Ranking({
     ano: 2024,
     cargo: 'VEREADOR',
@@ -58,7 +58,7 @@ test('ranking ordena por maior despesa total', async () => {
     limit: 5
   });
 
-  assert.ok(res.rows.length > 0);
+  assert.equal(res.source,'unavailable');assert.deepEqual(res.rows,[]);
   for (let i = 0; i < res.rows.length - 1; i++) {
     const cur = res.rows[i].gastos || 0;
     const prox = res.rows[i + 1].gastos || 0;
@@ -79,15 +79,27 @@ test('filtro de eleitos não inclui não eleitos nem suplentes', async () => {
   }
 });
 
-test('dispersão retorna pontos com medianas e estatística de correlação', async () => {
+test('dispersão indisponível não inventa pontos ou estatística', async () => {
   const res = await fetchQuestao1Dispersao({
     ano: 2024,
     cargo: 'VEREADOR'
   });
 
-  assert.ok(res.pontos.length > 0);
-  assert.ok(res.medianas.gastos > 0);
-  assert.ok(res.medianas.votos > 0);
-  assert.ok(res.correlacao.r_log != null);
-  assert.ok(res.correlacao.aviso_causalidade.includes('NÃO'));
+  assert.equal(res.source,'unavailable');assert.deepEqual(res.pontos,[]);assert.deepEqual(res.correlacao,{});
 });
+
+import { readFileSync } from 'node:fs';
+import { fetchQuestao1Dossie } from '../src/data/questao1Client.js';
+
+test('dossiê sem conexão não inventa distribuições nem transforma amostras em outros cargos', async () => {
+  const res = await fetchQuestao1Dossie({ ano: 2024, cargo: 'VEREADOR' });
+  assert.equal(res.source,'unavailable');
+  assert.deepEqual(res.por_partido,[]);
+  assert.deepEqual(res.histograma_eleitos,[]);
+  assert.deepEqual(res.pontos_dispersao,[]);
+  const federal=await fetchQuestao1Dispersao({ano:2022,cargo:'DEPUTADO FEDERAL'});
+  assert.deepEqual(federal.pontos,[]);
+  const municipal=await fetchQuestao1Overview({ano:2024,cargo:'VEREADOR',municipioId:'2304400'});
+  assert.equal(municipal.source,'unavailable');
+});
+
