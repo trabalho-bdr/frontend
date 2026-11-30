@@ -3,11 +3,13 @@ import test from 'node:test';
 import {
   allocate,
   amount,
+  electionYear,
   factorFor,
   knotPosition,
   seatLayout,
   trimLimit,
   trimMean,
+  yearStatus,
 } from '../src/features/questions/q01_custo_cadeira/story/costStory.js';
 
 test('distribui cem pontos pelo maior resto com desempate estável', () => {
@@ -47,4 +49,16 @@ test('compara zero, empates e dados indisponíveis no cabo de guerra', () => {
   assert.equal(knotPosition(0, 0), 50);
   assert.equal(knotPosition(150, 50), 25);
   assert.equal(knotPosition(null, 1), null);
+});
+test('preserva ano compatível mesmo sem registros e escolhe o último ano observado quando troca de ciclo', () => {
+  assert.equal(electionYear([2018, 2022, 2026], [2018, 2022], 2026), 2026);
+  assert.equal(electionYear([2018, 2022, 2026], [2018, 2022], 2024), 2022);
+  assert.equal(electionYear([2018, 2022, 2026], [], 2024, [2018, 2022, 2024]), 2022);
+  assert.equal(electionYear([2020, 2024], [2020, 2024], 2022), 2024);
+});
+
+test('distingue ano ausente do banco, cargo sem registros e ano disponível', () => {
+  assert.match(yearStatus(2026, [2022], [2022, 2024]), /incorporado/);
+  assert.match(yearStatus(2022, [], [2022, 2024]), /Cargo sem registros/);
+  assert.equal(yearStatus(2022, [2022], [2022, 2024]), '');
 });

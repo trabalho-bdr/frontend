@@ -1,10 +1,10 @@
 WITH contests AS (
  SELECT c.*,e.ano,UPPER(e.cargo) cargo,e.data data_eleicao,
- ROW_NUMBER() OVER(PARTITION BY COALESCE(c.id_candidato,c.id_candidatura),e.ano,UPPER(e.cargo),c.uf,
+ ROW_NUMBER() OVER(PARTITION BY COALESCE(c.id_candidato,c.id_candidatura),e.ano,UPPER(e.cargo),__SQL_fragment_10__,
  CASE WHEN UPPER(e.cargo) IN ('VEREADOR','PREFEITO') THEN c.id_municipio ELSE '' END
  ORDER BY e.turno DESC,c.id_candidatura) contest_rank
  FROM __SQL_fragment_0__.main.Candidatura c JOIN __SQL_fragment_1__.main.Eleicao e USING(id_eleicao)
- WHERE e.ano BETWEEN 2002 AND __SQL_fragment_8__ AND c.uf IN ('CE','MA','MS','RJ','RN','RS')
+ WHERE e.ano BETWEEN 2002 AND __SQL_fragment_8__ AND (__SQL_fragment_9__)
  AND e.tipo_eleicao NOT ILIKE '%SUPLEMENTAR%'
  __SQL_fragment_6__
 ), last_results AS (

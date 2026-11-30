@@ -4,15 +4,20 @@ from pathlib import Path
 from unittest.mock import patch
 
 import duckdb
+from fastapi import HTTPException
 
 from questions.q01_custo_cadeira import service
 from questions.shared.context import ResearchContext
+
+REAL_STORY_BASE = service.STORY_BASE
 
 
 class CostDistributionTests(unittest.TestCase):
     def setUp(self):
         self.con = duckdb.connect()
         self.addCleanup(self.con.close)
+        self.con.execute(f"ATTACH ':memory:' AS {service.DB}")
+        self.con.execute(f"CREATE TABLE {service.DB}.main.Eleicao AS SELECT * FROM (VALUES (2024), (2026)) t(ano)")
         self.con.execute("""
             CREATE TABLE candidates(
                 id VARCHAR, nome VARCHAR, ano INT, cargo VARCHAR, uf VARCHAR, municipio_id VARCHAR,
@@ -63,3 +68,50 @@ class CostDistributionTests(unittest.TestCase):
         self.assertEqual(data["inflation"], {})
         empty = service.distribution(2026, "DEPUTADO ESTADUAL", "RN", "", "", self.context)
         self.assertIsNone(empty["summary"])
+
+    def test_calendar_and_territory_for_each_office(self):
+        for office, years in service.STORY_YEARS.items():
+            for year in years:
+                with self.subTest(office=office, year=year):
+                    scope = service.story_scope(year, office, "CE", "P", "10")
+                    self.assertEqual(scope["ano"], year)
+                    self.assertEqual(scope["uf"], "" if office == "PRESIDENTE" else "CE")
+                    self.assertEqual(scope["municipio"], "10" if office in service.MUNICIPAL_OFFICES else "")
+            with self.assertRaises(HTTPException):
+                service.story_scope(2024 if 2024 not in years else 2026, office, "")
+        for office in ("VICE-PRESIDENTE", "VICE-GOVERNADOR", "VICE-PREFEITO", "1º SUPLENTE SENADOR", "DEPUTADO DISTRITAL"):
+            with self.assertRaises(HTTPException):
+                service.story_scope(2022, office, "")
+
+    def test_prefeito_uses_city_scope_and_zero_winners_have_no_ratio(self):
+        self.con.execute("INSERT INTO candidates SELECT 'P' || id, nome, ano, 'PREFEITO', uf, municipio_id, municipio, partido, votos, situacao, situacao_registro, gastos FROM candidates WHERE cargo='VEREADOR'")
+        options = service.story_options(2024, "PREFEITO", "CE", "11", self.context)
+        self.assertEqual(len(options["municipios"]), 2)
+        data = service.distribution(2024, "PREFEITO", "CE", "P", "11", self.context)
+        self.assertEqual(data["summary"]["total"], 0)
+        self.assertIsNone(data["summary"]["valor"])
+        self.assertEqual(len(data["municipios"]), 2)
+
+    def test_presidential_base_counts_national_ticket_once_and_excludes_uf_replicas(self):
+        db = service.DB + ".main"
+        self.con.execute(f"DROP TABLE {db}.Eleicao")
+        self.con.execute(f"""
+            CREATE TABLE {db}.Eleicao(id_eleicao VARCHAR, ano INT, cargo VARCHAR, data DATE, turno INT, tipo_eleicao VARCHAR);
+            CREATE TABLE {db}.Candidatura(id_candidatura VARCHAR, id_candidato VARCHAR, id_eleicao VARCHAR, uf VARCHAR, id_municipio VARCHAR, id_partido VARCHAR, nome_urna VARCHAR, numero_urna INT, escolaridade_candidatura VARCHAR, situacao_registro VARCHAR, patrimonio DOUBLE, gastos_campanha_total DOUBLE, sequencial VARCHAR);
+            CREATE TABLE {db}.Resultado_Candidatura(id_candidatura VARCHAR, turno INT, resultado VARCHAR, votos INT);
+            CREATE TABLE {db}.Candidato(id_candidato VARCHAR, nome_civil VARCHAR, genero VARCHAR, raca VARCHAR, ocupacao VARCHAR, dt_nascimento DATE);
+            CREATE TABLE {db}.Partido(id_partido VARCHAR, sigla VARCHAR);
+            CREATE TABLE {db}.Municipio(id_municipio VARCHAR, nome VARCHAR);
+            INSERT INTO {db}.Eleicao VALUES
+                ('a',2022,'PRESIDENTE','2022-10-02',1,'ORDINARIA'),
+                ('b',2022,'PRESIDENTE','2022-10-30',2,'ORDINARIA'),
+                ('v',2022,'VICE-PRESIDENTE','2022-10-30',2,'ORDINARIA');
+            INSERT INTO {db}.Candidatura (id_candidatura,id_candidato,id_eleicao,uf,gastos_campanha_total) VALUES
+                ('1','p','a','BR',100),('2','p','b','BRASIL',150),('3','p','b','CE',999),
+                ('4','outro','a','BR',50),('5','vice','v','BR',1000);
+            INSERT INTO {db}.Resultado_Candidatura VALUES ('2',2,'ELEITO',60),('4',1,'NAO ELEITO',30);
+        """)
+        with patch.object(service, "STORY_BASE", REAL_STORY_BASE):
+            result = service.distribution(2022, "PRESIDENTE", "CE", "", "10", self.context)
+        self.assertEqual((result["summary"]["candidaturas"], result["summary"]["eleitos"], result["summary"]["valor"]), (2, 1, 200))
+        self.assertEqual(result["municipios"] + result["estados"], [])

@@ -39,7 +39,10 @@ def available_table(name):
 
 # One record per person, contest and year, taking the last observed round.
 # Attributes in Candidato have no historical reference: the API identifies that limitation.
-def catalog_base(contest_filter="", result_filter="", last_year=2024):
+def catalog_base(
+    contest_filter="", result_filter="", last_year=2024,
+    *, territory="c.uf IN ('CE','MA','MS','RJ','RN','RS')", contest_uf="c.uf",
+):
     return query_sql(
         "catalog/sql/catalogo_definitions_01.sql",
         fragment_0=DB,
@@ -51,6 +54,8 @@ def catalog_base(contest_filter="", result_filter="", last_year=2024):
         fragment_6=contest_filter,
         fragment_7=result_filter,
         fragment_8=int(last_year),
+        fragment_9=territory,
+        fragment_10=contest_uf,
     )
 
 

@@ -1,20 +1,20 @@
-import { amount, factorFor, money, pct, share } from './costStory.js';
+import { amount, factorFor, money, pct, share, yearStatus } from './costStory.js';
 
-export default function PriceTags({ years, rows, available, inflation, real }) {
+export default function PriceTags({ years, rows, available, databaseYears, inflation, real }) {
   return (
     <ul className="cs-tag-row">
       {years.map((year, index) => {
         const row = rows.find((entry) => entry.ano === year);
         const factor = factorFor(inflation, year, real);
-        const message = !available.includes(year)
-          ? 'Ano indisponível no acervo para este cargo.'
-          : !row
+        const message =
+          yearStatus(year, available, databaseYears) ||
+          (!row
             ? 'Sem registros no recorte.'
             : row.valor == null
               ? 'Custo agregado indisponível neste recorte.'
               : factor === null
                 ? 'Correção monetária indisponível.'
-                : null;
+                : null);
         return (
           <li
             key={year}

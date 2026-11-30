@@ -1,14 +1,27 @@
 import json
 from catalogo import catalog_base
+from core.config import DB
 from core.sql import query_sql
 from fastapi import HTTPException
-from questions.shared.scope import PROPORTIONAL, candidate_scope, scope_filter
+from questions.shared.scope import candidate_scope, scope_filter
 
+MUNICIPAL_OFFICES = ("PREFEITO", "VEREADOR")
+EXECUTIVE_OFFICES = ("PRESIDENTE", "GOVERNADOR", "PREFEITO")
 STORY_YEARS = {
-    office: (2020, 2024) if office == "VEREADOR" else (2018, 2022, 2026)
-    for office in PROPORTIONAL
+    **dict.fromkeys(
+        ("PRESIDENTE", "GOVERNADOR", "SENADOR", "DEPUTADO FEDERAL", "DEPUTADO ESTADUAL"),
+        (2018, 2022, 2026),
+    ),
+    **dict.fromkeys(MUNICIPAL_OFFICES, (2020, 2024)),
 }
-STORY_BASE = catalog_base(last_year=max(year for years in STORY_YEARS.values() for year in years))
+STORY_BASE = catalog_base(
+    last_year=max(year for years in STORY_YEARS.values() for year in years),
+    territory=(
+        "(UPPER(e.cargo) <> 'PRESIDENTE' AND c.uf IN ('CE','MA','MS','RJ','RN','RS')) OR "
+        "(UPPER(e.cargo) = 'PRESIDENTE' AND UPPER(TRIM(c.uf)) IN ('BR','BRASIL'))"
+    ),
+    contest_uf="CASE WHEN UPPER(e.cargo) = 'PRESIDENTE' THEN 'BR' ELSE c.uf END",
+)
 SQL = "questions/q01_custo_cadeira/sql/"
 
 
@@ -59,7 +72,11 @@ def municipalities(f, context):
 def story_scope(ano, cargo, uf, partido="", municipio=""):
     cargo = cargo.strip().upper()
     if cargo not in STORY_YEARS or (ano is not None and ano not in STORY_YEARS[cargo]):
-        raise HTTPException(422, "Escolha um cargo legislativo e um ano eleitoral compatível.")
+        raise HTTPException(422, "Escolha um cargo e um ano eleitoral compatível.")
+    if cargo == "PRESIDENTE":
+        uf, municipio = "", ""
+    elif cargo not in MUNICIPAL_OFFICES or not uf.strip():
+        municipio = ""
     # A validação comum mantém território e textos. O calendário da reportagem inclui 2026.
     return {**scope_filter(None, cargo, uf, partido, municipio), "ano": ano}
 
@@ -74,15 +91,26 @@ def story_options(ano, cargo, uf, municipio, context):
         elections = story_query({}, context, "story_elections")
         return {
             "anos_por_cargo": STORY_YEARS,
+            "cargos_municipais": MUNICIPAL_OFFICES,
+            "cargos_executivos": EXECUTIVE_OFFICES,
+            "anos_no_banco": [
+                row["ano"]
+                for row in context.query(
+                    query_sql(SQL + "story_database_years.sql", fragment_0=DB), ()
+                )
+            ],
             "eleicoes": [row for row in elections if row["ano"] in STORY_YEARS.get(row["cargo"], ())],
         }
     f = story_scope(ano, cargo, uf, municipio=municipio)
-    rows = story_query({**f, "municipio": ""}, context, "story_options")
+    rows = (
+        story_query({**f, "municipio": ""}, context, "story_options")
+        if f["uf"] and f["cargo"] in MUNICIPAL_OFFICES else []
+    )
     return {
         "municipios": [
             {"id": row["id"], "nome": row["nome"]}
             for row in rows if row["tipo"] == "municipio"
-        ] if f["uf"] and cargo.strip().upper() == "VEREADOR" else [],
+        ],
         "partidos": [
             row["nome"] for row in story_query(f, context, "story_parties") if row["nome"]
         ],
@@ -106,10 +134,14 @@ def distribution(ano, cargo, uf, partido, municipio, context):
     selected = next((row for row in series if row["ano"] == ano), None)
     ipca = context.data_path / "ipca.json"
     cities = []
-    if f["cargo"] == "VEREADOR":
+    if f["cargo"] in MUNICIPAL_OFFICES:
         cities = story_query({**f, "municipio": ""}, context, "story_cities")
-        for city in cities:
-            city["valor"] = ratio(city["total"], city["eleitos"])
+    states = (
+        story_query({**f, "uf": ""}, context, "story_states")
+        if f["cargo"] not in (*MUNICIPAL_OFFICES, "PRESIDENTE") else []
+    )
+    for territory in cities + states:
+        territory["valor"] = ratio(territory["total"], territory["eleitos"])
     return {
         "rows": series,
         "summary": selected,
@@ -119,4 +151,5 @@ def distribution(ano, cargo, uf, partido, municipio, context):
         "assentos": story_query(f, context, "story_seats") if selected else [],
         "concentracao": story_query(f, context, "service_distribution_03")[0] if selected else None,
         "municipios": cities,
+        "estados": states,
     }

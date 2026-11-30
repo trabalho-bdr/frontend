@@ -76,3 +76,17 @@ export function knotPosition(left, right) {
   if (!Number.isFinite(left) || !Number.isFinite(right)) return null;
   return left === right ? 50 : 100 * (right / (left + right));
 }
+export function electionYear(years, available, selected, databaseYears = available) {
+  return years.includes(Number(selected))
+    ? Number(selected)
+    : ([...years].reverse().find((year) => available.includes(year)) ??
+        [...years].reverse().find((year) => databaseYears.includes(year)) ??
+        years.at(-1));
+}
+
+export function yearStatus(year, available, databaseYears) {
+  if (available.includes(year)) return '';
+  return databaseYears.includes(year)
+    ? 'Cargo sem registros neste ano'
+    : 'Ano ainda não incorporado ao acervo';
+}

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import SearchSelect from '../../../../catalog/SearchSelect.jsx';
 import { amount, int, knotPosition, money, pct, share } from './costStory.js';
 
-export default function CityDuel({ cities, factor, unit, municipality }) {
+export default function CityDuel({ cities, factor, unit, municipality, statewide = false }) {
   const cityId = (city) => `${city.uf}:${city.id}`;
   const [left, setLeft] = useState(() =>
     cityId(cities.find((city) => String(city.id) === municipality) || cities[0]),
@@ -12,7 +12,7 @@ export default function CityDuel({ cities, factor, unit, municipality }) {
   const b = cities.find((city) => cityId(city) === right);
   const options = cities.map((city) => ({
     value: cityId(city),
-    label: `${city.nome} · ${city.uf}`,
+    label: statewide ? city.uf : `${city.nome} · ${city.uf}`,
   }));
   const position = knotPosition(amount(a.valor, factor), amount(b.valor, factor));
 
@@ -20,19 +20,20 @@ export default function CityDuel({ cities, factor, unit, municipality }) {
     <div className="cs-duel">
       {municipality && (
         <p className="cs-note">
-          Esta comparação amplia o recorte municipal para incluir outras cidades da UF. Ano, cargo,
-          UF e partido continuam os mesmos.
+          {statewide
+            ? 'Esta comparação amplia o recorte para outras UFs do acervo, mantendo ano, cargo e partido.'
+            : 'Esta comparação inclui outras cidades da UF, mantendo ano, cargo e partido.'}
         </p>
       )}
       <div className="cs-duel-pick">
         <SearchSelect
-          label="Cidade A"
+          label={statewide ? 'UF A' : 'Cidade A'}
           value={left}
           options={options.filter((option) => option.value !== right)}
           onChange={setLeft}
         />
         <SearchSelect
-          label="Cidade B"
+          label={statewide ? 'UF B' : 'Cidade B'}
           value={right}
           options={options.filter((option) => option.value !== left)}
           onChange={setRight}
@@ -55,9 +56,7 @@ export default function CityDuel({ cities, factor, unit, municipality }) {
       <div className="cs-city-stats">
         {[a, b].map((city) => (
           <div key={cityId(city)}>
-            <h3>
-              {city.nome} · {city.uf}
-            </h3>
+            <h3>{statewide ? city.uf : `${city.nome} · ${city.uf}`}</h3>
             <dl>
               <dt>Despesas conhecidas</dt>
               <dd>{money(amount(city.total, factor))}</dd>
