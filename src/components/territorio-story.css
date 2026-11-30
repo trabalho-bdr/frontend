@@ -1,0 +1,1178 @@
+/* ==========================================================================
+   Territórios e Eleições (Q3) — Faixas Municipais, Adesivos, Partidos e Mapa
+   ========================================================================== */
+
+.theme-section-story > .money-threads {
+  max-width: 1140px;
+  margin: 0 auto 14px;
+  gap: 8px;
+}
+
+.theme-section-story > .money-threads button {
+  min-height: 44px;
+  padding: 10px 14px;
+  box-shadow: none;
+  border-width: 1px;
+  border-radius: 6px;
+}
+
+.theme-section-story > .money-threads strong {
+  font-size: 13px;
+}
+
+.tr-page {
+  --tr-paper: var(--br-paper, #f3e5c8);
+  --tr-sheet: var(--br-white, #fffcf5);
+  --tr-cream: #f8efdb;
+  --tr-board: #eadbc0;
+  --tr-ink: #172b2a;
+  --tr-muted: #566866;
+  --tr-rule: #cfc1a6;
+  --tr-green: var(--br-green, #176b50);
+  --tr-blue: var(--br-blue, #174a8b);
+  --tr-gold: #e9b931;
+  --tr-orange: #d96b3b;
+  --tr-red: var(--br-red, #c84d38);
+  --tr-display: 'Barlow Condensed', Impact, sans-serif;
+  --tr-body: 'DM Sans', system-ui, sans-serif;
+
+  max-width: 1140px;
+  margin: 0 auto;
+  padding: 8px 0 48px;
+  color: var(--tr-ink);
+  font: 16px/1.5 var(--tr-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.tr-page *,
+.tr-page *::before,
+.tr-page *::after {
+  box-sizing: border-box;
+}
+
+.tr-page :is(h1, h2, h3, h4) {
+  font-family: var(--tr-display);
+  margin: 0;
+  line-height: 1.04;
+  color: var(--tr-ink);
+}
+
+.tr-page p {
+  margin: 0;
+}
+
+.tr-page :is(button, select, input) {
+  font: inherit;
+  color: inherit;
+}
+
+.tr-page button {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.tr-page :is(button, a, select, input, summary):focus-visible {
+  outline: 3px solid var(--tr-red);
+  outline-offset: 3px;
+}
+
+/* ── Etiquetas e Status ── */
+
+.tr-kicker {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--tr-green);
+  margin-bottom: 4px;
+}
+
+.tr-hint {
+  font-size: 13.5px;
+  color: var(--tr-muted);
+}
+
+.tr-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 0;
+  padding: 14px 18px;
+  background: var(--tr-sheet);
+  border: 1px dashed var(--tr-rule);
+  border-radius: 10px;
+  font-size: 14px;
+  color: var(--tr-muted);
+}
+
+.tr-status.is-error {
+  color: #9e3120;
+  border-color: var(--tr-red);
+}
+
+.tr-status button {
+  margin-left: auto;
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid currentColor;
+  background: var(--tr-sheet);
+  font-weight: 600;
+}
+
+.tr-pulse {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--tr-green);
+  animation: tr-pulse 1s ease-in-out infinite alternate;
+}
+
+@keyframes tr-pulse {
+  from {
+    opacity: 0.25;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ── Cabeçalho ── */
+
+.tr-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px 24px;
+  padding: 16px 0 22px;
+  border-bottom: 2px solid var(--tr-green);
+}
+
+.tr-header h1 {
+  font-size: clamp(36px, 4.8vw, 56px);
+  font-weight: 800;
+  max-width: 26ch;
+}
+
+.tr-header h1 em {
+  font-style: normal;
+  color: var(--tr-orange);
+}
+
+.tr-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tr-nav a {
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: var(--tr-sheet);
+  border: 1px solid var(--tr-rule);
+  color: var(--tr-ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+
+.tr-nav a:hover {
+  background: var(--tr-gold);
+  border-color: var(--tr-ink);
+}
+
+/* ── Controles Gerais (Tabs, Pills) ── */
+
+.tr-tabs,
+.tr-pills {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  background: var(--tr-board);
+  border-radius: 999px;
+}
+
+.tr-tabs button,
+.tr-pills button {
+  padding: 7px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.tr-tabs button[aria-selected='true'] {
+  background: var(--tr-green);
+  color: #fff;
+}
+
+.tr-pills button[aria-selected='true'] {
+  background: var(--tr-blue);
+  color: #fff;
+}
+
+.tr-uf-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tr-uf-pills button {
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--tr-rule);
+  background: var(--tr-sheet);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.tr-uf-pills button[aria-checked='true'] {
+  background: var(--tr-green);
+  border-color: var(--tr-green);
+  color: #fff;
+}
+
+/* ── 1. Panorama em 3 Colunas (Pequenas × Médias × Grandes) ── */
+
+.tr-panorama {
+  padding: 24px 0 8px;
+}
+
+.tr-pano-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px 16px;
+  margin-bottom: 18px;
+}
+
+.tr-band-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.tr-band-card {
+  display: flex;
+  flex-direction: column;
+  padding: 22px;
+  background: var(--tr-sheet);
+  border: 1px solid var(--tr-rule);
+  border-radius: 14px;
+  box-shadow: 0 4px 14px rgba(23, 43, 42, 0.05);
+}
+
+.tr-band-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.tr-tier-badge {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  color: var(--tr-green);
+  margin-bottom: 3px;
+}
+
+.tr-band-top h3 {
+  font-size: 27px;
+  font-weight: 800;
+}
+
+.tr-band-top small {
+  display: block;
+  font-size: 13px;
+  color: var(--tr-muted);
+  margin-top: 2px;
+}
+
+.tr-city-count {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--tr-cream);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--tr-muted);
+  white-space: nowrap;
+}
+
+.tr-abstention-box {
+  padding: 14px;
+  background: var(--tr-cream);
+  border-radius: 12px;
+  margin-bottom: 16px;
+}
+
+.tr-abs-nums {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin-bottom: 10px;
+}
+
+.tr-abs-nums span {
+  flex-basis: 100%;
+  font-size: 12.5px;
+  color: var(--tr-muted);
+}
+
+.tr-abs-nums strong {
+  font-family: var(--tr-display);
+  font-size: 40px;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--tr-ink);
+}
+
+.tr-abs-nums small {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--tr-orange);
+}
+
+.tr-voter-dots {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 6px;
+  margin: 8px 0;
+}
+
+.tr-voter-dots i {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #cfd9d2;
+}
+
+.tr-voter-dots i.is-absent {
+  background: var(--tr-orange);
+  box-shadow: inset 0 0 0 1.5px #fff;
+}
+
+.tr-dots-caption {
+  display: block;
+  font-size: 11.5px;
+  color: var(--tr-muted);
+}
+
+/* Praguinhas de cada faixa */
+.tr-band-parties {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px dashed var(--tr-rule);
+}
+
+.tr-mini-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--tr-muted);
+  margin-bottom: 10px;
+}
+
+.tr-mini-stickers {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.tr-round-sticker {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 3.5px solid #fff;
+  background:
+    radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.22), transparent 45%),
+    var(--party-color, var(--tr-blue));
+  color: var(--party-ink, #fff);
+  box-shadow: 0 3px 8px rgba(25, 18, 6, 0.18);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  transform: rotate(var(--tilt, 0deg));
+  transition: transform 0.18s ease;
+}
+
+.tr-round-sticker:hover {
+  transform: rotate(0deg) scale(1.08);
+}
+
+.tr-round-sticker b {
+  font-family: var(--tr-display);
+  font-size: 15px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.tr-round-sticker small {
+  font-size: 11px;
+  font-weight: 700;
+  margin-top: 2px;
+}
+
+.tr-insight-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin-top: 18px;
+  padding: 12px 16px;
+  background: var(--tr-sheet);
+  border: 1px solid var(--tr-rule);
+  border-left: 4px solid var(--tr-green);
+  border-radius: 10px;
+  font-size: 14.5px;
+}
+
+.tr-pill-highlight {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #e6f4ee;
+  color: var(--tr-green);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+
+/* ── Blocos e Colunas ── */
+
+.tr-block {
+  padding-top: 52px;
+  scroll-margin-top: 72px;
+}
+
+.tr-block-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px 24px;
+  margin-bottom: 20px;
+}
+
+.tr-block-head h3 {
+  font-size: clamp(28px, 3.4vw, 40px);
+  font-weight: 800;
+}
+
+.tr-two-col-wide {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(290px, 0.85fr);
+  gap: 22px;
+  align-items: stretch;
+}
+
+.tr-two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  align-items: stretch;
+}
+
+.tr-surface-box {
+  padding: 24px;
+  background: var(--tr-sheet);
+  border: 1px solid var(--tr-rule);
+  border-radius: 14px;
+}
+
+.tr-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding-bottom: 18px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid var(--tr-rule);
+}
+
+.tr-uf-select {
+  min-height: 38px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--tr-rule);
+  background: var(--tr-cream);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.tr-box-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--tr-muted);
+}
+
+/* ── 2. Mural de Adesivos dos 6 Estados ── */
+
+.tr-state-board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  padding: 24px;
+  background:
+    radial-gradient(circle, rgba(23, 43, 42, 0.06) 1px, transparent 1.5px) 0 0 / 16px 16px,
+    var(--tr-board);
+  border-radius: 14px;
+  align-items: center;
+}
+
+.tr-uf-sticker {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 18px 10px 14px;
+  background: var(--tr-sheet);
+  border: 4px solid #fff;
+  border-radius: 16px;
+  box-shadow: 0 4px 10px rgba(30, 22, 8, 0.14);
+  transform: rotate(var(--tilt, 0deg));
+  transition: transform 0.18s ease;
+}
+
+.tr-uf-sticker:hover {
+  transform: rotate(0deg) scale(1.05);
+  z-index: 2;
+}
+
+.tr-uf-sticker.is-selected {
+  outline: 3px solid var(--tr-blue);
+  outline-offset: 2px;
+  z-index: 3;
+}
+
+.tr-uf-sticker.is-high {
+  background: #fff5ea;
+}
+
+.tr-uf-sticker.is-low {
+  background: #f4fbf7;
+}
+
+.tr-uf-tag {
+  position: absolute;
+  top: -11px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  font-style: normal;
+  white-space: nowrap;
+}
+
+.tr-uf-sticker.is-high .tr-uf-tag {
+  background: var(--tr-orange);
+  color: #fff;
+}
+
+.tr-uf-sticker.is-low .tr-uf-tag {
+  background: var(--tr-green);
+  color: #fff;
+}
+
+.tr-uf-sticker b {
+  font-family: var(--tr-display);
+  font-size: 30px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.tr-uf-sticker strong {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--tr-ink);
+}
+
+.tr-uf-sticker small {
+  font-size: 11.5px;
+  color: var(--tr-muted);
+}
+
+/* Card lateral do Estado */
+.tr-side-card {
+  display: flex;
+  flex-direction: column;
+  padding: 22px;
+  background: var(--tr-sheet);
+  border: 1px solid var(--tr-rule);
+  border-radius: 14px;
+}
+
+.tr-side-card h4 {
+  font-size: 26px;
+  font-weight: 800;
+  margin-bottom: 12px;
+}
+
+.tr-side-compare {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--tr-cream);
+  border-radius: 8px;
+  font-size: 14px;
+  margin-bottom: 16px;
+}
+
+.tr-tier-bars {
+  list-style: none;
+  margin: 0 0 18px;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.tr-tb-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13.5px;
+  margin-bottom: 5px;
+}
+
+.tr-tb-track {
+  height: 10px;
+  background: var(--tr-cream);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.tr-tb-track i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--tr-orange);
+}
+
+.tr-primary-btn {
+  margin-top: auto;
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 8px;
+  border: 0;
+  background: var(--tr-green);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* ── 3. Partidos pelo Território ── */
+
+.tr-legend-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.tr-band-key {
+  font-size: 11.5px;
+  color: var(--tr-muted);
+}
+
+.tr-band-key i {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--tr-board);
+  font-style: normal;
+  font-weight: 700;
+  font-size: 10.5px;
+  color: var(--tr-ink);
+}
+
+.tr-party-compare-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.tr-party-compare-list button {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--tr-cream);
+  border-radius: 10px;
+  background: transparent;
+  text-align: left;
+}
+
+.tr-party-compare-list button:hover,
+.tr-party-compare-list button.is-selected {
+  background: var(--tr-cream);
+  border-color: var(--tr-rule);
+}
+
+.tr-party-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: var(--party-color, var(--tr-blue));
+  color: var(--party-ink, #fff);
+  font-family: var(--tr-display);
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.tr-three-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.tr-step-cell {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 5px;
+}
+
+.tr-step-cell small {
+  font-size: 11px;
+  color: var(--tr-muted);
+}
+
+.tr-step-cell i {
+  height: 9px;
+  background: #e8dec8;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.tr-step-cell b {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--party-color, var(--tr-blue));
+}
+
+.tr-step-cell strong {
+  font-size: 12.5px;
+}
+
+/* Spotlight do Partido */
+.tr-party-spotlight {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 22px;
+  background: var(--tr-cream);
+  border-radius: 14px;
+}
+
+.tr-ps-header {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.tr-big-sticker {
+  width: 74px;
+  height: 74px;
+  border-radius: 50%;
+  border: 4px solid #fff;
+  background:
+    radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.25), transparent 45%),
+    var(--party-color, var(--tr-blue));
+  color: var(--party-ink, #fff);
+  box-shadow: 0 4px 12px rgba(25, 18, 6, 0.2);
+  display: grid;
+  place-items: center;
+  transform: rotate(-4deg);
+}
+
+.tr-big-sticker b {
+  font-family: var(--tr-display);
+  font-size: 20px;
+  font-weight: 900;
+}
+
+.tr-ps-header h4 {
+  font-size: 30px;
+  font-weight: 900;
+}
+
+.tr-ps-header p {
+  font-size: 13.5px;
+  color: var(--tr-muted);
+}
+
+.tr-more-party-select {
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--tr-rule);
+  background: var(--tr-sheet);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.tr-ps-bands {
+  display: grid;
+  gap: 14px;
+}
+
+.tr-ps-row {
+  padding: 12px 14px;
+  background: var(--tr-sheet);
+  border-radius: 10px;
+}
+
+.tr-ps-row-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+  margin-bottom: 6px;
+}
+
+.tr-ps-bar {
+  height: 10px;
+  background: var(--tr-cream);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-bottom: 5px;
+}
+
+.tr-ps-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--party-color, var(--tr-blue));
+}
+
+.tr-ps-row small {
+  font-size: 12px;
+  color: var(--tr-muted);
+}
+
+/* ── 4. Mapa Interativo + Cartão-Postal Municipal ── */
+
+.tr-map-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tr-map-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.tr-back-map {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--tr-rule);
+  background: var(--tr-cream);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.tr-map-canvas {
+  background: #f6efe0;
+  border: 1px solid var(--tr-rule);
+  border-radius: 12px;
+  padding: 8px;
+  min-height: 310px;
+  display: grid;
+  place-items: center;
+}
+
+.tr-map-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.tr-map-svg path.is-clickable {
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+.tr-map-svg path.is-clickable:hover {
+  opacity: 0.82;
+}
+
+.tr-map-loading {
+  font-size: 14px;
+  color: var(--tr-muted);
+}
+
+.tr-map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  font-size: 12px;
+  color: var(--tr-muted);
+}
+
+.tr-map-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.tr-map-legend i {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.tr-extremes-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--tr-rule);
+}
+
+.tr-extremes-row small {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--tr-muted);
+  margin-bottom: 6px;
+}
+
+.tr-ext-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tr-ext-chips button {
+  padding: 5px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--tr-rule);
+  background: var(--tr-cream);
+  font-size: 12px;
+  text-align: left;
+}
+
+.tr-ext-chips button:hover {
+  border-color: var(--tr-ink);
+}
+
+/* Cartão-Postal da Cidade */
+.tr-postcard-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.tr-city-picker {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.tr-city-picker input,
+.tr-city-picker select {
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--tr-rule);
+  background: var(--tr-cream);
+  font-size: 14px;
+}
+
+.tr-postcard {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 22px;
+  background: var(--tr-cream);
+  border: 3px solid #fff;
+  border-radius: 14px;
+  box-shadow: 0 5px 16px rgba(25, 18, 6, 0.1);
+}
+
+.tr-postcard-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.tr-postal-stamp {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: var(--tr-green);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.tr-postcard-head h4 {
+  font-size: 34px;
+  font-weight: 900;
+}
+
+.tr-year-seal {
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1.5px dashed var(--tr-rule);
+  background: var(--tr-sheet);
+  font-family: var(--tr-display);
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.tr-postcard-highlights {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.tr-ph-box {
+  padding: 14px;
+  background: var(--tr-sheet);
+  border-radius: 10px;
+  border-left: 5px solid var(--party-color, var(--tr-blue));
+}
+
+.tr-ph-box.is-warm {
+  border-left-color: var(--tr-orange);
+}
+
+.tr-ph-box small {
+  display: block;
+  font-size: 12px;
+  color: var(--tr-muted);
+}
+
+.tr-ph-box strong {
+  display: block;
+  font-family: var(--tr-display);
+  font-size: 32px;
+  font-weight: 900;
+  line-height: 1.05;
+  margin: 3px 0;
+}
+
+.tr-ph-box span {
+  font-size: 12px;
+  color: var(--tr-muted);
+}
+
+.tr-postcard-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 16px;
+  margin: 0 0 18px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--tr-rule);
+}
+
+.tr-postcard-facts dt {
+  font-size: 12px;
+  color: var(--tr-muted);
+}
+
+.tr-postcard-facts dd {
+  margin: 2px 0 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.tr-open-city-btn {
+  margin-top: auto;
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 8px;
+  border: 0;
+  background: var(--tr-blue);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* ── Rodapé discreto ── */
+
+.tr-footer {
+  margin-top: 32px;
+  font-size: 13.5px;
+  color: var(--tr-muted);
+}
+
+.tr-footer summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.tr-footer p {
+  margin-top: 8px;
+  max-width: 76ch;
+}
+
+/* ── Responsivo ── */
+
+@media (max-width: 960px) {
+  .tr-band-grid,
+  .tr-two-col-wide,
+  .tr-two-col {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .tr-state-board {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tr-three-steps,
+  .tr-city-picker,
+  .tr-postcard-highlights,
+  .tr-postcard-facts,
+  .tr-extremes-row {
+    grid-template-columns: 1fr;
+  }
+
+  .tr-ps-header {
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+
+  .tr-more-party-select {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tr-page *,
+  .tr-page *::before,
+  .tr-page *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

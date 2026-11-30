@@ -368,24 +368,29 @@ export default function App() {
             <ThemeSection
               topic="mapa"
               active={story === 'lideranca' ? 'lideranca' : 'territorio'}
+              compact={story !== 'lideranca'}
               onGo={go}
             >
               <ResearchPage question={story === 'lideranca' ? 7 : 3} onGo={go} embedded />
-              <Explore title="Atlas · explorar outros indicadores do território">
-                <Atlas
-                  mode={mode}
-                  onResearch={goResearch}
-                  onGo={go}
-                  initialUf={route.context?.q1_uf || ''}
-                  initialMunicipio={route.context?.q1_municipioId || ''}
-                  initialMunicipioNome={route.context?.q1_municipioNome || ''}
-                />
-              </Explore>
-              <div className="research-actions">
-                <button onClick={() => go('descobertas', '', 'mapa')}>
-                  Conferir rankings do acervo →
-                </button>
-              </div>
+              {story === 'lideranca' && (
+                <>
+                  <Explore title="Atlas · explorar outros indicadores do território">
+                    <Atlas
+                      mode={mode}
+                      onResearch={goResearch}
+                      onGo={go}
+                      initialUf={route.context?.q1_uf || ''}
+                      initialMunicipio={route.context?.q1_municipioId || ''}
+                      initialMunicipioNome={route.context?.q1_municipioNome || ''}
+                    />
+                  </Explore>
+                  <div className="research-actions">
+                    <button onClick={() => go('descobertas', '', 'mapa')}>
+                      Conferir rankings do acervo →
+                    </button>
+                  </div>
+                </>
+              )}
             </ThemeSection>
           )}
           {page === 'arquivo' && story === 'fichario' && (

@@ -40,6 +40,7 @@ import {
   Unavailable,
 } from '../components/exhibition/Story.jsx';
 import PublicityInvestigation from '../components/exhibition/PublicityInvestigation.jsx';
+import TerritorioStory from '../components/TerritorioStory.jsx';
 import useMotionPreference from '../hooks/useMotionPreference.js';
 import '../catalog/candidate-explorer.css';
 import '../catalog/acervo.css';
@@ -56,6 +57,7 @@ const fmt = (v, unit) =>
 export default function ResearchPage({ question, onGo, embedded = false }) {
   const q = Number(question) || 0,
     definition = researchQuestions.find((r) => r.id === q);
+  if (q === 3) return <TerritorioStory onGo={onGo} embedded={embedded} />;
   if (!definition)
     return (
       <section className="research-index">

@@ -35,6 +35,17 @@ def territory(f, metric, target):
     return registry.calculate(3, f, context(), metric=metric, target=target)
 
 
+@router.get("/3/partidos-perfil")
+def territory_party_profiles(ano: int = 2024, cargo: str = "VEREADOR", uf: str = "", metric: str = "populacao", porte: str = ""):
+    from questions.q03_territorio_voto_abstencao.service import party_profiles
+    allowed = {2024: ("VEREADOR", "PREFEITO"), 2022: ("DEPUTADO FEDERAL", "DEPUTADO ESTADUAL", "GOVERNADOR", "SENADOR", "PRESIDENTE")}
+    if cargo not in allowed.get(ano, ()):
+        raise HTTPException(422, "Escolha um cargo da eleição de 2022 ou 2024.")
+    f = scope_filter(ano, cargo, uf, "", "")
+    f["porte"] = porte
+    return party_profiles(f, context(), metric)
+
+
 def electorate(f, question, youth, universe):
     return registry.calculate(question, f, context(), youth=youth, universe=universe)
 
@@ -65,6 +76,7 @@ def research(
     universe: str = "18mais",
     historico: str = "0",
     excluir_zero: str = "0",
+    porte: str = "",
 ):
     if historico not in ("0", "1"):
         raise HTTPException(422, "Opção de histórico inválida.")
@@ -73,6 +85,8 @@ def research(
     if question not in (1, 2, 3, 4, 5, 6, 7, 8, 10):
         raise HTTPException(422, "Pergunta não atendida por este endpoint.")
     f = scope_filter(ano, cargo, uf, partido, municipio)
+    if question == 3:
+        f["porte"] = porte
     if question == 1:
         data = cost(f)
     elif question == 2:
