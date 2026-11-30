@@ -98,7 +98,7 @@ export default function ResearchPage({ question, onGo, embedded = false }) {
             ← As dez perguntas
           </button>
         )}
-        <QuestionOneShell />
+        <QuestionOneShell onGo={onGo} />
       </section>
     );
   if (q === 9)
