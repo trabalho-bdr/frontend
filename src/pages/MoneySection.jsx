@@ -3,7 +3,7 @@ import './money-section.css';
 const threads = [
   ['custo', 'O custo de uma cadeira', 'Em reconstrução', 1],
   ['patrimonio', 'Patrimônio e eleição', 'Quem disputa e quem consegue se eleger', 2],
-  ['financiamento', 'A origem dos recursos', 'Fundos públicos, outros recursos e resultado', 8],
+  ['financiamento', 'Financiamento', 'Recursos públicos, privados e resultado', 8],
   ['publicidade', 'O dinheiro vira campanha', 'Onde a publicidade concentra os gastos', 9],
 ];
 export default function MoneySection({ story, onGo }) {

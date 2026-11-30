@@ -22,7 +22,7 @@ test('continuity rates use original cohorts including the non-returners',()=>{
  for(const r of fixture.continuidade.rows){assert.ok(r.retornos<=r.pessoas);assert.ok(r.mudancas_partido<=r.retornos);assert.ok(Math.abs(r.taxa-100*r.retornos/r.pessoas)<1e-9)}
 });
 test('legacy questions reach environments rather than a mandatory investigations destination',()=>{
- assert.equal(themes.length,4);for(const [page,story] of Object.values(questionDestinations)){assert.notEqual(page,'investigacoes');assert.ok(story)}
+ assert.equal(themes.length,5);for(const [page,story] of Object.values(questionDestinations)){assert.notEqual(page,'investigacoes');assert.ok(story)}
 });
 test('wealth fallbacks never relabel another year or substitute a median for a mean',()=>{
  assert.equal(wealthFallback('map',{ano:2020}).source,'unavailable');assert.equal(wealthFallback('summary',{cargo:'PREFEITO'}).source,'unavailable');assert.equal(wealthFallback('summary',{uf:'CE',municipio:'9999999'}).source,'unavailable');

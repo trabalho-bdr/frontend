@@ -1,10 +1,10 @@
 export default {
   id: 8,
-  title: 'Quem financia as candidaturas eleitas?',
+  title: 'Financiamento',
   original:
     'Como a composição do financiamento de campanha, entre recursos públicos e privados, se relaciona com o resultado eleitoral dos candidatos?',
   theme: 'Dinheiro e poder',
-  status: 'Receitas · análise parcial',
+  status: 'Financiamento · base nacional',
   place: ['campanhas', 'financiamento'],
-  note: 'Receitas oficiais importadas; origem declarada e cobertura do vínculo.',
+  note: 'Composição pública e privada do financiamento declarado e taxa de eleição, em todo o Brasil.',
 };

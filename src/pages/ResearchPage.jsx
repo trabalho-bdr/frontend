@@ -41,6 +41,8 @@ import {
 } from '../components/exhibition/Story.jsx';
 import QuestionOneShell from './QuestionOneShell.jsx';
 import QuestionNineShell from './QuestionNineShell.jsx';
+import QuestionSevenShell from './QuestionSevenShell.jsx';
+import QuestionEightShell from './QuestionEightShell.jsx';
 import ElectoralHero from '../features/questions/q10_trajetorias/ElectoralHero.jsx';
 import TrajectoryInvestigation from '../features/questions/q10_trajetorias/TrajectoryInvestigation.jsx';
 import useMotionPreference from '../hooks/useMotionPreference.js';
@@ -110,6 +112,17 @@ export default function ResearchPage({ question, onGo, embedded = false }) {
           </button>
         )}
         <QuestionNineShell onGo={onGo} />
+      </section>
+    );
+  if (q === 7 || q === 8)
+    return (
+      <section className="research-detail">
+        {!embedded && (
+          <button className="catalog-back" onClick={() => onGo('perguntas')}>
+            ← As dez perguntas
+          </button>
+        )}
+        {q === 7 ? <QuestionSevenShell /> : <QuestionEightShell />}
       </section>
     );
   return <Question key={q} q={q} definition={definition} onGo={onGo} embedded={embedded} />;

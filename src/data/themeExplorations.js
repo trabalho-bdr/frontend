@@ -19,8 +19,8 @@ export const themeExplorations = {
       {
         id: 'lideranca',
         page: 'atlas',
-        label: 'Permanências e mudanças',
-        note: 'Como a distribuição partidária se transforma entre eleições',
+        label: 'Viés político',
+        note: 'Esquerda e direita nos municípios ao longo do tempo',
         question: 7,
         guide:
           'Acompanhe organizações líderes, transições e a mudança na distribuição dos votos entre eleições equivalentes.',

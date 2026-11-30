@@ -34,6 +34,13 @@ export const themes = [
     page: 'arquivo',
     places: [['arquivo', 'Fichário']],
   },
+  {
+    id: 'mulheres',
+    title: 'Mulheres',
+    description: 'Eleitorado feminino ao longo das eleições.',
+    page: 'mulheres',
+    places: [['mulheres', 'Mulheres']],
+  },
 ];
 export const questionDestinations = {
   1: ['campanhas', 'custo'],

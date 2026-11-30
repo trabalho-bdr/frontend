@@ -34,6 +34,7 @@ const PersonProfile = lazy(() => import('./pages/PersonProfile.jsx'));
 const TerritoryCatalog = lazy(() => import('./pages/TerritoryCatalog.jsx'));
 const MuralCampanhas = lazy(() => import('./pages/MuralCampanhas.jsx'));
 const PrestacaoDeContas = lazy(() => import('./pages/PrestacaoDeContas.jsx'));
+const WomenPage = lazy(() => import('./pages/WomenPage.jsx'));
 function initialRoute() {
   return parseRoute(location.hash);
 }
@@ -289,6 +290,7 @@ export default function App() {
           'perguntas',
           'metodologia',
           'investigacoes',
+          'mulheres',
         ].includes(page) &&
           !(
             page === 'arquivo' &&
@@ -323,6 +325,7 @@ export default function App() {
             <CandidateCatalog onGo={go} onOpenPerson={openPerson} />
           )}
           {page === 'perguntas' && <ResearchPage question={story} onGo={go} />}
+          {page === 'mulheres' && <WomenPage />}
           {page === 'legendas' && <PartyCatalog onGo={go} />}
           {page === 'territorios' && <TerritoryCatalog onGo={go} />}
           {['arquivo', 'candidatos'].includes(page) && story === 'perfil' && (

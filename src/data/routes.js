@@ -14,6 +14,7 @@ export const pageNames = {
   descobertas: 'Descobertas',
   investigacoes: 'Investigações',
   metodologia: 'Fontes e método',
+  mulheres: 'Mulheres',
 };
 export function moneyDestination(page, story = '', theme = '') {
   if (page === 'arquivo' && story === 'patrimonio')

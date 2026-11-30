@@ -1,0 +1,708 @@
+/* Investigações 07 e 08 — mesmo vocabulário visual dos shells editoriais (Q1/Q9). */
+.qb-shell {
+  --qb-ink: #2b2924;
+  --qb-muted: #70634e;
+  --qb-rule: #988e7b;
+  --qb-line: #d8ceba;
+  --qb-panel: #f3efe6;
+  --qb-paper: #fffdf8;
+  --qb-accent: #713d32;
+  max-width: 1180px;
+  margin: 0 auto;
+  color: var(--qb-ink);
+}
+.qb-shell button:focus-visible,
+.qb-shell select:focus-visible,
+.qb-shell summary:focus-visible {
+  outline: 2px solid var(--qb-accent);
+  outline-offset: 3px;
+}
+
+/* Cabeçalho */
+.qb-head {
+  padding: clamp(2rem, 5vw, 5rem) 0 2rem;
+  border-bottom: 1px solid var(--qb-rule);
+}
+.qb-head span,
+.qb-kicker {
+  font-size: 0.74rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--qb-muted);
+}
+.qb-head h1 {
+  font:
+    400 clamp(2.4rem, 5vw, 4.5rem) Georgia,
+    serif;
+  margin: 0.6rem 0;
+}
+.qb-head p {
+  max-width: 48rem;
+  line-height: 1.6;
+}
+
+/* Filtros */
+.qb-filters {
+  padding: 1.5rem;
+  margin: 2rem 0;
+  background: var(--qb-panel);
+  border: 1px solid var(--qb-line);
+}
+.qb-filters h2 {
+  font:
+    400 1.4rem Georgia,
+    serif;
+  margin: 0 0 1rem;
+}
+.qb-filters > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+.qb-filters label,
+.qb-search {
+  display: grid;
+  align-content: start;
+  gap: 0.4rem;
+  min-width: min(100%, 160px);
+  flex: 1;
+  font-size: 0.82rem;
+}
+.qb-filters select {
+  width: 100%;
+  padding: 0.7rem;
+  border: 1px solid #a9a08e;
+  background: var(--qb-paper);
+  color: var(--qb-ink);
+}
+.qb-search .choice-label {
+  color: inherit;
+  font: inherit;
+  font-size: 0.82rem;
+}
+.qb-search .party-select-trigger {
+  background: var(--qb-paper);
+  color: var(--qb-ink);
+  border-color: #a9a08e;
+}
+
+/* Estados */
+.qb-state {
+  max-width: 48rem;
+  margin: 2rem 0;
+  padding: 1rem 1.25rem;
+  border-left: 3px solid #a4967c;
+  background: #f5f1e9;
+  line-height: 1.5;
+}
+.qb-state.is-loading {
+  color: var(--qb-muted);
+}
+.qb-state button {
+  margin-left: 0.4rem;
+  padding: 0.5rem 0.8rem;
+  border: 1px solid var(--qb-accent);
+  color: var(--qb-accent);
+  background: transparent;
+  cursor: pointer;
+}
+
+/* Resposta em números */
+.qb-answer {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  border-top: 1px solid var(--qb-rule);
+  border-bottom: 1px solid var(--qb-rule);
+  margin: 2rem 0 1rem;
+}
+.qb-answer article {
+  padding: 1.4rem 1.25rem 1.2rem 0;
+}
+.qb-answer article + article {
+  padding-left: 1.25rem;
+  border-left: 1px solid var(--qb-line);
+}
+.qb-answer small {
+  font-size: 0.74rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--qb-muted);
+}
+.qb-answer strong {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.5rem 0 0.3rem;
+  font:
+    400 clamp(1.7rem, 3vw, 2.4rem) Georgia,
+    serif;
+}
+.qb-answer strong em {
+  font-size: 1rem;
+  font-style: italic;
+  color: var(--qb-muted);
+}
+.qb-answer p {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+/* Blocos */
+.qb-block {
+  padding: 2.5rem 0 1rem;
+}
+.qb-block h2 {
+  font:
+    400 clamp(1.7rem, 3.2vw, 2.4rem) Georgia,
+    serif;
+  margin: 0.5rem 0;
+}
+.qb-lead {
+  max-width: 46rem;
+  line-height: 1.6;
+  margin: 0 0 1.2rem;
+}
+.qb-note {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.82rem;
+  color: var(--qb-muted);
+}
+.qb-chart {
+  background: var(--qb-paper);
+  border: 1px solid var(--qb-line);
+  padding: 1rem 0.5rem 0.5rem;
+}
+
+/* Legenda */
+.qb-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.1rem;
+  list-style: none;
+  padding: 0;
+  margin: 0 0 0.8rem;
+  font-size: 0.85rem;
+}
+.qb-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.qb-swatch {
+  display: inline-block;
+  flex: none;
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 2px;
+}
+.is-hatch {
+  background: repeating-linear-gradient(45deg, #ebe5d9 0 3px, #a69c88 3px 4.5px) !important;
+}
+
+/* Tooltip */
+.qb-tooltip {
+  background: var(--qb-paper);
+  border: 1px solid var(--qb-line);
+  padding: 0.7rem 0.9rem;
+  font-size: 0.82rem;
+  box-shadow: 0 6px 18px rgba(43, 41, 36, 0.12);
+}
+.qb-tooltip ul {
+  list-style: none;
+  margin: 0.4rem 0;
+  padding: 0;
+}
+.qb-tooltip li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.qb-tooltip b {
+  margin-left: auto;
+  padding-left: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+.qb-tooltip small {
+  color: var(--qb-muted);
+}
+
+/* Grade de regiões/estados (eixo líder por eleição) */
+.qb-grid-wrap {
+  overflow-x: auto;
+}
+.qb-grid,
+.qb-grid-row {
+  display: grid;
+  grid-template-columns: minmax(96px, auto) repeat(var(--qb-cols), minmax(88px, 1fr));
+  gap: 2px;
+  font-size: 0.8rem;
+}
+.qb-grid-row {
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+.qb-grid-year {
+  text-align: center;
+  color: var(--qb-muted);
+  padding: 0.3rem 0;
+}
+.qb-grid-row > strong {
+  font-weight: 400;
+  color: var(--qb-muted);
+  align-self: center;
+  padding-right: 0.5rem;
+  white-space: nowrap;
+}
+.qb-cell {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.5rem;
+  border: 1px solid var(--qb-line);
+  background: var(--qb-paper);
+  line-height: 1.2;
+}
+.qb-cell small {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.72rem;
+}
+.qb-cell .qb-swatch {
+  width: 0.6rem;
+  height: 0.6rem;
+}
+.qb-mini {
+  display: flex;
+  gap: 1px;
+  height: 6px;
+}
+.qb-mini i {
+  display: block;
+  height: 100%;
+}
+.qb-cell b {
+  font-variant-numeric: tabular-nums;
+}
+.qb-cell.is-empty {
+  text-align: center;
+  color: var(--qb-muted);
+}
+
+/* Barras horizontais (transições e taxas) */
+.qb-transitions,
+.qb-rates {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+.qb-transitions li,
+.qb-rates li {
+  display: grid;
+  grid-template-columns: minmax(110px, 190px) 1fr 4rem;
+  grid-template-areas: 'label track value' '. note note';
+  align-items: center;
+  column-gap: 0.9rem;
+}
+.qb-transitions li > span,
+.qb-rates li > span {
+  grid-area: label;
+  font-size: 0.9rem;
+}
+.qb-transitions li > b,
+.qb-rates li > b {
+  grid-area: value;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.qb-transitions li > small,
+.qb-rates li > small {
+  grid-area: note;
+  font-size: 0.75rem;
+  color: var(--qb-muted);
+}
+.qb-track {
+  grid-area: track;
+  position: relative;
+  display: flex;
+  gap: 2px;
+  height: 1.1rem;
+  background: #ece6da;
+  border-radius: 0 4px 4px 0;
+}
+.qb-track i {
+  display: block;
+  height: 100%;
+  background: var(--qb-accent);
+  border-radius: 0 4px 4px 0;
+}
+.qb-track em {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  background: var(--qb-ink);
+}
+.qb-rule-mark {
+  display: inline-block;
+  width: 2px;
+  height: 1rem;
+  background: var(--qb-ink);
+}
+.qb-rates li.is-muted > span {
+  color: var(--qb-muted);
+  font-style: italic;
+}
+
+/* Linha do tempo do município */
+.qb-timeline {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.qb-timeline li {
+  padding: 0.7rem 1rem;
+  border: 1px solid var(--qb-line);
+  background: var(--qb-paper);
+}
+.qb-timeline span {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--qb-muted);
+}
+.qb-timeline strong {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 500;
+}
+
+/* Eleitos × não eleitos */
+.qb-split {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.5rem;
+}
+.qb-split article {
+  padding: 1.2rem;
+  border: 1px solid var(--qb-line);
+  background: var(--qb-paper);
+}
+.qb-split h3 {
+  font:
+    400 1.4rem Georgia,
+    serif;
+  margin: 0 0 0.8rem;
+}
+.qb-stack {
+  display: flex;
+  gap: 2px;
+  height: 2.4rem;
+}
+.qb-stack i {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-style: normal;
+  font-size: 0.8rem;
+  color: var(--qb-paper);
+  font-variant-numeric: tabular-nums;
+}
+.qb-stack i:first-child {
+  border-radius: 4px 0 0 4px;
+}
+.qb-stack i:last-child {
+  border-radius: 0 4px 4px 0;
+}
+.qb-stack i.is-hatch {
+  color: var(--qb-ink);
+}
+.qb-split dl {
+  display: grid;
+  gap: 0.4rem;
+  margin: 1rem 0 0;
+  font-size: 0.88rem;
+}
+.qb-split dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px dotted var(--qb-line);
+  padding-bottom: 0.3rem;
+}
+.qb-split dt {
+  color: var(--qb-muted);
+}
+.qb-split dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Números por trás do gráfico (registros, sem tabela HTML) */
+.qb-table {
+  margin-top: 0.8rem;
+  font-size: 0.85rem;
+}
+.qb-table summary {
+  cursor: pointer;
+  color: var(--qb-accent);
+  width: fit-content;
+}
+.qb-table > p {
+  color: var(--qb-muted);
+  margin: 0.6rem 0;
+}
+.qb-table ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.qb-table li {
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--qb-line);
+}
+.qb-table dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1.2rem;
+  margin: 0.3rem 0 0;
+}
+.qb-table dl div {
+  display: flex;
+  gap: 0.35rem;
+}
+.qb-table dt {
+  color: var(--qb-muted);
+}
+.qb-table dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Método */
+.qb-method {
+  margin: 2.5rem 0 4rem;
+  padding: 1.25rem 1.5rem;
+  border-left: 3px solid #a4967c;
+  background: #f5f1e9;
+}
+.qb-method h3 {
+  font:
+    400 1.25rem Georgia,
+    serif;
+  margin: 0 0 0.6rem;
+}
+.qb-method ul {
+  margin: 0;
+  padding-left: 1.1rem;
+  line-height: 1.55;
+  font-size: 0.9rem;
+}
+.qb-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+@media (max-width: 640px) {
+  .qb-answer article + article {
+    padding-left: 0;
+    border-left: 0;
+    border-top: 1px solid var(--qb-line);
+  }
+  .qb-transitions li,
+  .qb-rates li {
+    grid-template-columns: 1fr 3.5rem;
+    grid-template-areas: 'label value' 'track track' 'note note';
+    row-gap: 0.3rem;
+  }
+}
+
+/* Mapa do viés político */
+.qb-map-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  margin-bottom: 0.8rem;
+}
+.qb-map-bar label {
+  display: grid;
+  gap: 0.4rem;
+  font-size: 0.82rem;
+}
+.qb-map-bar select {
+  padding: 0.6rem 0.7rem;
+  border: 1px solid #a9a08e;
+  background: var(--qb-paper);
+  color: var(--qb-ink);
+}
+.qb-bias-legend {
+  display: grid;
+  gap: 0.3rem;
+  width: min(100%, 360px);
+  font-size: 0.78rem;
+}
+.qb-bias-ramp {
+  height: 12px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #9f2f27, #ece6da 50%, #284f91);
+}
+.qb-bias-ticks {
+  display: flex;
+  justify-content: space-between;
+  color: var(--qb-muted);
+}
+.qb-bias-na {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--qb-muted);
+}
+.qb-map-frame {
+  position: relative;
+  background: var(--qb-paper);
+  border: 1px solid var(--qb-line);
+  padding: 0.5rem;
+}
+.qb-map-frame svg {
+  display: block;
+  width: 100%;
+  max-height: 78vh;
+  cursor: pointer;
+}
+.qb-map-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: var(--qb-muted);
+}
+.qb-map-tip {
+  position: absolute;
+  width: 216px;
+  pointer-events: none;
+  z-index: 2;
+}
+.qb-map-tip p {
+  margin: 0.3rem 0 0;
+}
+
+/* Comparecimento abaixo do gráfico (texto pequeno) */
+.qb-turnout {
+  list-style: none;
+  padding: 0;
+  margin: 0.8rem 0 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 0.4rem 1rem;
+  font-size: 0.75rem;
+  color: var(--qb-muted);
+}
+.qb-turnout li {
+  display: grid;
+  gap: 0.1rem;
+  padding-top: 0.4rem;
+  border-top: 1px solid var(--qb-line);
+}
+.qb-turnout b {
+  color: var(--qb-ink);
+  font-weight: 500;
+}
+
+/* Aba Mulheres */
+.qb-section {
+  margin: 3rem 0 0;
+  padding-top: 1.2rem;
+  border-top: 3px solid var(--qb-ink);
+  font:
+    400 clamp(1.9rem, 3.6vw, 2.8rem) Georgia,
+    serif;
+}
+.qb-pairs {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 1.1rem;
+}
+.qb-pairs li {
+  display: grid;
+  gap: 0.3rem;
+}
+.qb-pairs li > span {
+  font-size: 0.9rem;
+}
+.qb-pairs li > div {
+  display: grid;
+  grid-template-columns: 1fr 7.5rem;
+  align-items: center;
+  gap: 0.6rem;
+}
+.qb-pairs i {
+  display: block;
+  height: 1rem;
+  border-radius: 0 4px 4px 0;
+  min-width: 2px;
+}
+.qb-pairs b {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.9rem;
+}
+.qb-fund {
+  margin-top: 1.8rem;
+  padding: 1.2rem;
+  border: 1px solid var(--qb-line);
+  background: var(--qb-paper);
+}
+.qb-fund p {
+  margin: 0 0 0.8rem;
+  line-height: 1.5;
+}
+.qb-mini-series ol {
+  list-style: none;
+  padding: 0;
+  margin: 0.6rem 0 0.4rem;
+  display: flex;
+  align-items: end;
+  gap: 0.4rem;
+  height: 92px;
+}
+.qb-mini-series li {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  align-items: center;
+  height: 100%;
+  font-size: 0.68rem;
+  color: var(--qb-muted);
+}
+.qb-mini-series li i {
+  display: block;
+  width: 100%;
+  max-width: 28px;
+  background: #d9c3cc;
+  border-radius: 3px 3px 0 0;
+}
+.qb-mini-series li.is-current i {
+  background: #8c3b5e;
+}
+.qb-mini-series li b {
+  order: -1;
+  font-weight: 500;
+  color: var(--qb-ink);
+}
