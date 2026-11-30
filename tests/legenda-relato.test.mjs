@@ -5,6 +5,7 @@ import {
   canonicalSigla,
   classifyPartyArchetypes,
   flagParties,
+  hemicycleLayout,
   officeStory,
   oneIn,
   partyStory,
@@ -161,4 +162,10 @@ test('summarizeBenchAndPool and stateDriverSummary compute seats and state drive
   );
   assert.equal(driver.topLegenda[0].partido, 'PL');
   assert.ok(driver.delta > 0);
+
+  const hemi = hemicycleLayout(
+    Array.from({ length: 133 }, (_, i) => ({ id: String(i), partido: i < 50 ? 'PL' : 'PT' })),
+  );
+  assert.equal(hemi.points.length, 133);
+  assert.ok(hemi.points[0].x < hemi.points.at(-1).x);
 });

@@ -5,20 +5,33 @@ import { legendaNames as names, hasNumber } from '../data/legenda.js';
 import {
   classifyPartyArchetypes,
   compactNumber,
+  hemicycleLayout,
   officeStory,
   oneIn,
   partyStory,
   stateDriverSummary,
   stateStickers,
-  sumRate,
-  yearsOf,
+  summarizeBenchAndPool,
 } from '../data/legendaRelato.js';
-import { partyStyle } from '../catalog/partyColors.js';
+import { partyColors, partyStyle } from '../catalog/partyColors.js';
 import Portrait from '../catalog/Portrait.jsx';
 import './legenda-relato.css';
 
 const OFFICES = ['DEPUTADO FEDERAL', 'DEPUTADO ESTADUAL', 'VEREADOR'];
 const UFS = states.map((s) => s.uf);
+const YEARS_BY_CARGO = {
+  'DEPUTADO FEDERAL': [2022, 2018],
+  'DEPUTADO ESTADUAL': [2022, 2018],
+  VEREADOR: [2024, 2020],
+};
+const CAPITALS = [
+  { uf: 'CE', id: '2304400', nome: 'Fortaleza' },
+  { uf: 'MA', id: '2111300', nome: 'São Luís' },
+  { uf: 'MS', id: '5002704', nome: 'Campo Grande' },
+  { uf: 'RJ', id: '3304557', nome: 'Rio de Janeiro' },
+  { uf: 'RN', id: '2408102', nome: 'Natal' },
+  { uf: 'RS', id: '4314902', nome: 'Porto Alegre' },
+];
 
 const pct = (v, digits = 1) =>
   hasNumber(v)
@@ -53,6 +66,58 @@ function useRead(path, params, enabled, revision) {
     : { data: null, error: false, loading: enabled };
 }
 
+function usePlenaryDisputes({ ano, cargo, uf, municipio, revision }) {
+  const isMunicipal = cargo === 'VEREADOR';
+  const enabled = Boolean(ano && (!isMunicipal || (uf && municipio)));
+  const targets = isMunicipal ? [uf] : uf ? [uf] : UFS;
+  const key = JSON.stringify([ano, cargo, targets, isMunicipal ? municipio : '', revision]);
+  const [state, setState] = useState({ key: null, seats: [], error: false, loading: false });
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setState({ key, seats: [], error: false, loading: enabled });
+    if (!enabled) return () => controller.abort();
+
+    Promise.all(
+      targets.map((targetUf) =>
+        request(
+          '/legenda-investigacao/disputa?' +
+            new URLSearchParams({
+              ano,
+              cargo,
+              uf: targetUf,
+              municipio: isMunicipal ? municipio : '',
+            }),
+          { signal: controller.signal, timeout: 45000 },
+        ).then((res) => ({ uf: targetUf, partidos: res.partidos || [] })),
+      ),
+    )
+      .then((results) => {
+        if (controller.signal.aborted) return;
+        const collected = [];
+        for (const group of results) {
+          for (const party of group.partidos) {
+            for (const person of party.eleitos || []) {
+              collected.push({
+                ...person,
+                partido: person.partido || party.partido || 'Sem sigla',
+                uf: group.uf,
+              });
+            }
+          }
+        }
+        setState({ key, seats: collected, error: false, loading: false });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setState({ key, seats: [], error: true, loading: false });
+      });
+
+    return () => controller.abort();
+  }, [key]);
+
+  return state.key === key ? state : { seats: [], error: false, loading: enabled };
+}
+
 function Status({ query, retry, label = 'Carregando…' }) {
   if (query.loading)
     return (
@@ -85,6 +150,14 @@ function personHref(person, year) {
       q1_ano: String(year || ''),
     })
   );
+}
+
+function seatHowLabel(resultado) {
+  const upper = String(resultado || '').toUpperCase();
+  if (upper.includes('QP')) return 'Eleito pelo quociente do partido';
+  if (upper.includes('MÉDIA') || upper.includes('MEDIA'))
+    return 'Eleito pela sobra/média do partido';
+  return 'Eleito';
 }
 
 function OfficeTabs({ value, onChange, label }) {
@@ -309,9 +382,9 @@ function StateStickerWall({ stickers, rowsByCargo, onExploreSlice }) {
             <button
               type="button"
               className="vj-primary-btn"
-              onClick={() => onExploreSlice(active.cargo, active.uf)}
+              onClick={() => onExploreSlice(active.cargo, active.uf, driver.y2)}
             >
-              Ver eleitos em {active.uf} ↓
+              Ver plenário de {active.uf} ↓
             </button>
           </aside>
         )}
@@ -445,11 +518,13 @@ function PartyStickerSection({ story, cargo, setCargo }) {
   );
 }
 
-/* ───────────────────── 4. EXPLORAR ESTADO, CIDADE E QUEM FOI ELEITO (2 COLUNAS) ───────────────────── */
+/* ───────────── 4. PLENÁRIO DE CADEIRAS: TODAS AS VAGAS DE UMA VEZ SÓ ───────────── */
 
-function ExploreAndElected({
+function PlenaryExplorer({
   cargo,
   setCargo,
+  ano,
+  setAno,
   uf,
   setUf,
   town,
@@ -458,116 +533,159 @@ function ExploreAndElected({
   retry,
   innerRef,
 }) {
-  const [partyId, setPartyId] = useState('');
-  const [showAll, setShowAll] = useState(false);
+  const [selectedParty, setSelectedParty] = useState('');
+  const [activeSeatId, setActiveSeatId] = useState('');
+  const [showAllParties, setShowAllParties] = useState(false);
+
+  const isMunicipal = cargo === 'VEREADOR';
+  const allowedYears = YEARS_BY_CARGO[cargo] || [2022, 2018];
+  const effectiveYear = allowedYears.includes(Number(ano)) ? Number(ano) : allowedYears[0];
+  const effectiveUf = isMunicipal ? uf || 'CE' : uf;
+  const fallbackCapital = CAPITALS.find((c) => c.uf === effectiveUf)?.id || '2304400';
+  const effectiveTown = isMunicipal ? town || fallbackCapital : '';
 
   useEffect(() => {
-    setPartyId('');
-    setShowAll(false);
-  }, [cargo, uf, town]);
-
-  const series = useRead(
-    '/legenda-investigacao/serie-local',
-    { cargo, uf, municipio: uf ? town : '' },
-    true,
-    revision,
-  );
-  const towns = useRead('/municipios', { uf, limit: 1500 }, !!uf, revision);
-
-  const rows = series.data?.rows || [];
-  const years = yearsOf(rows).slice(-2);
-  const [y1, y2] = years.length > 1 ? years : [null, years[0]];
-
-  const needsTown = cargo === 'VEREADOR';
-  const canSeat = !!uf && (!needsTown || !!town);
+    setSelectedParty('');
+    setActiveSeatId('');
+    setShowAllParties(false);
+  }, [cargo, effectiveYear, effectiveUf, effectiveTown]);
 
   const resumo = useRead(
     '/legenda-investigacao/resumo',
-    { ano: y2 || '', cargo, uf, municipio: needsTown ? town : '' },
-    canSeat && !!y2,
+    { ano: effectiveYear, cargo, uf: effectiveUf, municipio: effectiveTown },
+    true,
     revision,
   );
-
-  const seatsByParty = useMemo(() => {
-    const map = new Map();
-    for (const p of resumo.data?.partidos || []) {
-      map.set(String(p.id_partido), p.cadeiras);
-    }
-    return map;
-  }, [resumo.data]);
-
-  const partyList = useMemo(() => {
-    if (!y2) return [];
-    const byId = new Map();
-    for (const r of rows) {
-      const k = String(r.id_partido ?? r.partido);
-      const item = byId.get(k) || {
-        key: k,
-        id_partido: r.id_partido,
-        partido: r.partido,
-        before: null,
-        after: null,
-        legenda: 0,
-      };
-      if (Number(r.ano) === y1) item.before = sumRate([r])?.rate ?? null;
-      if (Number(r.ano) === y2) {
-        const s = sumRate([r]);
-        item.after = s?.rate ?? null;
-        item.legenda = s?.legenda ?? 0;
-      }
-      byId.set(k, item);
-    }
-    return [...byId.values()].filter((p) => p.after !== null).sort((a, b) => b.legenda - a.legenda);
-  }, [rows, y1, y2]);
-
-  const activeParty = partyList.find((p) => p.key === partyId) || partyList[0] || null;
-  const shown = showAll ? partyList : partyList.slice(0, 8);
-  const maxRate = Math.max(10, ...partyList.map((p) => p.after || 0));
-
-  const disputa = useRead(
-    '/legenda-investigacao/disputa',
-    { cargo, uf, municipio: needsTown ? town : '', ano: y2 || '' },
-    canSeat && !!y2,
+  const towns = useRead('/municipios', { uf: effectiveUf, limit: 1500 }, isMunicipal, revision);
+  const plenary = usePlenaryDisputes({
+    ano: effectiveYear,
+    cargo,
+    uf: effectiveUf,
+    municipio: effectiveTown,
     revision,
-  );
+  });
 
-  const disputeParty = disputa.data?.partidos?.find(
-    (p) => String(p.id_partido) === String(activeParty?.id_partido),
-  );
-  const electedPeople = [...(disputeParty?.eleitos || [])].sort(
-    (a, b) => Number(b.votos) - Number(a.votos),
-  );
-  const topPair = disputa.data?.comparacoes?.[0] || null;
+  const bench = useMemo(() => summarizeBenchAndPool(resumo.data?.partidos || []), [resumo.data]);
+  const partiesWithSeats = bench.withSeats;
+  const shownParties = showAllParties ? partiesWithSeats : partiesWithSeats.slice(0, 9);
 
-  const placeLabel = town
-    ? (towns.data || []).find((t) => String(t.id) === String(town))?.nome || 'Cidade'
-    : uf
-      ? stateName(uf)
-      : 'Nos 6 estados';
+  // Order seats contiguously by party bench size (largest to smallest), then by votes inside each party.
+  const orderedSeats = useMemo(() => {
+    const rankMap = new Map(partiesWithSeats.map((p, idx) => [p.partido, idx]));
+    const counts = new Map();
+    for (const s of plenary.seats) counts.set(s.partido, (counts.get(s.partido) || 0) + 1);
+
+    return [...plenary.seats].sort((a, b) => {
+      const ra = rankMap.has(a.partido) ? rankMap.get(a.partido) : 999;
+      const rb = rankMap.has(b.partido) ? rankMap.get(b.partido) : 999;
+      if (ra !== rb) return ra - rb;
+      const ca = counts.get(a.partido) || 0;
+      const cb = counts.get(b.partido) || 0;
+      if (cb !== ca) return cb - ca;
+      if (a.partido !== b.partido) return a.partido.localeCompare(b.partido, 'pt-BR');
+      return (Number(b.votos) || 0) - (Number(a.votos) || 0);
+    });
+  }, [plenary.seats, partiesWithSeats]);
+
+  const { points, dotRadius } = useMemo(() => hemicycleLayout(orderedSeats), [orderedSeats]);
+
+  const visiblePool = selectedParty ? points.filter((p) => p.partido === selectedParty) : points;
+
+  const activeSeat =
+    points.find((p) => String(p.id) === String(activeSeatId)) ||
+    visiblePool[0] ||
+    points[0] ||
+    null;
+
+  const activeIndexInPool = activeSeat
+    ? visiblePool.findIndex((p) => String(p.id) === String(activeSeat.id))
+    : -1;
+
+  const stepSeat = (dir) => {
+    if (!visiblePool.length) return;
+    const nextIdx =
+      (Math.max(0, activeIndexInPool) + dir + visiblePool.length) % visiblePool.length;
+    setActiveSeatId(String(visiblePool[nextIdx].id));
+  };
+
+  const changeCargo = (nextCargo) => {
+    const nextYears = YEARS_BY_CARGO[nextCargo] || [2022, 2018];
+    setCargo(nextCargo);
+    if (!nextYears.includes(Number(ano))) setAno(nextYears[0]);
+    if (nextCargo === 'VEREADOR') {
+      const targetUf = uf || 'CE';
+      setUf(targetUf);
+      setTown(CAPITALS.find((c) => c.uf === targetUf)?.id || '2304400');
+    } else {
+      setTown('');
+    }
+  };
+
+  const placeLabel = isMunicipal
+    ? (towns.data || []).find((t) => String(t.id) === String(effectiveTown))?.nome ||
+      CAPITALS.find((c) => c.id === String(effectiveTown))?.nome ||
+      effectiveUf
+    : effectiveUf
+      ? stateName(effectiveUf)
+      : 'Todos os 6 estados';
 
   return (
     <section className="vj-block" id="vj-explorar" ref={innerRef}>
       <header className="vj-block-head">
         <div>
-          <span className="vj-kicker">CONSULTE SEU RECORTE</span>
+          <span className="vj-kicker">PLENÁRIO DE CADEIRAS</span>
           <h3>Partidos, vagas e quem foi eleito</h3>
         </div>
+        <small className="vj-hint">
+          Cada foto é uma pessoa eleita — selecione para ver os detalhes
+        </small>
       </header>
 
       <div className="vj-explorer-box">
         <div className="vj-filter-row">
-          <OfficeTabs value={cargo} onChange={setCargo} label="Cargo" />
+          <OfficeTabs value={cargo} onChange={changeCargo} label="Cargo" />
+
+          <div className="vj-tabs" role="tablist" aria-label="Ano da eleição">
+            {allowedYears.map((y) => (
+              <button
+                type="button"
+                role="tab"
+                key={y}
+                aria-selected={effectiveYear === y}
+                onClick={() => setAno(y)}
+              >
+                {y}
+              </button>
+            ))}
+          </div>
 
           <div className="vj-uf-pills" role="radiogroup" aria-label="Estado">
+            {!isMunicipal && (
+              <button
+                type="button"
+                role="radio"
+                aria-checked={!effectiveUf}
+                onClick={() => {
+                  setUf('');
+                  setTown('');
+                }}
+              >
+                Todos (6)
+              </button>
+            )}
             {states.map((s) => (
               <button
                 type="button"
                 role="radio"
                 key={s.uf}
-                aria-checked={uf === s.uf}
+                aria-checked={effectiveUf === s.uf}
                 onClick={() => {
                   setUf(s.uf);
-                  setTown('');
+                  if (isMunicipal) {
+                    setTown(CAPITALS.find((c) => c.uf === s.uf)?.id || '');
+                  } else {
+                    setTown('');
+                  }
                 }}
               >
                 {s.uf}
@@ -575,65 +693,83 @@ function ExploreAndElected({
             ))}
           </div>
 
-          <select
-            className="vj-city-select"
-            value={town}
-            disabled={!uf || towns.loading || towns.error}
-            onChange={(e) => setTown(e.target.value)}
-            aria-label="Cidade"
-          >
-            <option value="">
-              {!uf
-                ? 'Escolha um estado'
-                : towns.loading
-                  ? 'Carregando cidades…'
-                  : needsTown
-                    ? 'Escolha uma cidade para ver eleitos'
-                    : `Todo o estado (${uf})`}
-            </option>
-            {(towns.data || []).map((t) => (
-              <option key={t.id} value={String(t.id)}>
-                {t.nome}
-              </option>
-            ))}
-          </select>
+          {isMunicipal && (
+            <select
+              className="vj-city-select"
+              value={effectiveTown}
+              disabled={towns.loading || towns.error}
+              onChange={(e) => setTown(e.target.value)}
+              aria-label="Cidade"
+            >
+              {(towns.data || []).length === 0 && (
+                <option value={effectiveTown}>{placeLabel}</option>
+              )}
+              {(towns.data || []).map((t) => (
+                <option key={t.id} value={String(t.id)}>
+                  {t.nome}
+                </option>
+              ))}
+            </select>
+          )}
         </div>
 
-        <Status query={series} retry={retry} />
+        <Status query={plenary} retry={retry} label="Montando o plenário…" />
+        {!plenary.loading && !plenary.error && points.length === 0 && (
+          <p className="vj-status" role="status">
+            Nenhuma pessoa eleita encontrada neste recorte.
+          </p>
+        )}
 
-        {series.data && partyList.length > 0 && (
-          <div className="vj-two-col">
-            {/* Coluna Esquerda: Lista limpa de partidos */}
-            <div>
-              <p className="vj-box-title">
-                {names[cargo]} · {placeLabel} ({y2}) — clique em um partido
-              </p>
+        {!plenary.loading && points.length > 0 && (
+          <div className="vj-plenary-grid">
+            {/* Coluna Esquerda: Bancadas por partido */}
+            <div className="vj-bench-sidebar">
+              <div className="vj-col-bar">
+                <p className="vj-box-title">
+                  Bancadas · {placeLabel} ({effectiveYear})
+                </p>
+                {selectedParty && (
+                  <button
+                    type="button"
+                    className="vj-clear-chip"
+                    onClick={() => {
+                      setSelectedParty('');
+                      setActiveSeatId('');
+                    }}
+                  >
+                    {selectedParty} ×
+                  </button>
+                )}
+              </div>
 
               <ul className="vj-clean-parties">
-                {shown.map((p) => {
-                  const isSelected = activeParty?.key === p.key;
-                  const seats = canSeat ? seatsByParty.get(String(p.id_partido)) : null;
+                {shownParties.map((p) => {
+                  const isSelected = selectedParty === p.partido;
                   return (
-                    <li key={p.key} style={partyStyle(p.partido)}>
+                    <li key={p.partido} style={partyStyle(p.partido)}>
                       <button
                         type="button"
                         className={isSelected ? 'is-selected' : ''}
                         aria-pressed={isSelected}
-                        onClick={() => setPartyId(p.key)}
+                        onClick={() => {
+                          const next = selectedParty === p.partido ? '' : p.partido;
+                          setSelectedParty(next);
+                          const firstSeat = points.find((s) => s.partido === next);
+                          setActiveSeatId(firstSeat ? String(firstSeat.id) : '');
+                        }}
                       >
                         <span className="vj-party-pill">{p.partido}</span>
-                        <span className="vj-cp-bar">
-                          <i style={{ width: `${(100 * p.after) / maxRate}%` }} />
+                        <span className="vj-seat-dots-preview" aria-hidden="true">
+                          {Array.from({ length: Math.min(12, p.cadeiras || 0) }, (_, i) => (
+                            <i key={i} />
+                          ))}
+                          {(p.cadeiras || 0) > 12 && <small>+{p.cadeiras - 12}</small>}
                         </span>
                         <span className="vj-cp-nums">
-                          <strong>{pct(p.after)} na sigla</strong>
-                          <small>
-                            {seats != null
-                              ? `${seats} ${seats === 1 ? 'eleito' : 'eleitos'}`
-                              : p.before !== null
-                                ? `era ${pct(p.before)}`
-                                : compactNumber(p.legenda) + ' votos'}
-                          </small>
+                          <strong>
+                            {p.cadeiras} {p.cadeiras === 1 ? 'vaga' : 'vagas'}
+                          </strong>
+                          <small>{pct(p.rate)} na sigla</small>
                         </span>
                       </button>
                     </li>
@@ -641,68 +777,175 @@ function ExploreAndElected({
                 })}
               </ul>
 
-              {partyList.length > 8 && (
-                <button type="button" className="vj-text-btn" onClick={() => setShowAll((v) => !v)}>
-                  {showAll ? 'Mostrar menos' : `Ver todos os ${partyList.length} partidos`}
+              {partiesWithSeats.length > 9 && (
+                <button
+                  type="button"
+                  className="vj-text-btn"
+                  onClick={() => setShowAllParties((v) => !v)}
+                >
+                  {showAllParties
+                    ? 'Mostrar menos'
+                    : `Ver todos os ${partiesWithSeats.length} partidos com vaga`}
                 </button>
               )}
             </div>
 
-            {/* Coluna Direita: Adesivos dos Eleitos + Caso Real */}
-            <div className="vj-elected-side" aria-live="polite">
-              {!canSeat ? (
-                <div className="vj-choose-city">
-                  <strong>Escolha uma cidade acima</strong>
-                  <p>Os vereadores são eleitos por município.</p>
-                </div>
-              ) : (
-                <>
-                  <p className="vj-box-title">
-                    Eleitos pelo {activeParty?.partido} ({y2})
-                  </p>
+            {/* Coluna Direita: Hemiciclo com TODAS as cadeiras + Adesivo de quem ocupa */}
+            <div className="vj-hemicycle-stage">
+              <div className="vj-hemicycle-wrap">
+                <svg
+                  className="vj-hemicycle-svg"
+                  viewBox="0 0 600 315"
+                  role="group"
+                  aria-label={`Plenário com ${points.length} cadeiras eleitas`}
+                >
+                  {points.map((seat) => {
+                    const dimmed = selectedParty && seat.partido !== selectedParty;
+                    const isActive = activeSeat && String(activeSeat.id) === String(seat.id);
+                    const color = partyColors[seat.partido] || '#174a8b';
+                    const photoClip = `vj-seat-photo-${seat.uf}-${seat.id}`;
+                    return (
+                      <g
+                        key={`${seat.uf}-${seat.id}`}
+                        className={
+                          'vj-seat-node' +
+                          (dimmed ? ' is-dimmed' : '') +
+                          (isActive ? ' is-active' : '')
+                        }
+                        transform={`translate(${seat.x}, ${seat.y})`}
+                        tabIndex={dimmed ? -1 : 0}
+                        role="button"
+                        aria-label={`${seat.nome}, ${seat.partido} (${seat.uf}), ${compactNumber(seat.votos)} votos`}
+                        onClick={() => setActiveSeatId(String(seat.id))}
+                        onMouseEnter={() => {
+                          if (!dimmed) setActiveSeatId(String(seat.id));
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            setActiveSeatId(String(seat.id));
+                          }
+                        }}
+                      >
+                        <title>
+                          {seat.nome} · {seat.partido} · {seat.uf}
+                        </title>
+                        {isActive && (
+                          <circle
+                            r={dotRadius + 4.5}
+                            fill="none"
+                            stroke="#e9b931"
+                            strokeWidth="3"
+                          />
+                        )}
+                        <circle
+                          r={dotRadius}
+                          fill={color}
+                          stroke="#ffffff"
+                          strokeWidth={dotRadius > 7 ? 1.8 : 1.2}
+                        />
+                        <text
+                          textAnchor="middle"
+                          dy=".35em"
+                          fill="#fff"
+                          fontSize={dotRadius * 0.8}
+                          aria-hidden="true"
+                          pointerEvents="none"
+                        >
+                          {String(seat.nome || '')
+                            .trim()
+                            .split(/\s+/)
+                            .slice(0, 2)
+                            .map((word) => word[0])
+                            .join('')}
+                        </text>
+                        {seat.foto_url && (
+                          <>
+                            <defs>
+                              <clipPath id={photoClip}>
+                                <circle r={Math.max(1, dotRadius - 1.5)} />
+                              </clipPath>
+                            </defs>
+                            <image
+                              key={seat.foto_url}
+                              href={seat.foto_url}
+                              x={-dotRadius}
+                              y={-dotRadius}
+                              width={dotRadius * 2}
+                              height={dotRadius * 2}
+                              preserveAspectRatio="xMidYMin slice"
+                              clipPath={`url(#${photoClip})`}
+                              pointerEvents="none"
+                              aria-hidden="true"
+                              onError={(event) => {
+                                event.currentTarget.style.display = 'none';
+                              }}
+                            />
+                          </>
+                        )}
+                      </g>
+                    );
+                  })}
 
-                  <Status query={disputa} retry={retry} />
+                  <text x="300" y="256" textAnchor="middle" className="vj-hemi-count">
+                    {selectedParty ? visiblePool.length : points.length}
+                  </text>
+                  <text x="300" y="278" textAnchor="middle" className="vj-hemi-label">
+                    {selectedParty ? `vagas do ${selectedParty}` : 'cadeiras eleitas'}
+                  </text>
+                </svg>
+              </div>
 
-                  {disputa.data &&
-                    (electedPeople.length > 0 ? (
-                      <div className="vj-elected-grid">
-                        {electedPeople.slice(0, 6).map((p, i) => (
-                          <a
-                            key={p.id}
-                            className="vj-elected-sticker"
-                            style={{
-                              ...partyStyle(activeParty.partido),
-                              '--tilt': ((i * 37) % 5) - 2 + 'deg',
-                            }}
-                            href={personHref(p, y2)}
-                          >
-                            <div className="vj-es-photo">
-                              <Portrait name={p.nome} url={p.foto_url} photoYear={p.foto_ano} />
-                            </div>
-                            <strong>{p.nome}</strong>
-                            <small>{compactNumber(p.votos)} votos</small>
-                          </a>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="vj-empty-box">
-                        Nenhuma pessoa eleita pelo {activeParty?.partido} aqui em {y2}.
-                      </p>
-                    ))}
+              {activeSeat && (
+                <div
+                  className="vj-seat-spotlight"
+                  style={partyStyle(activeSeat.partido)}
+                  aria-live="polite"
+                >
+                  <div className="vj-spot-photo">
+                    <Portrait
+                      name={activeSeat.nome}
+                      url={activeSeat.foto_url}
+                      photoYear={activeSeat.foto_ano}
+                    />
+                  </div>
 
-                  {topPair && (
-                    <div className="vj-curiosity-card">
-                      <span className="vj-kicker">POR QUE A SOMA DO PARTIDO IMPORTA?</span>
-                      <p>
-                        Nesta disputa, <b>{topPair.nao_eleito.nome}</b> (
-                        {topPair.nao_eleito.partido}, {compactNumber(topPair.nao_eleito.votos)}{' '}
-                        votos) ficou sem vaga, enquanto <b>{topPair.eleito.nome}</b> (
-                        {topPair.eleito.partido}, {compactNumber(topPair.eleito.votos)} votos)
-                        entrou porque seu partido somou mais votos no total.
-                      </p>
+                  <div className="vj-spot-info">
+                    <div className="vj-spot-tags">
+                      <span className="vj-party-pill">
+                        {activeSeat.partido} · {activeSeat.uf}
+                      </span>
+                      <span className="vj-how-tag">{seatHowLabel(activeSeat.resultado)}</span>
                     </div>
-                  )}
-                </>
+                    <h4>{activeSeat.nome}</h4>
+                    <p>
+                      <b>{compactNumber(activeSeat.votos)}</b> votos individuais
+                      {isMunicipal ? ` · ${placeLabel}` : ''}
+                    </p>
+                  </div>
+
+                  <div className="vj-spot-actions">
+                    <div className="vj-spot-stepper">
+                      <button
+                        type="button"
+                        onClick={() => stepSeat(-1)}
+                        aria-label="Cadeira anterior"
+                      >
+                        ←
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => stepSeat(1)}
+                        aria-label="Próxima cadeira"
+                      >
+                        →
+                      </button>
+                    </div>
+                    <a className="vj-profile-link" href={personHref(activeSeat, effectiveYear)}>
+                      Ver perfil →
+                    </a>
+                  </div>
+                </div>
               )}
             </div>
           </div>
@@ -720,7 +963,8 @@ export default function LegendaRelato({ onGo, embedded = false }) {
 
   const [cartelaCargo, setCartelaCargo] = useState('DEPUTADO FEDERAL');
   const [wbCargo, setWbCargo] = useState('DEPUTADO FEDERAL');
-  const [wbUf, setWbUf] = useState('CE');
+  const [wbAno, setWbAno] = useState(2022);
+  const [wbUf, setWbUf] = useState('');
   const [wbTown, setWbTown] = useState('');
 
   const partidosRef = useRef(null);
@@ -804,7 +1048,7 @@ export default function LegendaRelato({ onGo, embedded = false }) {
         <nav className="vj-nav" aria-label="Seções">
           <a href="#vj-estados">Estados</a>
           <a href="#vj-partidos">Partidos</a>
-          <a href="#vj-explorar">Eleitos</a>
+          <a href="#vj-explorar">Plenário</a>
         </nav>
       </header>
 
@@ -826,10 +1070,15 @@ export default function LegendaRelato({ onGo, embedded = false }) {
         <StateStickerWall
           stickers={stickers}
           rowsByCargo={rowsByCargo}
-          onExploreSlice={(nextCargo, nextUf) => {
+          onExploreSlice={(nextCargo, nextUf, nextYear) => {
             setWbCargo(nextCargo);
+            setWbAno(nextYear || (nextCargo === 'VEREADOR' ? 2024 : 2022));
             setWbUf(nextUf);
-            setWbTown('');
+            setWbTown(
+              nextCargo === 'VEREADOR'
+                ? CAPITALS.find((c) => c.uf === nextUf)?.id || '2304400'
+                : '',
+            );
             scrollTo(explorarRef);
           }}
         />
@@ -841,9 +1090,11 @@ export default function LegendaRelato({ onGo, embedded = false }) {
         )}
       </div>
 
-      <ExploreAndElected
+      <PlenaryExplorer
         cargo={wbCargo}
         setCargo={setWbCargo}
+        ano={wbAno}
+        setAno={setWbAno}
         uf={wbUf}
         setUf={setWbUf}
         town={wbTown}

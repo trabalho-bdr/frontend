@@ -395,6 +395,57 @@ export function auditTerritoryRanking(rows, { minVotes = 0 } = {}) {
   };
 }
 
+export function hemicycleLayout(seats) {
+  const list = seats || [];
+  const n = list.length;
+  if (!n) return { points: [], dotRadius: 8 };
+
+  const rows = n <= 6 ? 1 : n <= 16 ? 2 : n <= 44 ? 3 : n <= 90 ? 4 : n <= 165 ? 6 : 8;
+  const cx = 300,
+    cy = 288,
+    rMin = rows === 1 ? 190 : 104,
+    rMax = 272;
+
+  const radii = Array.from({ length: rows }, (_, k) =>
+    rows === 1 ? rMin : rMin + (k * (rMax - rMin)) / (rows - 1),
+  );
+  const sumR = radii.reduce((s, r) => s + r, 0);
+  const quotas = radii.map((r) => (n * r) / sumR);
+  const counts = quotas.map((q) => Math.floor(q));
+  let rem = n - counts.reduce((s, c) => s + c, 0);
+  const order = quotas
+    .map((q, i) => ({ i, frac: q - Math.floor(q) }))
+    .sort((a, b) => b.frac - a.frac);
+  for (let k = 0; k < rem; k++) counts[order[k].i] += 1;
+
+  const slots = [];
+  const pad = 0.08;
+  for (let k = 0; k < rows; k++) {
+    const m = counts[k];
+    const r = radii[k];
+    for (let j = 0; j < m; j++) {
+      const theta = m === 1 ? Math.PI / 2 : Math.PI - pad - (j * (Math.PI - 2 * pad)) / (m - 1);
+      slots.push({
+        theta,
+        r,
+        x: Number((cx + r * Math.cos(theta)).toFixed(2)),
+        y: Number((cy - r * Math.sin(theta)).toFixed(2)),
+      });
+    }
+  }
+  slots.sort((a, b) => b.theta - a.theta || a.r - b.r);
+
+  const dotRadius = n <= 25 ? 12.5 : n <= 55 ? 9.8 : n <= 100 ? 8 : n <= 165 ? 6.8 : 5.3;
+  return {
+    dotRadius,
+    points: list.map((seat, i) => ({
+      ...seat,
+      x: slots[i].x,
+      y: slots[i].y,
+    })),
+  };
+}
+
 export const compactNumber = (n) => {
   if (!hasNumber(n)) return '—';
   const v = Number(n);
