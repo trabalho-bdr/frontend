@@ -5,6 +5,7 @@ Sem SQL enviado por clientes, sem interpolação de entradas livres em identific
 """
 
 from __future__ import annotations
+from core.config import DB
 from core.sql import query_sql
 import re
 from fastapi import APIRouter, HTTPException, Query
@@ -12,7 +13,6 @@ from fastapi import APIRouter, HTTPException, Query
 router = APIRouter(prefix="/api/comparacoes", tags=["comparacoes"])
 UF_VALIDAS = {"CE", "MA", "MS", "RJ", "RN", "RS"}
 CARGOS = {"VEREADOR", "DEPUTADO FEDERAL", "DEPUTADO ESTADUAL", "PRESIDENTE"}
-DB = "pipeline_bdr_der_completo_v4"
 
 
 def _select(uf: str | None, cargo: str | None, ano: int | None, partido: str | None = ""):

@@ -25,7 +25,7 @@ def response(rows, scope, method):
         "rows": rows,
         "scope": scope,
         "source": "live",
-        "database": "pipeline_bdr_der_completo_v4",
+        "database": DB,
         "extracted_at": datetime.now(timezone.utc).isoformat(),
         "method": method,
     }

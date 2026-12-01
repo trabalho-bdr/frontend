@@ -6,6 +6,7 @@ from fastapi import APIRouter, HTTPException
 from catalogo import read
 from core.config import DB, DATA_DIR
 from questions.shared.context import ResearchContext
+from questions.q01_custo_cadeira.service import story_scope
 from questions.shared.scope import scope_filter, candidate_scope, PROPORTIONAL, SCHOOLS
 from questions.shared.statistics import percent, wilson, correlation
 from questions.shared.repository import municipal_data as _municipal_data
@@ -17,6 +18,22 @@ DATA = DATA_DIR
 
 def context():
     return ResearchContext(read, DATA)
+
+
+@router.on_event("startup")
+def _warm_q1_base():
+    """No banco local, monta a base da Q1 em segundo plano ao iniciar o servidor."""
+    import threading
+
+    def warm():
+        try:
+            from questions.q01_custo_cadeira.service import story_base
+
+            story_base()
+        except Exception:
+            pass  # a primeira consulta tenta de novo e mostra o erro real
+
+    threading.Thread(target=warm, daemon=True).start()
 
 
 def cost(f):
@@ -121,7 +138,11 @@ def research(
         raise HTTPException(422, "Opção de patrimônio zero inválida.")
     if question not in (1, 2, 3, 4, 5, 6, 7, 8, 10):
         raise HTTPException(422, "Pergunta não atendida por este endpoint.")
-    f = scope_filter(None if question == 10 else ano, cargo, uf, partido, municipio)
+    f = (
+        story_scope(ano, cargo, uf, partido, municipio)
+        if question == 1
+        else scope_filter(None if question == 10 else ano, cargo, uf, partido, municipio)
+    )
     if question == 3:
         f["porte"] = porte
     if question == 1:
@@ -159,6 +180,22 @@ def research(
     }
 
 
+@router.get("/1/recortes")
+def cost_options(ano: int | None = None, cargo: str = "", uf: str = "", municipio: str = ""):
+    from questions.q01_custo_cadeira import service
+
+    return service.story_options(ano, cargo, uf, municipio, context())
+
+
+@router.get("/1/distribuicao")
+def cost_distribution(
+    ano: int = 2024, cargo: str = "VEREADOR", uf: str = "", partido: str = "", municipio: str = ""
+):
+    from questions.q01_custo_cadeira import service
+
+    return service.distribution(ano, cargo, uf, partido, municipio, context())
+
+
 @router.get("/{question}/municipios")
 def research_municipalities(
     question: int,
@@ -168,7 +205,10 @@ def research_municipalities(
     partido: str = "",
     municipio: str = "",
 ):
-    f = scope_filter(ano, cargo, uf, partido, municipio)
+    if question == 1:
+        f = story_scope(ano, cargo, uf, partido, municipio)
+    else:
+        f = scope_filter(ano, cargo, uf, partido, municipio)
     if cargo not in ("VEREADOR", "PREFEITO"):
         raise HTTPException(
             422,

@@ -49,8 +49,7 @@ export default function Chart({ data, costMetric, reduced, onInspect }) {
         </LineChart>
       </ResponsiveContainer>
       <p className="money-chart-note">
-        Cada ponto representa uma eleição observada do mesmo cargo. Troque a medida para comparar
-        valores nominais, corrigidos ou a mediana individual.
+        Cada ponto representa uma eleição observada do mesmo cargo. Os valores são nominais.
       </p>
     </figure>
   );

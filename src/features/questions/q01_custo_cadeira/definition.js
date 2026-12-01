@@ -2,7 +2,7 @@ export default {
   id: 1,
   title: 'Qual o custo financeiro por cadeira?',
   theme: 'Dinheiro e poder',
-  status: 'Em reconstrução',
+  status: 'Reportagem interativa',
   place: ['campanhas', 'custo'],
-  note: 'A investigação está em reconstrução.',
+  note: 'Explore como as despesas declaradas se distribuem entre candidaturas e eleições.',
 };

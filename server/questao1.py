@@ -13,7 +13,8 @@ Metodologia rigorosa:
 
 from __future__ import annotations
 from core.sql import query_sql
-from core.config import DATA_DIR
+from core.config import DATA_DIR, DB
+from questions.q01_custo_cadeira.service import STATE_UF, STATE_UF_FILTER
 from questions.q08_financiamento.service import load_receipts, funding_group
 import math
 import re
@@ -21,8 +22,6 @@ from fastapi import APIRouter, HTTPException, Query
 
 router = APIRouter(prefix="/api/questao1", tags=["questao1"])
 
-DB = "pipeline_bdr_der_completo_v4"
-UF_VALIDAS = {"CE", "MA", "MS", "RJ", "RN", "RS"}
 CARGOS_VALIDOS = {"VEREADOR", "DEPUTADO ESTADUAL", "DEPUTADO FEDERAL", "PRESIDENTE"}
 ANOS_VALIDOS = {2018, 2020, 2022, 2024}
 PERFIL_EXPRESSIONS = {
@@ -54,11 +53,10 @@ def _valida_recorte(ano: int, cargo: str, uf: str | None = None, municipio_id: s
         raise HTTPException(400, f"Eleições gerais para {cargo} ocorrem em 2018 e 2022.")
 
     if cargo == "PRESIDENTE":
-        # Eleição presidencial é nacional, não é restrita a uma das 6 UFs
         uf = ""
         municipio_id = ""
-    elif uf and uf not in UF_VALIDAS:
-        raise HTTPException(400, f"UF {uf} fora da cobertura disponível ({sorted(UF_VALIDAS)})")
+    elif uf and (not re.fullmatch(r"[A-Z]{2}", uf) or uf == "BR"):
+        raise HTTPException(400, "Informe uma sigla de UF válida.")
 
     if municipio_id and not re.fullmatch(r"\d{6,8}", municipio_id):
         raise HTTPException(400, "Código de município inválido")
@@ -86,6 +84,8 @@ def get_partidos(ano: int = 2024, cargo: str = "VEREADOR", uf: str = ""):
         fragment_0=DB,
         fragment_1=DB,
         fragment_2=DB,
+        state_uf=STATE_UF,
+        state_uf_filter=STATE_UF_FILTER,
     )
     return {"partidos": [row["partido"] for row in _rows(sql, [ano, cargo, uf, uf])]}
 
@@ -117,11 +117,11 @@ def get_eleitos(
         "UPPER(e.cargo) = ?",
         "e.tipo_eleicao NOT ILIKE '%SUPLEMENTAR%'",
         "UPPER(r.resultado) LIKE 'ELEITO%'",
-        "c.uf IN ('CE','MA','MS','RJ','RN','RS')",
+        STATE_UF_FILTER,
     ]
     params = [ano, cargo]
     if uf:
-        filtros.append("c.uf = ?")
+        filtros.append(f"{STATE_UF} = ?")
         params.append(uf)
     if municipio_id:
         filtros.append("c.id_municipio = ?")
@@ -198,12 +198,12 @@ def get_explorar(
         f"e.ano IN ({','.join('?' for _ in years)})",
         "UPPER(e.cargo) = ?",
         "e.tipo_eleicao NOT ILIKE '%SUPLEMENTAR%'",
-        "c.uf IN ('CE','MA','MS','RJ','RN','RS')",
+        STATE_UF_FILTER,
     ]
     params = [*years, cargo]
-    # Na visão por estado, manter as seis UFs para permitir comparação e destacar a selecionada.
+    # A visão por estado mantém todas as UFs do recorte para comparação.
     if uf and visao != "estado":
-        filters.append("c.uf = ?")
+        filters.append(f"{STATE_UF} = ?")
         params.append(uf)
     if municipio_id and visao not in ("estado", "municipio"):
         filters.append("c.id_municipio = ?")
@@ -213,7 +213,7 @@ def get_explorar(
         params.append(partido)
 
     dimension = {
-        "estado": "c.uf",
+        "estado": STATE_UF,
         "municipio": "coalesce(m.nome, c.id_municipio)",
         "partido": "coalesce(p.sigla, 'Não informado')",
         "evolucao": "cast(e.ano AS VARCHAR)",
@@ -251,7 +251,7 @@ def get_explorar(
         "anos_comparaveis": list(anos),
         "rows": rows,
         "source": "live",
-        "method": "Primeiro turno ordinário; seis UFs. Despesa ausente não é zero. Gastos nominais.",
+        "method": "Primeiro turno ordinário; UFs disponíveis na base. Despesa ausente não é zero. Gastos nominais.",
     }
 
 
@@ -264,7 +264,7 @@ def get_overview(ano: int = 2024, cargo: str = "VEREADOR", uf: str = "", municip
     params = [ano, cargo]
 
     if uf:
-        filtros.append("c.uf = ?")
+        filtros.append(f"{STATE_UF} = ?")
         params.append(uf)
     if municipio_id:
         filtros.append("c.id_municipio = ?")
@@ -292,7 +292,7 @@ def get_overview(ano: int = 2024, cargo: str = "VEREADOR", uf: str = "", municip
     ]
     serie_params = [*anos_serie, cargo]
     if uf:
-        serie_filtros.append("c.uf = ?")
+        serie_filtros.append(f"{STATE_UF} = ?")
         serie_params.append(uf)
     if municipio_id:
         serie_filtros.append("c.id_municipio = ?")
@@ -315,6 +315,8 @@ def get_overview(ano: int = 2024, cargo: str = "VEREADOR", uf: str = "", municip
             fragment_0=DB,
             fragment_1=DB,
             fragment_2=DB,
+            state_uf=STATE_UF,
+            state_uf_filter=STATE_UF_FILTER,
         )
         por_uf = _rows(sql_uf, [ano, cargo, uf, uf])
 
@@ -445,7 +447,7 @@ def get_overview(ano: int = 2024, cargo: str = "VEREADOR", uf: str = "", municip
             "explicacao": "Dividimos todas as despesas declaradas no recorte pela quantidade de candidaturas eleitas. O resultado representa uma média agregada de gasto por cadeira, não o gasto individual de cada eleito.",
             "aviso_maquete": "As 72 cadeiras do modelo 3D constituem uma maquete cenográfica e simbólica para visualização e exploração; a contagem real de eleitos do recorte é informada numericamente no painel.",
             "unidade": "R$ (Valores nominais declarados ao TSE)",
-            "cobertura": "6 UFs auditadas (CE, MA, MS, RJ, RN, RS)",
+            "cobertura": "UFs disponíveis no recorte da base",
         },
     }
 
@@ -486,7 +488,7 @@ def get_ranking(
     params = [ano, cargo]
 
     if uf:
-        filtros.append("c.uf = ?")
+        filtros.append(f"{STATE_UF} = ?")
         params.append(uf)
     if municipio_id:
         filtros.append("c.id_municipio = ?")
@@ -570,7 +572,7 @@ def get_dispersao(
     params = [ano, cargo]
 
     if uf:
-        filtros.append("c.uf = ?")
+        filtros.append(f"{STATE_UF} = ?")
         params.append(uf)
     if municipio_id:
         filtros.append("c.id_municipio = ?")
@@ -641,7 +643,7 @@ def get_dossie(ano: int = 2024, cargo: str = "VEREADOR", uf: str = ""):
     filtros = ["e.ano = ?", "UPPER(e.cargo) = ?", "e.tipo_eleicao NOT ILIKE '%SUPLEMENTAR%'"]
     params = [ano, cargo]
     if uf:
-        filtros.append("c.uf = ?")
+        filtros.append(f"{STATE_UF} = ?")
         params.append(uf)
     where_clause = " AND ".join(filtros)
 

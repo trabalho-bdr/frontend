@@ -39,7 +39,7 @@ def options(ano: int = 2024, cargo: str = "VEREADOR", uf: str = ""):
         )
         return {
             "source": "live",
-            "database": "pipeline_bdr_der_completo_v4",
+            "database": DB,
             "eleicoes": elections,
             "partidos": parties,
             "municipios": municipalities,
