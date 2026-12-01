@@ -206,8 +206,8 @@ export default function TrajectoryChart({ rows, name, elections = [], onCandidac
         <p>{trajectoryReading(summary).join(' ')}</p>
       </div>
       <p className="trajectory-note">
-        Histórico disponível nas seis UFs do acervo. Os pontos representam candidaturas; vitória não
-        comprova exercício de mandato. Anos sem registro não indicam saída da política.
+        Histórico disponível no acervo. Os pontos representam candidaturas; vitória não comprova
+        exercício de mandato. Anos sem registro não indicam saída da política.
       </p>
     </figure>
   );

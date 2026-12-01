@@ -2,7 +2,9 @@
 
 ## Responsabilidade e granularidade
 
-Coorte de pessoas com identidade consistente selecionadas pelo recorte; histórico completo observado nas seis UFs.
+Coorte de pessoas com identidade consistente selecionadas pelo recorte. A cobertura vem da coluna de UF das candidaturas, e o histórico reúne os registros disponíveis em todo o acervo.
+
+Para executar a Questão 10 com a amostra, configure `MOTHERDUCK_DATABASE` com a URL de compartilhamento indicada em `server/.env.example` e reinicie o backend. O DuckDB cria visões de compatibilidade em memória sobre a amostra, acessada em modo somente leitura. Como a amostra não traz título eleitoral, a verificação de conflitos por pessoa usa a data de nascimento disponível.
 
 ## Método preservado
 

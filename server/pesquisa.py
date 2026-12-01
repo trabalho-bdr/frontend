@@ -141,7 +141,10 @@ def research(
     f = (
         story_scope(ano, cargo, uf, partido, municipio)
         if question == 1
-        else scope_filter(None if question == 10 else ano, cargo, uf, partido, municipio)
+        else scope_filter(
+            None if question == 10 else ano, cargo, uf, partido, municipio,
+            longitudinal=question == 10,
+        )
     )
     if question == 3:
         f["porte"] = porte
