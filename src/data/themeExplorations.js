@@ -71,39 +71,17 @@ export const themeExplorations = {
   },
   voto: {
     title: 'Votos e representação',
-    heading: 'Dos votos à representação.',
-    description:
-      'Entenda o papel do nome e da legenda e compare a votação dos partidos com sua participação entre os eleitos.',
+    heading: 'Dos votos às cadeiras.',
+    description: 'Votos de legenda, partidos e pessoas eleitas em uma mesma leitura.',
     items: [
       {
         id: 'legenda',
         page: 'partidos',
-        label: 'Votos nominais e de legenda',
-        note: 'Quanto do voto vai para a sigla e como essa parcela muda',
+        label: 'Dos votos às cadeiras',
+        note: 'Histórico, votação partidária e eleitos',
         question: 5,
-        guide:
-          'Compare a participação dos votos de legenda em séries do mesmo cargo e confira as contagens que formam os percentuais.',
-        limit:
-          'Mudanças de nome podem ser acompanhadas; fusões permanecem separadas. Ausência de dados não equivale a zero.',
-      },
-      {
-        id: 'representacao',
-        page: 'partidos',
-        label: 'Representação por partido',
-        note: 'Compare a participação nos votos e nas candidaturas eleitas',
-        guide: 'Compare parcelas dos votos e dos eleitos e confira os partidos de maior contraste.',
-        limit:
-          'O painel agrega disputas territoriais e não reconstrói o cálculo oficial de vagas ou o papel de cada federação.',
-      },
-      {
-        id: 'proporcional',
-        page: 'plenario',
-        label: 'Como os votos viram vagas',
-        note: 'Por que a votação individual não explica sozinha o resultado',
-        guide:
-          'Confira candidaturas da mesma disputa e entenda o papel da votação partidária na eleição proporcional.',
-        limit:
-          'O caso ilustrado não mede a frequência do fenômeno nem refaz a distribuição oficial das vagas.',
+        guide: 'Explore a evolução e selecione uma disputa para conhecer os eleitos.',
+        limit: 'Ausência de dado não equivale a zero.',
       },
     ],
   },

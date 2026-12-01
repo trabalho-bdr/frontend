@@ -12,23 +12,25 @@ export default function ThemeSection({ topic, active, onGo, children, compact = 
           <p>{theme.description}</p>
         </header>
       )}
-      <nav
-        className="money-threads"
-        style={{ '--thread-count': theme.items.length }}
-        aria-label={'Explorações de ' + theme.title}
-      >
-        {theme.items.map((item) => (
-          <button
-            key={item.id}
-            aria-current={item.id === selected.id ? 'page' : undefined}
-            onClick={() => onGo(item.page, item.id, topic)}
-          >
-            <strong>{item.label}</strong>
-            {!compact && <span>{item.note}</span>}
-          </button>
-        ))}
-      </nav>
-      {!compact && (
+      {theme.items.length > 1 && (
+        <nav
+          className="money-threads"
+          style={{ '--thread-count': theme.items.length }}
+          aria-label={'Explorações de ' + theme.title}
+        >
+          {theme.items.map((item) => (
+            <button
+              key={item.id}
+              aria-current={item.id === selected.id ? 'page' : undefined}
+              onClick={() => onGo(item.page, item.id, topic)}
+            >
+              <strong>{item.label}</strong>
+              {!compact && <span>{item.note}</span>}
+            </button>
+          ))}
+        </nav>
+      )}
+      {!compact && topic !== 'voto' && (
         <aside
           className="theme-reading-guide"
           aria-label="Como esta exploração responde à pergunta"

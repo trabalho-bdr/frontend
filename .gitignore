@@ -9,6 +9,9 @@ __pycache__/
 
 .tools/
 .ruff_cache/
+.hallmark/
+artifacts/
+prototipo-fichario/
 
 # Arquivos locais de execucao e verificacao; preservar no disco.
 /artifacts/*.log

@@ -13,7 +13,6 @@ import { readContext, normalizeContext } from './data/investigationContext.js';
 import InvestigationContext from './components/InvestigationContext.jsx';
 import { themes, questionDestinations } from './data/exhibition.js';
 import { Explore } from './components/exhibition/Story.jsx';
-import PaineisBDR from './components/PaineisBDR.jsx';
 import gsap from 'gsap';
 import { Menu, ChevronDown } from 'lucide-react';
 import HomeEditorial from './pages/HomeEditorial.jsx';
@@ -21,10 +20,7 @@ import useMotionPreference from './hooks/useMotionPreference.js';
 import { getOverview, request } from './data/client.js';
 const Atlas = lazy(() => import('./pages/Atlas.jsx'));
 const Descobertas = lazy(() => import('./pages/Descobertas.jsx'));
-const ProportionalStory = lazy(() => import('./components/exhibition/ProportionalStory.jsx'));
 const PeopleStory = lazy(() => import('./components/exhibition/PeopleStory.jsx'));
-const PartyStory = lazy(() => import('./components/exhibition/PartyStory.jsx'));
-const LegendaInvestigation = lazy(() => import('./components/exhibition/LegendaInvestigation.jsx'));
 const ExhibitionMethod = lazy(() => import('./pages/ExhibitionMethod.jsx'));
 const MoneySection = lazy(() => import('./pages/MoneySection.jsx'));
 const ResearchPage = lazy(() => import('./pages/ResearchPage.jsx'));
@@ -32,7 +28,6 @@ const PartyCatalog = lazy(() => import('./pages/PartyCatalog.jsx'));
 const CandidateCatalog = lazy(() => import('./pages/CandidateCatalog.jsx'));
 const PersonProfile = lazy(() => import('./pages/PersonProfile.jsx'));
 const TerritoryCatalog = lazy(() => import('./pages/TerritoryCatalog.jsx'));
-const MuralCampanhas = lazy(() => import('./pages/MuralCampanhas.jsx'));
 const PrestacaoDeContas = lazy(() => import('./pages/PrestacaoDeContas.jsx'));
 const WomenPage = lazy(() => import('./pages/WomenPage.jsx'));
 const PoliticalBiasPage = lazy(() => import('./pages/PoliticalBiasPage.jsx'));
@@ -359,15 +354,6 @@ export default function App() {
             />
           )}
           {page === 'investigacoes' && <ResearchPage question={story} onGo={go} />}
-          {page === 'plenario' && (
-            <ThemeSection topic="voto" active="proporcional" onGo={go}>
-              <InvestigationContext
-                fields={investigationFields(page, story)}
-                onChange={(context) => go(page, story, 'voto', context)}
-              />
-              <ProportionalStory onOpenCandidate={openCampaign} onGo={go} />
-            </ThemeSection>
-          )}
           {page === 'atlas' && (
             <ThemeSection
               topic="mapa"
@@ -428,43 +414,8 @@ export default function App() {
             </ThemeSection>
           )}
           {page === 'partidos' && (
-            <ThemeSection
-              topic="voto"
-              active={story === 'representacao' ? 'representacao' : 'legenda'}
-              onGo={go}
-            >
-              {story === 'representacao' ? (
-                <>
-                  <InvestigationContext
-                    fields={investigationFields(page, story)}
-                    onChange={(context) => go(page, story, 'voto', context)}
-                  />
-                  <PartyStory onGo={go} />
-                </>
-              ) : (
-                <>
-                  <ResearchPage question={5} onGo={go} embedded />
-                  <Explore title="Comparar as duas eleições mais recentes">
-                    <LegendaInvestigation onGo={go} />
-                  </Explore>
-                </>
-              )}
-              <Explore title="Consultar candidaturas por partido">
-                <MuralCampanhas
-                  mode={mode}
-                  onResearch={goResearch}
-                  onOpenCandidate={openCampaign}
-                  initialScope={{
-                    ano: route.context?.q1_ano,
-                    cargo: route.context?.q1_cargo,
-                    uf: route.context?.q1_uf,
-                    partido: route.context?.q1_partido,
-                  }}
-                />
-                <Explore title="Ver os painéis BDR de legenda">
-                  <PaineisBDR question={5} />
-                </Explore>
-              </Explore>
+            <ThemeSection topic="voto" active="legenda" onGo={go}>
+              <ResearchPage question={5} onGo={go} embedded />
             </ThemeSection>
           )}
           {page === 'campanhas' && (

@@ -1,3 +1,4 @@
+import VotosLegenda from '../components/VotosLegenda.jsx';
 import ExplorationWorkbench from '../components/exhibition/ExplorationWorkbench.jsx';
 import ResearchCharts from '../components/exhibition/ResearchCharts.jsx';
 import { questionDestinations } from '../data/exhibition.js';
@@ -116,6 +117,7 @@ export default function ResearchPage({ question, onGo, embedded = false }) {
         <QuestionNineShell onGo={onGo} />
       </section>
     );
+  if (q === 5) return <VotosLegenda onGo={onGo} embedded={embedded} />;
   if (q === 7 || q === 8)
     return (
       <section className="research-detail">

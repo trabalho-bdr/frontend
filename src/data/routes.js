@@ -23,6 +23,8 @@ export function moneyDestination(page, story = '', theme = '') {
   if (page === 'adesivos') return { page: 'campanhas', story: 'publicidade', theme: 'dinheiro' };
   if (page === 'plenario' && ['custo', 'gastos'].includes(story))
     return { page: 'campanhas', story: 'custo', theme: 'dinheiro' };
+  if (page === 'plenario' || (page === 'partidos' && (!story || story === 'representacao')))
+    return { page: 'partidos', story: 'legenda', theme: 'voto' };
   return { page, story, theme };
 }
 export function parseRoute(hash = '') {
