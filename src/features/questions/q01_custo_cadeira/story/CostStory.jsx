@@ -340,33 +340,6 @@ function StoryContent({ catalog, onGo }) {
               />
             </Scene>
           )}
-          <section className="cs-method">
-            <h2>Fonte e método</h2>
-            <p>
-              {national
-                ? 'Abrangência nacional. A chapa é representada pela candidatura titular.'
-                : municipal
-                  ? 'Disputas municipais. O recorte agregado abrange apenas as UFs do acervo.'
-                  : 'Disputas estaduais. O recorte agregado abrange apenas as UFs do acervo.'}{' '}
-              {executive
-                ? 'Disputa majoritária para uma vaga titular por território, com segundo turno quando aplicável.'
-                : cargo === 'SENADOR'
-                  ? 'Disputa majoritária. O número de vagas varia por eleição e os suplentes de senador ficam fora do cálculo.'
-                  : 'Disputa proporcional com múltiplas vagas por território.'}{' '}
-              O denominador usa eleitos registrados e não uma contagem de vagas oficiais.
-            </p>
-            <p>
-              Acervo eleitoral do TSE. Eleições ordinárias e último turno observado na base
-              consolidada. Os montantes usam o total declarado de despesas da candidatura. O campo
-              não separa contratos de pagamentos.
-            </p>
-            <p>
-              Suplentes formam um grupo próprio. Registros sem situação eleitoral conclusiva ficam
-              em resultado indefinido. Situações de registro, como indeferimento, renúncia e
-              cancelamento, são distintas do resultado eleitoral.
-            </p>
-            {data.inflation?.method && <p>{data.inflation.method}</p>}
-          </section>
         </>
       )}
     </>

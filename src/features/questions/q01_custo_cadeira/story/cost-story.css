@@ -49,16 +49,14 @@
   padding: clamp(2rem, 6vw, 4.5rem) 0;
   border-top: 1px solid var(--cs-line);
 }
-.cs-scene h2,
-.cs-method h2 {
+.cs-scene h2 {
   margin: 0 0 1.5rem;
   font:
     400 clamp(1.7rem, 3.7vw, 3rem) / 1.12 Georgia,
     serif;
 }
 .cs-note,
-.cs-warn,
-.cs-method p {
+.cs-warn {
   max-width: 66ch;
   color: var(--cs-mute);
   line-height: 1.55;
@@ -407,10 +405,6 @@
 }
 .cs-city-stats dd {
   text-align: right;
-}
-.cs-method {
-  border-top: 1px solid var(--cs-line);
-  padding-top: 1.5rem;
 }
 
 @media (prefers-reduced-motion: no-preference) {
