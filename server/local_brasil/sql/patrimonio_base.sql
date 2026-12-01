@@ -12,6 +12,7 @@ WITH scoped AS (
   WHERE c.id_cargo = $cargo
     AND e.ano = $ano
     AND e.tipo_eleicao ILIKE '%ordin%'
+    AND e.tipo_eleicao NOT ILIKE '%extraordin%'
     AND ($uf = '' OR c.uf = $uf)
 ),
 people AS (

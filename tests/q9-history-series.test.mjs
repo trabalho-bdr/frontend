@@ -71,8 +71,8 @@ function response(physical, digital) {
 }
 
 test('compatible cycles, unchanged composition and variation by share', () => {
-  assert.deepEqual(cycleYears(2024), [2020, 2024]);
-  assert.deepEqual(cycleYears(2026), [2018, 2022, 2026]);
+  assert.deepEqual(cycleYears(2024), [2004, 2008, 2012, 2016, 2020, 2024]);
+  assert.deepEqual(cycleYears(2026), [2002, 2006, 2010, 2014, 2018, 2022, 2026]);
   const first = historyRecord(2020, response(75, 25));
   const last = historyRecord(2024, response(140, 60));
   assert.deepEqual(first.rows, moneyDistribution(response(75, 25)));

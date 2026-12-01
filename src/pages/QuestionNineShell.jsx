@@ -73,6 +73,27 @@ export default function QuestionNineShell({ onGo }) {
     history.replaceState(history.state, '', '#' + params);
   }, [scope]);
   const change = (patch) => setScope((current) => normalize({ ...current, ...patch }));
+  // Ao trocar de ano, o cargo vira o equivalente daquele ano (vereador ↔ deputado, prefeito ↔ governador).
+  const EQUIVALENT = {
+    VEREADOR: 'DEPUTADO ESTADUAL',
+    PREFEITO: 'GOVERNADOR',
+    'VICE-PREFEITO': 'VICE-GOVERNADOR',
+    'DEPUTADO ESTADUAL': 'VEREADOR',
+    'DEPUTADO FEDERAL': 'VEREADOR',
+    SENADOR: 'PREFEITO',
+    GOVERNADOR: 'PREFEITO',
+    'VICE-GOVERNADOR': 'VICE-PREFEITO',
+    PRESIDENTE: 'PREFEITO',
+  };
+  const pickYear = (ano) => {
+    const list = offices[ano] || [];
+    const cargo = list.includes(scope.cargo)
+      ? scope.cargo
+      : list.includes(EQUIVALENT[scope.cargo])
+        ? EQUIVALENT[scope.cargo]
+        : list[0];
+    change({ ano, cargo, municipioId: cargo === scope.cargo ? scope.municipioId : '', partido: '' });
+  };
 
   return (
     <div className="q9-shell">
@@ -85,16 +106,27 @@ export default function QuestionNineShell({ onGo }) {
         </p>
       </header>
       <section className="q9-shell-filters" aria-label="Recorte da investigação">
-        <h2>Recorte do acervo</h2>
+        <div className="q9-filters-head">
+          <h2>Recorte do acervo</h2>
+          <button
+            type="button"
+            className="q9-reset"
+            onClick={() =>
+              setScope(normalize({ ano: 2024, cargo: 'VEREADOR', uf: '', municipioId: '', partido: '' }))
+            }
+          >
+            Limpar filtros
+          </button>
+        </div>
         <div>
           <label>
             Ano eleitoral
             <select
               value={scope.ano}
-              onChange={(e) => change({ ano: e.target.value, partido: '' })}
+              onChange={(e) => pickYear(Number(e.target.value))}
             >
               {Object.keys(offices)
-                .reverse()
+                .sort((a, b) => b - a)
                 .map((year) => (
                   <option key={year}>{year}</option>
                 ))}
@@ -123,7 +155,7 @@ export default function QuestionNineShell({ onGo }) {
               onChange={(e) => change({ uf: e.target.value, municipioId: '', partido: '' })}
             >
               <option value="">
-                {scope.cargo === 'PRESIDENTE' ? 'Brasil (eleição nacional)' : 'Seis UFs do acervo'}
+                {scope.cargo === 'PRESIDENTE' ? 'Brasil (eleição nacional)' : 'Todas as UFs'}
               </option>
               {states.map((uf) => (
                 <option key={uf}>{uf}</option>

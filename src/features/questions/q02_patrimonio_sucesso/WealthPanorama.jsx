@@ -46,9 +46,9 @@ export default function WealthPanorama({ ins }) {
                 <strong className="vj-office-pill">{title}</strong>
                 {key === 'poorest' ? (
                   <span className="vj-trend-pill is-down">ponto de partida</span>
-                ) : (
+                ) : times != null ? (
                   <span className="vj-trend-pill is-up">↑ {fmt(times)}× o mais pobre</span>
-                )}
+                ) : null}
               </div>
               <div className="vj-pano-rates">
                 <div className="vj-rate-col is-old">

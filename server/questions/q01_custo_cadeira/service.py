@@ -11,9 +11,10 @@ EXECUTIVE_OFFICES = ("PRESIDENTE", "GOVERNADOR", "PREFEITO")
 STORY_YEARS = {
     **dict.fromkeys(
         ("PRESIDENTE", "GOVERNADOR", "SENADOR", "DEPUTADO FEDERAL", "DEPUTADO ESTADUAL"),
-        (2018, 2022, 2026),
+        tuple(range(2002, 2027, 4)),
     ),
-    **dict.fromkeys(MUNICIPAL_OFFICES, (2020, 2024)),
+    # Todos os anos da base local com despesas declaradas (gerais 2002–2026, municipais 2004–2024).
+    **dict.fromkeys(MUNICIPAL_OFFICES, tuple(range(2004, 2025, 4))),
 }
 SQL = "questions/q01_custo_cadeira/sql/"
 STATE_UF = "UPPER(TRIM(c.uf))"
@@ -36,11 +37,20 @@ else:
     )
 
 
+def story_base():
+    """Base da Q1. No banco local ela é calculada uma vez e reaproveitada pelas
+    várias consultas da página (sem isso, cada uma recalcula o Brasil inteiro)."""
+    from core.database import materialize
+
+    table = materialize("_q1_story_base", STORY_BASE + " SELECT * FROM b")
+    return f"WITH b AS (SELECT * FROM {table})" if table else STORY_BASE
+
+
 def calculate(f, context):
     read = context.query
     DATA = context.data_path
     series = {**f, "ano": None}
-    (base, params) = candidate_scope(series, base=STORY_BASE)
+    (base, params) = candidate_scope(series, base=story_base())
     rows = read(
         base + query_sql("questions/q01_custo_cadeira/sql/service_calculate_01.sql"), params
     )
@@ -74,7 +84,7 @@ def calculate(f, context):
 def municipalities(f, context):
     from questions.shared.repository import candidate_municipalities
 
-    result = candidate_municipalities(f, context.query, base=STORY_BASE)
+    result = candidate_municipalities(f, context.query, base=story_base())
     for row in result["rows"]:
         row["valor"] = row["gasto_por_eleito"]
     return result
@@ -97,7 +107,7 @@ def story_scope(ano, cargo, uf, partido="", municipio=""):
 
 
 def story_query(f, context, name):
-    base, params = candidate_scope(f, base=STORY_BASE)
+    base, params = candidate_scope(f, base=story_base())
     return context.query(base + query_sql(SQL + name + ".sql"), params)
 
 

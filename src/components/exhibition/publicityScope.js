@@ -35,13 +35,24 @@ export const OFFICES_BY_YEAR = {
 
 const president = { value: 'PRESIDENTE', label: 'Presidente' };
 export const Q9_OFFICES = [...ALL_OFFICES, president];
-export const Q9_OFFICES_BY_YEAR = {
-  ...OFFICES_BY_YEAR,
-  2018: [...OFFICES_BY_YEAR[2018], president.value],
-  2022: [...OFFICES_BY_YEAR[2022], president.value],
-  2026: [...OFFICES_BY_YEAR[2022], president.value],
-};
-export const Q9_STATES = ['CE', 'MA', 'MS', 'RJ', 'RN', 'RS'];
+// Q9 na base local: todos os anos com despesas declaradas (2002–2026), com os cargos
+// disputados em cada um (vices só aparecem nos anos em que a base traz as despesas deles).
+const range = (from, to) => Array.from({ length: (to - from) / 4 + 1 }, (_, i) => from + i * 4);
+const GENERAL = ['DEPUTADO ESTADUAL', 'DEPUTADO FEDERAL', 'SENADOR', 'GOVERNADOR'];
+export const Q9_OFFICES_BY_YEAR = Object.fromEntries([
+  ...range(2002, 2026).map((year) => [
+    year,
+    [...GENERAL, ...([2010, 2018].includes(year) ? ['VICE-GOVERNADOR'] : []), president.value],
+  ]),
+  ...range(2004, 2024).map((year) => [
+    year,
+    ['VEREADOR', 'PREFEITO', ...(year >= 2012 ? ['VICE-PREFEITO'] : [])],
+  ]),
+]);
+export const Q9_STATES = [
+  'AC', 'AL', 'AM', 'AP', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MG', 'MS', 'MT', 'PA',
+  'PB', 'PE', 'PI', 'PR', 'RJ', 'RN', 'RO', 'RR', 'RS', 'SC', 'SE', 'SP', 'TO',
+];
 
 export function isMunicipalOffice(cargo) {
   return MUNICIPAL_OFFICES.includes(norm(cargo));

@@ -60,6 +60,16 @@ function Scene({ title, children }) {
 }
 
 const all = (label, options) => [{ value: '', label }, ...options];
+// Ao trocar de ano, o cargo vira o equivalente disputado naquele ano.
+const EQUIVALENT = {
+  VEREADOR: ['DEPUTADO ESTADUAL', 'DEPUTADO FEDERAL'],
+  PREFEITO: ['GOVERNADOR', 'PRESIDENTE'],
+  'DEPUTADO ESTADUAL': ['VEREADOR'],
+  'DEPUTADO FEDERAL': ['VEREADOR'],
+  SENADOR: ['PREFEITO'],
+  GOVERNADOR: ['PREFEITO'],
+  PRESIDENTE: ['PREFEITO'],
+};
 const endpoint = (path, scope) => `/pesquisa/1/${path}?${new URLSearchParams(scope)}`;
 const storyKeys = ['cargo', 'ano', 'uf', 'municipio', 'partido'];
 const storyParams = () => new URLSearchParams(location.hash.slice(1));
@@ -165,29 +175,47 @@ function StoryContent({ catalog, onGo }) {
       setNotice(`O ano foi ajustado de ${ano} para ${nextYear} para o cargo selecionado.`);
   };
   const territories = municipal ? data?.municipios : data?.estados;
+  // Ordem eleição → cargo: todos os anos do acervo e, para cada ano, só os cargos disputados nele.
+  const allYears = [...new Set(offices.flatMap((office) => catalog.anos_por_cargo[office]))].sort(
+    (a, b) => b - a,
+  );
+  const officesOfYear = (year) =>
+    offices.filter((office) => catalog.anos_por_cargo[office].includes(Number(year)));
+  const changeYear = (value) => {
+    const year = Number(value);
+    const options = officesOfYear(year);
+    const nextCargo = options.includes(cargo)
+      ? cargo
+      : (EQUIVALENT[cargo] || []).find((office) => options.includes(office)) || options[0];
+    const keepUf = catalog.eleicoes.some(
+      (entry) => entry.cargo === nextCargo && entry.ano === year && entry.uf === uf,
+    );
+    change({
+      ano: year,
+      cargo: nextCargo,
+      uf: nextCargo !== 'PRESIDENTE' && keepUf ? uf : '',
+      municipio: nextCargo === cargo && keepUf ? municipio : '',
+      partido: '',
+    });
+  };
+  const reset = () =>
+    change({ ano: allYears.includes(2024) ? 2024 : allYears[0], cargo: 'VEREADOR', uf: '', municipio: '', partido: '' });
 
   return (
     <>
       <fieldset className="cs-controls">
         <legend>Escolha qual disputa você quer investigar</legend>
-        <SearchSelect label="Cargo" value={cargo} options={offices} onChange={changeCargo} />
         <SearchSelect
           label="Ano eleitoral"
           value={ano}
-          options={years.map((year) => ({
-            value: year,
-            label: `${year}${availableYears.includes(year) ? '' : ' · ' + yearStatus(year, availableYears, catalog.anos_no_banco)}`,
-          }))}
-          onChange={(value) =>
-            change({
-              ano: value,
-              uf: electionRows.some((entry) => entry.ano === Number(value) && entry.uf === uf)
-                ? uf
-                : '',
-              municipio: '',
-              partido: '',
-            })
-          }
+          options={allYears.map((year) => ({ value: year, label: String(year) }))}
+          onChange={changeYear}
+        />
+        <SearchSelect
+          label="Cargo"
+          value={cargo}
+          options={officesOfYear(ano)}
+          onChange={changeCargo}
         />
         <SearchSelect
           label="UF"
@@ -215,6 +243,9 @@ function StoryContent({ catalog, onGo }) {
           options={all('Todos os partidos', partyOptions.data?.partidos || [])}
           onChange={(value) => change({ partido: value })}
         />
+        <button type="button" className="cs-reset" onClick={reset}>
+          Limpar filtros
+        </button>
         <QueryStatus result={facets} label="as opções do recorte" />
         <QueryStatus result={partyScope} label="as opções de partido" />
         {notice && <p role="status">{notice}</p>}

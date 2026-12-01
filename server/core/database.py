@@ -202,6 +202,30 @@ def _rows(sql, params=()):
     return deepcopy(rows)
 
 
+_materialized = set()
+
+
+def materialize(name, sql):
+    """No modo local, calcula `sql` uma única vez numa tabela em memória e devolve
+    o nome qualificado; no MotherDuck (somente leitura) devolve None.
+
+    Serve para bases caras repetidas por várias consultas (ex.: a base da Q1).
+    Nada é gravado no arquivo .duckdb: a tabela fica no catálogo em memória.
+    """
+    if not os.getenv("LOCAL_DUCKDB_PATH", "").strip():
+        return None
+    if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name):
+        raise ValueError("Invalid internal table identifier")
+    target = f"{DB}.main.{name}"
+    if name in _materialized:
+        return target
+    with _lock:
+        if name not in _materialized:
+            _open().execute(f"CREATE OR REPLACE TABLE {target} AS {sql}")
+            _materialized.add(name)
+    return target
+
+
 def resolve_database(table_name):
     if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", table_name):
         raise ValueError("Invalid internal table identifier")

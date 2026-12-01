@@ -17,3 +17,7 @@
 .q9-shell-content h2 { font: 400 clamp(2rem, 4vw, 3rem) Georgia, serif; margin: .6rem 0; }
 .q9-shell-pending { max-width: 48rem; border-left: 3px solid #a4967c; padding: 1rem 1.25rem; background: #f5f1e9; margin-top: 2rem; }
 .q9-shell-content button { padding: .8rem 1rem; border: 1px solid #713d32; color: #713d32; background: transparent; cursor: pointer; }
+.q9-shell-filters > .q9-filters-head { justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+.q9-filters-head h2 { margin: 0; }
+.q9-reset { padding: .5rem .9rem; border: 1px solid #713d32; color: #713d32; background: transparent; cursor: pointer; font: inherit; font-size: .85rem; }
+.q9-reset:hover { background: #fffdf8; }

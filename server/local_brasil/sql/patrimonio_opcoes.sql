@@ -10,6 +10,7 @@ JOIN Eleicao e USING (id_eleicao)
 JOIN Cargo ca USING (id_cargo)
 WHERE e.turno = 1
   AND e.tipo_eleicao ILIKE '%ordin%'
+  AND e.tipo_eleicao NOT ILIKE '%extraordin%'
   AND c.id_cargo IN (1, 3, 5, 6, 7, 11, 13)
 GROUP BY ALL
 HAVING COUNT(*) FILTER (WHERE c.patrimonio >= 0) > 0

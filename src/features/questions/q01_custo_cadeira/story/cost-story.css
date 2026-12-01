@@ -768,3 +768,16 @@
     margin-left: 0;
   }
 }
+
+.cs-reset {
+  align-self: end;
+  justify-self: start;
+  padding: 0.55rem 0.9rem;
+  background: none;
+  border: 1px solid var(--cs-line);
+  font: inherit;
+  cursor: pointer;
+}
+.cs-reset:hover {
+  background: var(--cs-line);
+}

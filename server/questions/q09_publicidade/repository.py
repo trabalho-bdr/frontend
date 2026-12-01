@@ -1,5 +1,7 @@
 """Consultas somente leitura da Q9; reutiliza a normalização existente."""
 
+import os
+
 from core.sql import query_sql
 import unicodedata
 import re
@@ -7,10 +9,14 @@ from decimal import Decimal
 from functools import lru_cache
 
 from fastapi import HTTPException
-from .history import HistoryMetrics
+from .history import HistoryMetrics, history_mode, history_payload
 
-ANOS = (2018, 2020, 2022, 2024, 2026)
-UFS = ("CE", "MA", "MS", "RJ", "RN", "RS")
+# Base local: despesas de campanha de todas as UFs, de 2002 a 2026.
+ANOS = tuple(range(2002, 2027, 2))
+UFS = (
+    "AC", "AL", "AM", "AP", "BA", "CE", "DF", "ES", "GO", "MA", "MG", "MS", "MT", "PA",
+    "PB", "PE", "PI", "PR", "RJ", "RN", "RO", "RR", "RS", "SC", "SE", "SP", "TO",
+)
 
 
 def _ident(value):
@@ -41,7 +47,7 @@ def _fontes(consultar):
 
 
 def _filtros_candidaturas(ano, cargo, uf, id_candidatura=None, id_municipio=None):
-    where = "e.ano=? AND upper(strip_accents(trim(e.cargo)))=? AND c.uf IN ('CE','MA','MS','RJ','RN','RS','BR')"
+    where = "e.ano=? AND upper(strip_accents(trim(e.cargo)))=? AND c.uf IS NOT NULL"
     params = [ano, _codigo(cargo)]
     if uf:
         where += " AND c.uf=?"
@@ -255,6 +261,29 @@ def _normalizacao(consultar, refs, categorias):
     return arrays, origem
 
 
+_CATEGORIAS = {}
+
+
+def _categorias_do_recorte(consultar, refs, recorte, params):
+    """Categorias a classificar. No banco local são poucas dezenas no total: lê-se a
+    lista inteira uma vez (sem varrer o recorte); no MotherDuck, só as do recorte."""
+    if os.getenv("LOCAL_DUCKDB_PATH", "").strip():
+        fonte = refs["despesa_candidatura"]
+        if fonte not in _CATEGORIAS:
+            _CATEGORIAS[fonte] = [
+                r["categoria"]
+                for r in consultar(f"SELECT DISTINCT categoria FROM {fonte} ORDER BY categoria")
+            ]
+        return _CATEGORIAS[fonte]
+    return [
+        r["categoria"]
+        for r in consultar(
+            f"WITH base AS ({recorte}) SELECT DISTINCT categoria FROM base ORDER BY categoria",
+            params,
+        )
+    ]
+
+
 def resumo(
     consultar,
     ano,
@@ -296,103 +325,106 @@ def resumo(
     # Agrega na fonte antes de trazer a classificação para o processo Python.
     # Um JOIN entre arrays locais e todas as despesas pode deslocar a leitura
     # inteira do MotherDuck para a máquina do servidor.
-    despesas = consultar(
-        query_sql(
-            "questions/q09_publicidade/sql/repository_resumo_01.sql",
-            fragment_0=refs["despesa_candidatura"],
-            fragment_1=source,
-            fragment_2=where,
-        ),
-        params,
+    # As somas são feitas no próprio banco: o Python recebe dezenas de linhas em vez
+    # de uma por candidatura × categoria (mais de 1,7 milhão no Brasil inteiro).
+    # Só a classificação das categorias (poucas dezenas) passa pelo Python.
+    recorte = query_sql(
+        "questions/q09_publicidade/sql/repository_resumo_01.sql",
+        fragment_0=refs["despesa_candidatura"],
+        fragment_1=source,
+        fragment_2=where,
     )
-    categorias = list(dict.fromkeys(r["categoria"] for r in despesas))
+    categorias = _categorias_do_recorte(consultar, refs, recorte, params)
     arrays, origem = _normalizacao(consultar, refs, categorias)
     classificacao = dict(zip(categorias, zip(*arrays[1:])))
-    total = {
-        k: Decimal(0)
-        for k in (
-            "valor",
-            "total_campanha",
-            "indefinido",
-            "fora_publicidade",
-            "excluido_criterio",
-            "em_revisao",
-        )
-    }
-    total.update(registros=0, candidaturas=set(), sem_valor=0, ajustes_negativos=0)
-    grupos_por_nome, categorias_por_nome = {}, {}
-    history = HistoryMetrics() if historico else None
-    for despesa in despesas:
-        padronizada, grupo, publicidade, status, revisar = classificacao[despesa["categoria"]]
-        valor = Decimal(despesa["valor"])
-        total["total_campanha"] += valor
-        total["sem_valor"] += despesa["sem_valor"]
+    linhas = {"padronizada": [], "grupo": [], "elegivel": [], "campo": [], "revisar": [], "modo": []}
+    for categoria in categorias:
+        padronizada, grupo, publicidade, status, revisar = classificacao[categoria]
         elegivel = publicidade is True and (
             criterio == "sugeridas" or (status == "ALIAS_EXPLICITO" and revisar is False)
         )
-        if history is not None:
-            history.add(despesa, grupo, elegivel)
-        if not elegivel:
-            campo = (
-                "indefinido"
-                if publicidade is None
-                else "fora_publicidade"
-                if publicidade is False
-                else "excluido_criterio"
-            )
-            total[campo] += valor
-            continue
-        total["ajustes_negativos"] += despesa["ajustes_negativos"]
-        grupo_total = grupos_por_nome.setdefault(
-            grupo,
-            dict(
-                grupo_despesa=grupo,
-                categoria_padronizada=None,
-                valor=Decimal(0),
-                registros=0,
-                candidaturas=set(),
-                em_revisao=Decimal(0),
-            ),
+        linhas["padronizada"].append(padronizada)
+        linhas["grupo"].append(grupo)
+        linhas["elegivel"].append(elegivel)
+        linhas["campo"].append(
+            "indefinido" if publicidade is None else "fora_publicidade" if publicidade is False
+            else "excluido_criterio"
         )
-        categoria_total = categorias_por_nome.setdefault(
-            (grupo, padronizada),
-            dict(
-                grupo_despesa=grupo,
-                categoria_padronizada=padronizada,
-                valor=Decimal(0),
-                registros=0,
-                candidaturas=set(),
-                em_revisao=Decimal(0),
-            ),
-        )
-        for agregado in (total, grupo_total, categoria_total):
-            agregado["valor"] += valor
-            agregado["registros"] += despesa["registros"]
-            if despesa["id_candidatura"] is not None:
-                agregado["candidaturas"].add(despesa["id_candidatura"])
-            if revisar is True:
-                agregado["em_revisao"] += valor
-    denominator = total["valor"]
+        linhas["revisar"].append(revisar is True)
+        linhas["modo"].append(history_mode(grupo))
+    cls_params = [tuple(categorias)] + [tuple(linhas[k]) for k in linhas]
+    # A base do recorte é lida uma vez (MATERIALIZED) e reaproveitada pelas somas.
+    x = f"""WITH base AS ({recorte}),
+        cls AS (SELECT unnest(?::VARCHAR[]) categoria, unnest(?::VARCHAR[]) padronizada,
+                       unnest(?::VARCHAR[]) grupo, unnest(?::BOOLEAN[]) elegivel,
+                       unnest(?::VARCHAR[]) campo, unnest(?::BOOLEAN[]) revisar,
+                       unnest(?::VARCHAR[]) modo),
+        x AS MATERIALIZED (
+              SELECT b.*, cls.padronizada, cls.grupo, cls.elegivel, cls.campo, cls.revisar, cls.modo
+              FROM base b JOIN cls ON b.categoria IS NOT DISTINCT FROM cls.categoria)"""
+    all_params = params + cls_params
+    # Uma consulta: total geral, por grupo e por grupo × categoria (GROUPING SETS).
+    somas = consultar(
+        x + """ SELECT GROUPING(grupo) g_grupo, GROUPING(padronizada) g_categoria,
+            grupo grupo_despesa, padronizada categoria_padronizada,
+            coalesce(sum(valor), 0) o_total_campanha,
+            coalesce(sum(sem_valor), 0) o_sem_valor,
+            coalesce(sum(registros), 0) o_registros_campanha,
+            count(*) FILTER (WHERE elegivel) o_elegiveis,
+            coalesce(sum(valor) FILTER (WHERE elegivel), 0) o_valor,
+            coalesce(sum(registros) FILTER (WHERE elegivel), 0) o_registros,
+            count(DISTINCT id_candidatura) FILTER (WHERE elegivel) o_candidaturas,
+            coalesce(sum(valor) FILTER (WHERE elegivel AND revisar), 0) o_em_revisao,
+            coalesce(sum(ajustes_negativos) FILTER (WHERE elegivel), 0) o_ajustes_negativos,
+            coalesce(sum(valor) FILTER (WHERE NOT elegivel AND campo = 'indefinido'), 0) o_indefinido,
+            coalesce(sum(valor) FILTER (WHERE NOT elegivel AND campo = 'fora_publicidade'), 0) o_fora_publicidade,
+            coalesce(sum(valor) FILTER (WHERE NOT elegivel AND campo = 'excluido_criterio'), 0) o_excluido_criterio,
+            count(DISTINCT id_candidatura) FILTER (WHERE registros > sem_valor) o_cobertas
+          FROM x GROUP BY GROUPING SETS ((), (grupo), (grupo, padronizada))""",
+        all_params,
+    )
+    somas = [{k[2:] if k.startswith("o_") else k: v for k, v in r.items()} for r in somas]
+    t = next(r for r in somas if r["g_grupo"] and r["g_categoria"])
+    denominator = Decimal(str(t["valor"]))
 
     def item(row):
-        value = Decimal(row["valor"])
+        value = Decimal(str(row["valor"]))
         return {
             "grupo": row["grupo_despesa"],
             "categoria": row["categoria_padronizada"],
             "valor": float(value),
             "participacao": float(100 * value / denominator) if denominator > 0 else None,
-            "candidaturas": len(row["candidaturas"]),
+            "candidaturas": row["candidaturas"],
             "registros": row["registros"],
             "em_revisao": float(row["em_revisao"]),
         }
 
     grupos = sorted(
-        [item(r) for r in grupos_por_nome.values()], key=lambda r: (-r["valor"], r["grupo"] or "")
+        [item(r) for r in somas if not r["g_grupo"] and r["g_categoria"] and r["elegiveis"]],
+        key=lambda r: (-r["valor"], r["grupo"] or ""),
     )
     palavras = sorted(
-        [item(r) for r in categorias_por_nome.values()],
+        [item(r) for r in somas if not r["g_grupo"] and not r["g_categoria"] and r["elegiveis"]],
         key=lambda r: (-r["valor"], r["categoria"] or ""),
     )
+    historico_payload = None
+    if historico:
+        modos = consultar(
+            x + """, per AS (
+                SELECT modo, id_candidatura, sum(valor) v FROM x
+                WHERE elegivel AND registros > sem_valor AND id_candidatura IS NOT NULL
+                GROUP BY modo, id_candidatura)
+              SELECT modo, sum(v) valor, median(v) FILTER (WHERE v > 0) mediana,
+                     count(*) FILTER (WHERE v > 0) positivos, FALSE parcial
+              FROM per GROUP BY modo
+              UNION ALL
+              SELECT DISTINCT modo, NULL, NULL, NULL, TRUE FROM x WHERE elegivel
+                AND (registros <= sem_valor OR sem_valor > 0 OR id_candidatura IS NULL)""",
+            all_params,
+        )
+        por_modo = [r for r in modos if not r["parcial"]]
+        parciais = {r["modo"] for r in modos if r["parcial"]}
+        historico_payload = history_payload(t["registros_campanha"], t["cobertas"], por_modo, parciais)
     return {
         "ano": ano,
         "cargo": _codigo(cargo),
@@ -404,18 +436,18 @@ def resumo(
         "grupos": grupos,
         "categorias": palavras,
         "candidato": candidato,
-        **({"historico": history.payload()} if history is not None else {}),
+        **({"historico": historico_payload} if historico else {}),
         "resumo": {
-            "publicidade": float(total["valor"]),
-            "total_campanha": float(total["total_campanha"]),
-            "indefinido": float(total["indefinido"]),
-            "fora_publicidade": float(total["fora_publicidade"]),
-            "excluido_criterio": float(total["excluido_criterio"]),
-            "em_revisao": float(total["em_revisao"]),
-            "registros": total["registros"],
-            "candidaturas": len(total["candidaturas"]),
-            "sem_valor": total["sem_valor"],
-            "ajustes_negativos": total["ajustes_negativos"],
+            "publicidade": float(t["valor"]),
+            "total_campanha": float(t["total_campanha"]),
+            "indefinido": float(t["indefinido"]),
+            "fora_publicidade": float(t["fora_publicidade"]),
+            "excluido_criterio": float(t["excluido_criterio"]),
+            "em_revisao": float(t["em_revisao"]),
+            "registros": t["registros"],
+            "candidaturas": t["candidaturas"],
+            "sem_valor": t["sem_valor"],
+            "ajustes_negativos": t["ajustes_negativos"],
             "tipos": len(grupos),
             "categorias": len(palavras),
         },

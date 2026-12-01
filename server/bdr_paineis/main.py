@@ -82,6 +82,14 @@ def _conexao():
         return _con
 
 
+def _janela():
+    """Janela de validade do cache. O banco local não muda enquanto o servidor roda:
+    o resultado vale até reiniciar. No MotherDuck, renova a cada 3 minutos."""
+    if os.environ.get("LOCAL_DUCKDB_PATH", "").strip():
+        return 0
+    return int(time.monotonic() // 180)
+
+
 _query_runner = None
 _year_resolver = None
 
@@ -341,14 +349,14 @@ def evolucao_q9(
         id_partido,
         id_candidato,
         criterio,
-        int(time.monotonic() // 180),
+        _janela(),
         ano_antes,
         ano_depois,
         id_municipio,
     )
 
 
-@lru_cache(maxsize=24)
+@lru_cache(maxsize=256)
 def _resumo_q9_cache(
     banco, ano, cargo, uf, criterio, janela, id_candidatura=None, id_municipio=None, partido=None,
     historico=False,
@@ -365,7 +373,7 @@ def historico_publicidade_q9(
     partido: str | None = None,
 ):
     return _resumo_q9_cache(
-        BANCO, ano, cargo, uf, "sugeridas", int(time.monotonic() // 180),
+        BANCO, ano, cargo, uf, "sugeridas", _janela(),
         id_municipio=id_municipio, partido=partido, historico=True,
     )
 
@@ -395,7 +403,7 @@ def publicidade_digital_q9(
     if (ano is None) != (cargo is None):
         raise HTTPException(422, "Informe ano e cargo juntos para consultar o ranking.")
     return _reportagem_q9_cache(
-        BANCO, int(time.monotonic() // 180), ano, cargo, uf, id_municipio, partido, criterio
+        BANCO, _janela(), ano, cargo, uf, id_municipio, partido, criterio
     )
 
 
@@ -416,7 +424,7 @@ def expressoes_q9(
     if modalidade and modalidade not in cloud.MODES:
         raise HTTPException(422, "Modalidade inválida.")
     index = cloud.load_index(
-        _consultar, int(time.monotonic() // 180), ano, cargo, uf, id_municipio, partido, id_candidatura
+        _consultar, _janela(), ano, cargo, uf, id_municipio, partido, id_candidatura
     )
     result = cloud.explore(index, busca, modalidade, metrica, pagina, termo)
     return cloud.evidence(_consultar, result, pagina) if termo else result
@@ -453,8 +461,27 @@ def despesas_q9(
         cargo,
         uf,
         criterio,
-        int(time.monotonic() // 180),
+        _janela(),
         id_candidatura,
         id_municipio,
         partido,
     )
+
+
+@app.on_event("startup")
+def _aquecer_q9():
+    """No banco local, calcula em segundo plano a tela padrão da Q9 (Vereador, Brasil,
+    todos os anos do histórico), para a primeira visita abrir sem espera."""
+    if not os.environ.get("LOCAL_DUCKDB_PATH", "").strip():
+        return
+
+    def aquecer():
+        try:
+            opcoes_q9()
+            despesas_q9(2024, "VEREADOR")
+            for ano in (2024, 2020, 2016, 2012, 2008, 2004):
+                historico_publicidade_q9(ano, "VEREADOR")
+        except Exception:
+            log.exception("aquecimento da Q9 falhou; as consultas seguem sob demanda")
+
+    threading.Thread(target=aquecer, daemon=True).start()

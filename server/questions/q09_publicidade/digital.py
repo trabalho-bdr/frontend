@@ -81,7 +81,7 @@ def consultar_reportagem(
     if (partido and "partido" in faltam) or (ano is not None and faltam):
         raise HTTPException(503, "Cadastro eleitoral necessário à reportagem indisponível.")
 
-    where = "e.ano IN (2018,2020,2022,2024,2026) AND c.uf IN ('CE','MA','MS','RJ','RN','RS','BR')"
+    where = "e.ano BETWEEN 2002 AND 2026 AND c.uf IS NOT NULL"
     cargo_sql = "upper(strip_accents(trim(e.cargo)))"
     where += f" AND nullif({cargo_sql}, '') IS NOT NULL"
     params = []
@@ -186,7 +186,7 @@ def _calendario(consultar, refs, rows, municipio):
     pares = consultar(
         f"""SELECT DISTINCT e.ano, upper(strip_accents(trim(e.cargo))) cargo
             FROM {refs["eleicao"]} e
-            WHERE e.ano IN (2018,2020,2022,2024,2026) AND nullif(trim(e.cargo),'') IS NOT NULL"""
+            WHERE e.ano BETWEEN 2002 AND 2026 AND nullif(trim(e.cargo),'') IS NOT NULL"""
     )
     disponiveis = _anos_disponiveis(consultar)
     disputados = {(item["ano"], item["cargo"]) for item in pares}
