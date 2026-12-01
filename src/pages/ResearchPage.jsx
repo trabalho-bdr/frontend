@@ -43,6 +43,7 @@ import {
 import QuestionOneShell from './QuestionOneShell.jsx';
 import QuestionNineShell from './QuestionNineShell.jsx';
 import QuestionTwoShell from './QuestionTwoShell.jsx';
+import QuestionFourShell from './QuestionFourShell.jsx';
 import QuestionSevenShell from './QuestionSevenShell.jsx';
 import QuestionEightShell from './QuestionEightShell.jsx';
 import ElectoralHero from '../features/questions/q10_trajetorias/ElectoralHero.jsx';
@@ -119,7 +120,7 @@ export default function ResearchPage({ question, onGo, embedded = false }) {
       </section>
     );
   if (q === 5) return <VotosLegenda onGo={onGo} embedded={embedded} />;
-  if (q === 2 || q === 7 || q === 8)
+  if (q === 2 || q === 4 || q === 7 || q === 8)
     return (
       <section className="research-detail">
         {!embedded && (
@@ -129,6 +130,8 @@ export default function ResearchPage({ question, onGo, embedded = false }) {
         )}
         {q === 2 ? (
           <QuestionTwoShell onGo={onGo} />
+        ) : q === 4 ? (
+          <QuestionFourShell />
         ) : q === 7 ? (
           <QuestionSevenShell />
         ) : (

@@ -165,46 +165,47 @@ Nos 1.236 municípios das 6 UFs em 2024:
 ## Q04 — Escolaridade de candidaturas e eleitorado
 
 ### 1. Padrão agregado sustentado pelos dados
-Nas eleições de 2024 (6 UFs), existe um descompasso estrutural severo entre o perfil educacional dos concorrentes e o dos eleitores com 18 anos ou mais:
-- **Superior Completo**:
-  - Eleitorado apto (18+): 3.525.544 eleitores = **9,27%**.
-  - Candidatos a Vereador: 23.861 candidatos = **28,09%** (sobre-representação de **3,03 vezes**; diferença de +18,82 pp).
-- **Analfabeto**:
-  - Eleitorado apto (18+): 1.441.669 eleitores = **3,79%**.
-  - Candidatos a Vereador: exatamente **1 candidato** = **0,001%** (sub-representação quase total).
-- **Fundamental Incompleto**: 24,01% dos eleitores (9,1M) vs apenas 10,70% dos candidatos (9,0k).
-- **Médio Completo**: é a faixa modal tanto dos candidatos (38,92%) quanto dos eleitores (24,79%).
+Vereadores em 2024, nos municípios com perfil do eleitorado na base (546 municípios, 4.171 candidaturas), comparados ao eleitorado de 18 anos ou mais:
+- **Superior completo**: 11,1% do eleitorado contra 25,8% dos candidatos (**2,3 vezes**). Em palavras: 1 em cada 9 eleitores contra 1 em cada 4 candidatos.
+- **Médio ou superior completo**: 39% do eleitorado contra 66% dos candidatos (cerca de dois terços).
+- **Até fundamental incompleto** (inclui analfabetos e quem só lê e escreve): 33,1% dos eleitores contra 13,4% dos candidatos, **menos da metade do proporcional (0,4 vez)**, mas longe de "quase inexistente".
+- **Médio completo** é a faixa mais comum entre os candidatos (40,3%) e entre os eleitos.
+- **Se a lista fosse um retrato do eleitorado**, teria cerca de 614 diplomados a menos e 820 candidatos a mais sem o fundamental completo.
 
-### 2. Exemplo real ilustrativo
-- **Correlação municipal (Dispersão com 1.236 municípios)**:
-  - Pearson r = **0,295** e Spearman r = **0,244**.
-  - Municípios com eleitorado mais escolarizado tendem a ter proporções maiores de candidatos com diploma universitário, mas em absolutamente todos os 1.236 municípios a proporção de candidatos diplomados supera a proporção de eleitores diplomados.
+### 2. É só idade? (controle por faixa etária)
+- O eleitorado de 18+ inclui gerações mais velhas, que estudaram menos, e os candidatos se concentram na meia-idade.
+- Reponderando o eleitorado para ter a **mesma distribuição de idade dos candidatos**, os diplomados passam de 11,1% para 13,4%. Ou seja, **só cerca de 2 pontos do fosso (14,7 pontos) são geracionais; 12,4 pontos continuam** entre pessoas da mesma idade.
+- Fala segura: "parte do fosso é geracional, mas ele continua". Se outro recorte mostrar que o fosso some entre iguais, diga isso também.
 
-### 3. Contraponto relevante
-- Embora a elite educacional (ensino superior) esteja amplamente sobrerrepresentada, o grupo majoritário das câmaras municipais ainda é composto por pessoas com **Ensino Médio** (38,92% dos candidatos e 45% dos eleitos). As câmaras de vereadores não são compostas exclusivamente por doutores, mas filtram ativamente a base de menor instrução da sociedade.
+### 3. Em todo lugar?
+- Em 127 dos 142 municípios com 10 ou mais candidatos, os candidatos têm mais diploma que os eleitores.
+- A correlação entre a escolaridade do município e a dos candidatos é r = 0,44 (intervalo de 0,30 a 0,57); explica cerca de 20% da variação. O descompasso aparece em cidades mais e menos escolarizadas.
 
-### 4. Recorte, cálculos, denominadores e exclusões
-- **Universo de comparação**: Apenas eleitores aptos com **18 anos ou mais** em 2024, pois candidaturas exigem a maioridade civil como condição de elegibilidade.
-- **Denominadores**: 38.019.811 eleitores com instrução conhecida; 84.934 candidatos com instrução conhecida.
-- **Exclusões**: 14.060 eleitores sem informação de escolaridade; 1 candidato sem informação; jovens de 16–17 anos retirados do cálculo comparativo.
-- **Limitação expressa**: Eleitorado apto **não é população residente** (não inclui estrangeiros, pessoas sem título ou residentes não alistados).
+### 4. As urnas aproximam ou ampliam o fosso?
+- Entre os candidatos, 26% têm diploma; entre os **eleitos, 36%**. As urnas ampliam o fosso (573 eleitos com escolaridade conhecida). Taxa de eleição de quem tem superior completo: 19%, contra 14% da média.
 
-### 5. Tela e sequência de filtros na aplicação
-1. Acesse `#page=perguntas&pergunta=4` (ou *Quem faz política* -> *Escolaridade*).
-2. Filtros: Ano: `2024` | Cargo: `VEREADOR` | Universo: `18mais`.
-3. Alterne entre o gráfico de colunas comparativas e a dispersão municipal dos 1.236 pontos.
+### 5. O que precisa ser dito com cuidado
+- **Analfabetos são inelegíveis** (Constituição, art. 14, § 4º): os 495 mil eleitores analfabetos podem votar, mas não podem ser candidatos. A ausência deles na lista **não prova filtro dos partidos**, e um eventual candidato registrado assim é provável erro de cadastro. Para um contraste legítimo, use fundamental incompleto.
+- **O alcance é o recorte, não o Brasil**: o perfil do eleitorado cobre só parte dos municípios, e a comparação usa apenas os candidatos desses municípios.
+- **Os dados mostram a diferença, não a causa.** "Barreira seletiva no recrutamento partidário" é interpretação; pode ser partidos, autosseleção, recursos ou idade.
+- Eleitorado apto **não é população residente**; escolaridade não informada fica fora dos percentuais.
 
-### 6. Fala sugerida (30–45 segundos)
-> *"Na Questão 4, colocamos frente a frente quem vota e quem quer ser votado em 2024. O contraste é gritante: enquanto menos de 10% do eleitorado possui ensino superior completo, entre os candidatos a vereador esse número passa de 28% — uma presença três vezes maior. No outro extremo, temos quase um milhão e meio de eleitores analfabetos no nosso recorte, mas apenas um único candidato nessa condição. O parlamento municipal brasileiro opera uma filtragem prévia de escolaridade antes mesmo da abertura das urnas."*
+### 6. Tela e sequência de filtros na aplicação
+1. Acesse `#page=perguntas&story=4` (ou *Pessoas* -> *Escolaridade*).
+2. Filtros: Ano `2024` | Cargo `Vereador` | Estado `Todo o Brasil`.
+3. Percorra Retrato (eleitores, candidatos e eleitos no mesmo gráfico), Porte, Mapa, Ranking e Comparar. Use "Comparar com a mesma faixa de idade" no gráfico lado a lado para o controle por idade.
+4. Em Comparar, teste 2024 × 2012 e dois estados (compare UFs: o fosso é maior onde o eleitorado estudou menos?).
 
-### 7. Interpretação permitida e conclusão indevida
-- **Permitido**: Afirmar a existência de uma barreira seletiva de escolaridade no recrutamento partidário de candidaturas.
-- **Indevido**: Dizer que eleitores diplomados votam apenas em candidatos diplomados, ou igualar o eleitorado apto ao total da população censitária.
+### 7. Fala sugerida (cerca de 75 segundos)
+> *"Quem se candidata se parece com quem vota? Comparamos a escolaridade dos candidatos a vereador em 2024 com a do eleitorado dos mesmos municípios. Entre os eleitores, 1 em cada 9 tem diploma de ensino superior; entre os candidatos, 1 em cada 4: mais de duas vezes a presença. Do outro lado, os candidatos que não passaram do fundamental incompleto são 13%, contra 33% dos eleitores, menos da metade do proporcional. Parte disso é geração, porque os eleitores mais velhos estudaram menos, mas mesmo comparando pessoas da mesma idade a diferença continua. E ela aparece na grande maioria dos municípios. Não sabemos o porquê, podem ser os partidos, a autosseleção ou os recursos, mas a lista de candidatos claramente não é um retrato de quem vota."*
 
-### 8. Fonte e consulta reproduzível
-- **Fonte**: TSE / Perfil do Eleitorado (`Perfil_Eleitorado_Escolaridade`) e `Candidatura`.
-- **Base**: `pipeline_bdr_der_completo_v4`.
-- **Consulta**: Arquivo [q04_escolaridade.sql](file:///c:/Users/Nicole%20Ellen/Documents/Ciencia%20da%20Computacao/7%20periodo/BDR/frontend/apresentacao/consultas/q04_escolaridade.sql).
+### 8. Interpretação permitida e conclusão indevida
+- **Permitido**: dizer que a lista de candidatos tem mais gente diplomada e menos gente de baixa escolaridade do que o eleitorado, que isso continua comparando faixas de idade e que se repete em quase todos os municípios analisados.
+- **Indevido**: afirmar que há uma barreira dos partidos, usar os analfabetos como prova (a lei os torna inelegíveis), generalizar para o Brasil, ou dizer que diplomados votam só em diplomados.
+
+### 9. Fonte e consulta reproduzível
+- **Fonte**: TSE / perfil do eleitorado (`Perfil_Eleitorado`) e `Candidatura`, base nacional `brasil_amostra` (compartilhamento MotherDuck).
+- **Consulta**: `server/local_brasil/sql/escolaridade_base.sql` (uma única consulta; endpoint `/api/brasil/escolaridade`).
 
 ---
 

@@ -47,6 +47,7 @@ def _open():
     os.environ["motherduck_token"] = token
     con = duckdb.connect(":memory:")
     con.execute("ATTACH '" + share.replace("'", "''") + "' AS brasil (READ_ONLY)")
+    con.execute("USE brasil")
     _catalog = "brasil"
     _con = con
     return con

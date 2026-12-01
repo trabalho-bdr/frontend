@@ -146,18 +146,18 @@ Este roteiro guia a apresentação oral do portal **Arquivo da Democracia**, int
 ### 08:00 – 09:15 | Q04 — O abismo de escolaridade
 
 #### Ações na interface
-1. Acesse `#page=perguntas&pergunta=4`.
-2. Filtros: Ano: `2024` | Cargo: `VEREADOR` | Universo: `18mais`.
-3. Aponte o gráfico comparativo de barras entre candidatos e eleitorado apto.
+1. Acesse `#page=perguntas&story=4`.
+2. Filtros: Ano `2024` | Cargo `Vereador`.
+3. Aponte os três cartões (superior completo, médio completo, até fundamental incompleto) e depois o gráfico lado a lado; ative "Comparar com a mesma faixa de idade".
 
 #### Fala do Apresentador (75 segundos)
-> *"Na Questão 4, colocamos um espelho entre a sociedade e a representação política. Comparamos o eleitorado de 18 anos ou mais com as candidaturas a vereador em 2024.*
+> *"Quem se candidata se parece com quem vota? Comparamos a escolaridade dos candidatos a vereador em 2024 com a do eleitorado dos mesmos municípios.*
 >
-> *O descompasso é impressionante. Enquanto no eleitorado apto apenas **9,3%** possuem diploma de ensino superior, entre os candidatos a vereador esse número chega a **28,1%** — uma sobrerrepresentação de três vezes.*
+> *Entre os eleitores, 1 em cada 9 tem diploma de ensino superior; entre os candidatos, 1 em cada 4: mais de duas vezes a presença. Do outro lado, quem não passou do fundamental incompleto é 13% dos candidatos e 33% dos eleitores, menos da metade do proporcional.*
 >
-> *No extremo oposto, temos quase **1,5 milhão de eleitores analfabetos** cadastrados nas nossas 6 UFs, mas apenas **um único candidato** registrado nessa condição em 2024.*
+> *Parte disso é geração: os eleitores mais velhos estudaram menos. Mas comparando pessoas da mesma idade, a diferença continua, e ela aparece na grande maioria dos municípios.*
 >
-> *O sistema eleitoral opera um filtro seletivo de instrução prévio: para quem não completou o ensino fundamental, a chance de figurar numa chapa partidária é quase inexistente."*
+> *Não sabemos o porquê: pode ser a escolha dos partidos, a autosseleção ou os recursos. O que os dados mostram é que a lista de candidatos não é o retrato de quem vota."*
 
 ---
 

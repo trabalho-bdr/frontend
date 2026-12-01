@@ -1,0 +1,195 @@
+/* Q4 — acréscimos sobre a linguagem visual da Q5 (vj-*) e da Q2 (wj-*). */
+
+.vj-page .vj-waffle i.is-extra {
+  background: var(--vj-blue);
+  box-shadow: inset 0 0 0 1.5px var(--vj-ink);
+}
+
+.vj-page .sj-bar span {
+  background: var(--vj-blue);
+  color: #fff;
+  white-space: nowrap;
+  min-width: max-content;
+  padding: 0 10px;
+}
+
+.vj-page .sj-bar.is-voters {
+  margin-top: 6px;
+}
+
+.vj-page .sj-bar.is-voters span {
+  background: #c9bda3;
+  color: var(--vj-ink);
+}
+
+.vj-page .sj-bar {
+  background: #efe7d3;
+}
+
+.vj-page .sj-dots small {
+  display: block;
+  margin: 0 0 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--vj-muted);
+}
+
+.vj-page .sj-dots + .sj-dots {
+  margin-top: 14px;
+}
+
+.vj-page .sj-urnas {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed rgba(23, 43, 42, 0.18);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.vj-page .sj-list {
+  list-style: none;
+  margin: 12px 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.vj-page .sj-list li {
+  display: grid;
+  gap: 1px;
+  padding: 8px 0;
+  border-top: 1px dashed rgba(23, 43, 42, 0.18);
+}
+
+.vj-page .sj-list strong {
+  font-family: var(--vj-display);
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.vj-page .sj-list span {
+  font-size: 13px;
+  color: var(--vj-muted);
+}
+
+.vj-page .sj-map svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 560px;
+}
+
+.vj-page .sj-uf {
+  cursor: pointer;
+  transition: opacity 0.12s ease;
+}
+
+.vj-page .sj-uf:hover {
+  opacity: 0.85;
+}
+
+.vj-page .sj-uf.is-empty {
+  cursor: default;
+}
+
+.vj-page .sj-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--vj-muted);
+}
+
+.vj-page .sj-legend i {
+  width: 120px;
+  height: 10px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, color-mix(in srgb, #174a8b 12%, #f1e8d2), #174a8b);
+}
+
+.vj-page .sj-legend b {
+  font-weight: 600;
+}
+
+.vj-page .sj-rank-count {
+  margin: 0 0 12px;
+}
+
+.vj-page .sj-rank-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.vj-page .sj-rank-row {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) minmax(220px, 1.3fr) 120px;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 10px 14px;
+  background: var(--vj-sheet);
+  border: 1px solid var(--vj-rule);
+  border-left: 5px solid #d8cdb2;
+  border-radius: 10px;
+}
+
+.vj-page .sj-rank-bars {
+  display: grid;
+  gap: 4px;
+}
+
+.vj-page .sj-rank-line {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) 56px;
+  align-items: center;
+  gap: 8px;
+}
+
+.vj-page .sj-rank-line small {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--vj-muted);
+}
+
+.vj-page .sj-rank-line b {
+  font-size: 13px;
+  text-align: right;
+}
+
+.vj-page .sj-rank-bar {
+  position: relative;
+  display: block;
+  height: 10px;
+  border-radius: 999px;
+  background: #efe7d3;
+  overflow: hidden;
+}
+
+.vj-page .sj-rank-bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 999px;
+}
+
+.vj-page .sj-rank-bar.is-voters i {
+  background: #c9bda3;
+}
+
+.vj-page .sj-rank-bar.is-cands i {
+  background: var(--vj-blue);
+}
+
+@media (max-width: 720px) {
+  .vj-page .sj-rank-row {
+    grid-template-columns: 44px minmax(0, 1fr);
+  }
+
+  .vj-page .sj-rank-bars,
+  .vj-page .sj-rank-row .wj-chip {
+    grid-column: 2;
+  }
+}

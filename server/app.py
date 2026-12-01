@@ -561,3 +561,6 @@ app.include_router(local_brasil_router)
 from local_brasil.patrimonio import router as patrimonio_router
 
 app.include_router(patrimonio_router)
+from local_brasil.escolaridade import router as escolaridade_router
+
+app.include_router(escolaridade_router)
