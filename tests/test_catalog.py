@@ -132,6 +132,25 @@ class CatalogTests(unittest.TestCase):
   profile=c.person_profile('p1','c20')
   self.assertEqual(profile['selecionada']['foto_url'],'/api/catalogo/fotos/c24')
   self.assertTrue(all(row['foto_url']=='/api/catalogo/fotos/c24' for row in profile['candidaturas']))
+ def test_longitudinal_coverage_comes_from_data_and_keeps_cross_state_history(self):
+  from questions.q10_trajetorias.service import calculate
+  from questions.shared.context import ResearchContext
+  from questions.shared.scope import scope_filter
+
+  self.con.execute("UPDATE Candidatura SET uf=' sp ' WHERE id_candidatura='c24'")
+  self.con.execute("INSERT INTO Municipio VALUES ('3','Cidade C','SP','Sudeste')")
+  options=c.options(uf=' sp ',cargo='vereador',longitudinal=True)
+  self.assertIn({'ano':2024,'cargo':'VEREADOR','uf':'SP'},options['eleicoes'])
+  self.assertEqual([row['id'] for row in options['municipios']],['3'])
+  filters=scope_filter(None,'VEREADOR',' sp ','','',longitudinal=True)
+  people=c.people_search(filters,ordem='nome',limit=8,offset=0,longitudinal=True)
+  self.assertEqual(people['rows'][0]['anos'],[2002,2020,2024])
+  profile=c.person_trajectory('p1')
+  self.assertEqual([row['uf'] for row in profile['candidaturas']],['CE','CE','SP'])
+  result=calculate(filters,ResearchContext(c.read,Path('.')))
+  self.assertEqual(result['summary']['pessoas'],1)
+  self.assertEqual(result['summary']['mais_de_um_cargo'],1)
+  self.assertEqual(c.people_deck(seed=0,previous='',cargo='',uf='SP',partido='',municipio='')['rows'][0]['anos'],[2002,2020,2024])
  def test_trajectory_uses_exact_photos_and_same_person_fallback(self):
   self.add_official_photo(year=2020,sequence='20')
   self.add_official_photo()

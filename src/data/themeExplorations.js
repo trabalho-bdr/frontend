@@ -62,10 +62,6 @@ export const themeExplorations = {
         label: 'Trajetórias eleitorais',
         note: 'Permanências, intervalos e retornos ao longo das eleições',
         question: 10,
-        guide:
-          'Compare padrões observados e procure uma pessoa para conferir sua sequência de candidaturas no perfil e no Fichário.',
-        limit:
-          'O histórico abrange o acervo de seis UFs entre 2002 e 2024. Ausência de registro não comprova abandono da política.',
       },
     ],
   },

@@ -4,7 +4,7 @@ from pathlib import Path
 from datetime import datetime, timezone
 from fastapi import APIRouter, HTTPException
 from catalogo import read
-from core.config import DB, DATA_DIR
+from core.config import DB, DATA_DIR, motherduck_target
 from questions.shared.context import ResearchContext
 from questions.shared.scope import scope_filter, candidate_scope, PROPORTIONAL, SCHOOLS
 from questions.shared.statistics import percent, wilson, correlation
@@ -72,7 +72,10 @@ def research(
         raise HTTPException(422, "Opção de patrimônio zero inválida.")
     if question not in (1, 2, 3, 4, 5, 6, 7, 8, 10):
         raise HTTPException(422, "Pergunta não atendida por este endpoint.")
-    f = scope_filter(None if question == 10 else ano, cargo, uf, partido, municipio)
+    f = scope_filter(
+        None if question == 10 else ano, cargo, uf, partido, municipio,
+        longitudinal=question == 10,
+    )
     if question == 1:
         data = cost(f)
     elif question == 2:
@@ -101,7 +104,7 @@ def research(
             "excluir_zero": excluir_zero,
         },
         "source": "live",
-        "database": DB,
+        "database": motherduck_target()[1],
         "extracted_at": datetime.now(timezone.utc).isoformat(),
         "status": "disponivel",
         **data,

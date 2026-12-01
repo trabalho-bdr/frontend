@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 from core.sql import query_sql
+from core.config import motherduck_target
 from catalog_facets import FIELDS as FACET_FIELDS, facet_key, facet_sql, facet_options
 import hashlib
+import re
 from urllib.parse import urlparse
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 
@@ -15,6 +17,19 @@ from questions.q10_trajetorias.patterns import PATTERNS, pattern_sql
 PARTY_NAME_GROUPS = tuple(tuple(group) for group in PARTY_CONTRACT["nameGroups"])
 UFS = ("CE", "MA", "MS", "RJ", "RN", "RS")
 MUNICIPAIS = ("VEREADOR", "PREFEITO")
+CATALOG_TERRITORY = "c.uf IN ('CE','MA','MS','RJ','RN','RS')"
+TRAJECTORY_UF = "CASE WHEN UPPER(TRIM(c.uf)) = 'BRASIL' THEN 'BR' ELSE UPPER(TRIM(c.uf)) END"
+TRAJECTORY_TERRITORY = f"regexp_full_match({TRAJECTORY_UF}, '[A-Z]{{2}}')"
+
+
+def validate_catalog_uf(uf, longitudinal=False):
+    if not uf:
+        return
+    if longitudinal:
+        if not re.fullmatch(r"[A-Z]{2}", uf):
+            raise HTTPException(422, "Informe uma sigla de UF válida.")
+    elif uf not in UFS:
+        raise HTTPException(422, "UF fora dos seis estados do acervo.")
 
 
 def read(sql, params=()):
@@ -29,7 +44,7 @@ def read(sql, params=()):
 
 
 def payload(**values):
-    return {"source": "live", "database": DB, **values}
+    return {"source": "live", "database": motherduck_target()[1], **values}
 
 
 def available_table(name):
@@ -39,7 +54,7 @@ def available_table(name):
 
 # One record per person, contest and year, taking the last observed round.
 # Attributes in Candidato have no historical reference: the API identifies that limitation.
-def catalog_base(contest_filter="", result_filter="", last_year=2024):
+def catalog_base(contest_filter="", result_filter="", last_year=2024, *, longitudinal=False):
     return query_sql(
         "catalog/sql/catalogo_definitions_01.sql",
         fragment_0=DB,
@@ -51,12 +66,16 @@ def catalog_base(contest_filter="", result_filter="", last_year=2024):
         fragment_6=contest_filter,
         fragment_7=result_filter,
         fragment_8=int(last_year),
+        territory=TRAJECTORY_TERRITORY if longitudinal else CATALOG_TERRITORY,
+        contest_uf=TRAJECTORY_UF if longitudinal else "c.uf",
     )
 
 
 BASE = catalog_base()
-TRAJECTORY_BASE = catalog_base(last_year=2026)
-def catalog_options_base(last_year):
+TRAJECTORY_BASE = catalog_base(last_year=2026, longitudinal=True)
+
+
+def catalog_options_base(last_year, *, longitudinal=False):
     return query_sql(
         "catalog/sql/catalogo_options_base.sql",
         fragment_0=DB,
@@ -65,11 +84,13 @@ def catalog_options_base(last_year):
         fragment_4=DB,
         fragment_5=DB,
         fragment_6=int(last_year),
+        territory=TRAJECTORY_TERRITORY if longitudinal else CATALOG_TERRITORY,
+        contest_uf=TRAJECTORY_UF if longitudinal else "c.uf",
     )
 
 
 OPTIONS_BASE = catalog_options_base(2024)
-TRAJECTORY_OPTIONS_BASE = catalog_options_base(2026)
+TRAJECTORY_OPTIONS_BASE = catalog_options_base(2026, longitudinal=True)
 PUBLIC_FIELDS = "id,id_candidato,nome,nome_civil,numero,ano,cargo,uf,municipio_id,municipio,partido,escolaridade,situacao_registro,genero,raca,ocupacao,patrimonio,gastos,votos,resultado,situacao,idade,primeiro_ano,candidaturas_observadas"
 
 
@@ -93,11 +114,11 @@ def filters(
     patrimonio_max: float | None = Query(None, ge=0, allow_inf_nan=False),
     recorrencia: str = "",
     partido_historico: str = "",
+    longitudinal: bool = False,
 ):
     uf = uf.upper().strip()
     cargo = cargo.upper().strip()
-    if uf and uf not in UFS:
-        raise HTTPException(422, "UF fora dos seis estados do acervo.")
+    validate_catalog_uf(uf, longitudinal)
     if ano is not None and (ano < 2002 or ano > 2024 or ano % 2):
         raise HTTPException(422, "Ano fora do período 2002–2024.")
     if municipio and (not uf or cargo not in MUNICIPAIS):
@@ -416,8 +437,7 @@ def people_deck(
 ):
     """Return three identities and their official portrait references."""
     uf, cargo = uf.strip().upper(), cargo.strip().upper()
-    if uf and uf not in UFS:
-        raise HTTPException(422, "UF fora dos seis estados do acervo.")
+    validate_catalog_uf(uf, longitudinal=True)
     if municipio and (not uf or cargo not in MUNICIPAIS):
         raise HTTPException(422, "Município exige UF e cargo municipal.")
     excluded = tuple(filter(None, previous.split(",")))
@@ -426,7 +446,7 @@ def people_deck(
 
     clauses, params = ["TRUE"], []
     for column, value in (
-        ("upper(e.cargo)", cargo), ("c.uf", uf), ("c.id_municipio", municipio)
+        ("upper(e.cargo)", cargo), (TRAJECTORY_UF, uf), ("c.id_municipio", municipio)
     ):
         if value:
             clauses.append(f"{column}=?")
@@ -443,11 +463,14 @@ def people_deck(
         else "SELECT NULL::VARCHAR id_candidato, NULL::VARCHAR foto_id, NULL::INTEGER ano_foto WHERE FALSE"
     )
     sample = query_sql(
-        "catalog/sql/catalogo_people_deck.sql", db=DB, portraits=portraits, scope=" AND ".join(clauses)
+        "catalog/sql/catalogo_people_deck.sql", db=DB, portraits=portraits,
+        scope=" AND ".join(clauses), territory=TRAJECTORY_TERRITORY,
     )
     history = catalog_base(
         "AND c.id_candidato IN (SELECT id_candidato FROM sample)",
         "WHERE id_candidatura IN (SELECT id_candidatura FROM contests)",
+        last_year=2026,
+        longitudinal=True,
     )
     rows = read(
         sample + ", " + history.removeprefix("WITH ") + """
@@ -481,6 +504,7 @@ def options(ano: int | None = None, uf: str = "", cargo: str = "", longitudinal:
         ano=ano,
         uf=uf,
         cargo=cargo,
+        longitudinal=longitudinal,
         q="",
         idade_min=None,
         idade_max=None,
@@ -506,8 +530,8 @@ def options(ano: int | None = None, uf: str = "", cargo: str = "", longitudinal:
         params * 5,
     )
     municipalities = (
-        read(query_sql("catalog/sql/catalogo_options_03.sql", fragment_0=DB), [uf])
-        if uf and cargo in MUNICIPAIS
+        read(query_sql("catalog/sql/catalogo_options_03.sql", fragment_0=DB), [f["uf"]])
+        if f["uf"] and f["cargo"] in MUNICIPAIS
         else []
     )
     return payload(
@@ -538,13 +562,14 @@ def person_history(person_id, last_year=2024, by_candidacy=False):
         "AND c.id_candidato=?",
         "WHERE id_candidatura IN (SELECT id_candidatura FROM contests)",
         last_year=last_year,
+        longitudinal=True,
     )
     rows = read(
         base + query_sql("catalog/sql/catalogo_person_profile_03.sql", fragment_0=PUBLIC_FIELDS),
         [person_id, person_id],
     )
     if not rows:
-        raise HTTPException(404, "Sem candidaturas nas seis UFs e no período do acervo.")
+        raise HTTPException(404, "Sem candidaturas no período do acervo.")
     attach_photos(rows, by_candidacy=by_candidacy)
     for row in rows:
         row.pop("sequencial", None)

@@ -26,16 +26,22 @@ export default function ThemeSection({ topic, active, onGo, children }) {
           </button>
         ))}
       </nav>
-      <aside className="theme-reading-guide" aria-label="Como esta exploração responde à pergunta">
-        <p>
-          {selected.question && <b>Pergunta {String(selected.question).padStart(2, '0')} · </b>}
-          {selected.guide}
-        </p>
-        <p>
-          <b>Limite desta leitura: </b>
-          {selected.limit}
-        </p>
-      </aside>
+      {(selected.guide || selected.limit) && (
+        <aside className="theme-reading-guide" aria-label="Como esta exploração responde à pergunta">
+          {selected.guide && (
+            <p>
+              {selected.question && <b>Pergunta {String(selected.question).padStart(2, '0')} · </b>}
+              {selected.guide}
+            </p>
+          )}
+          {selected.limit && (
+            <p>
+              <b>Limite desta leitura: </b>
+              {selected.limit}
+            </p>
+          )}
+        </aside>
+      )}
       {children}
     </section>
   );

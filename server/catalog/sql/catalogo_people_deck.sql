@@ -2,8 +2,8 @@ WITH eligible AS (
     SELECT DISTINCT c.id_candidato
     FROM __SQL_db__.main.Candidatura c
     JOIN __SQL_db__.main.Eleicao e USING (id_eleicao)
-    WHERE e.ano BETWEEN 2002 AND 2024
-      AND c.uf IN ('CE','MA','MS','RJ','RN','RS')
+    WHERE e.ano BETWEEN 2002 AND 2026
+      AND (__SQL_territory__)
       AND e.tipo_eleicao NOT ILIKE '%SUPLEMENTAR%'
       AND nullif(trim(c.nome_urna),'') IS NOT NULL
       AND __SQL_scope__

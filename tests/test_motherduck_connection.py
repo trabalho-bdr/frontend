@@ -20,6 +20,14 @@ class MotherDuckConnectionTests(unittest.TestCase):
   with patch.dict(os.environ,{'MOTHERDUCK_DATABASE':'md:old_v3'}):
    with self.assertRaises(RuntimeError):app._open()
   self.started[-1].assert_not_called()
+ def test_sample_catalog_is_adapted_in_memory(self):
+  share='md:_share/brasil_amostra/00000000-0000-0000-0000-000000000000'
+  with patch.dict(os.environ,{'MOTHERDUCK_DATABASE':share}):
+   self.assertIs(app._open(),self.con)
+  self.started[-1].assert_called_once_with(share+'?attach_mode=single',read_only=True)
+  attach,views=self.con.execute.call_args_list
+  self.assertIn("ATTACH ':memory:'",attach.args[0])
+  self.assertIn('brasil_amostra.main.Candidatura',views.args[0])
  def test_missing_token_rejected(self):
   with patch.dict(os.environ,{'MOTHERDUCK_TOKEN':''}):
    with self.assertRaises(RuntimeError):app._open()

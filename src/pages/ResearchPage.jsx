@@ -157,9 +157,11 @@ function Question({ q, definition, onGo, embedded }) {
   })();
   const [cargo, setCargo] = useState(initialCargo);
   const [year, setYear] = useState(initialYear);
-  const [uf, setUf] = useState(initial.uf || '');
-  const [party, setParty] = useState(q === 7 ? '' : initial.partido || '');
-  const [town, setTown] = useState(isMunicipalCargo(initialCargo) ? initial.municipioId || '' : '');
+  const [uf, setUf] = useState(q === 10 ? '' : initial.uf || '');
+  const [party, setParty] = useState([7, 10].includes(q) ? '' : initial.partido || '');
+  const [town, setTown] = useState(
+    q !== 10 && isMunicipalCargo(initialCargo) ? initial.municipioId || '' : '',
+  );
   const [metric, setMetric] = useState('populacao'),
     [target, setTarget] = useState(initial.partido ? 'participacao_partido' : 'abstencao'),
     [youth, setYouth] = useState('16_24'),
@@ -170,7 +172,12 @@ function Question({ q, definition, onGo, embedded }) {
     [historico, setHistorico] = useState(false),
     [excluirZero, setExcluirZero] = useState(false),
     [taxaAjustada, setTaxaAjustada] = useState(false);
-  const metaState = useCatalog('opcoes', { ano: year, uf, cargo }),
+  const metaState = useCatalog('opcoes', {
+      ano: q === 10 ? '' : year,
+      uf,
+      cargo,
+      longitudinal: q === 10 ? true : undefined,
+    }),
     meta = metaState.data;
   const years = [3, 4, 6].includes(q)
     ? isMunicipalCargo(cargo)
@@ -234,6 +241,8 @@ function Question({ q, definition, onGo, embedded }) {
           onGo={onGo}
         />
         <TrajectoryInvestigation
+          elections={meta?.eleicoes}
+          onCargoChange={setCargo}
           data={data}
           loading={state.loading}
           error={state.error}
@@ -466,7 +475,7 @@ function Question({ q, definition, onGo, embedded }) {
         {party ? ' · ' + party : ''}
         {town ? ' · município selecionado' : ''}.{' '}
         {q === 10
-          ? 'Os filtros selecionam a coorte; a trajetória reúne seus cargos nas seis UFs.'
+          ? 'Os filtros selecionam a coorte; a trajetória reúne seus cargos em todo o acervo.'
           : 'Eleições ordinárias; cobertura efetiva abaixo.'}
       </p>
       {party && <PartyHistory sigla={party} year={year} />}

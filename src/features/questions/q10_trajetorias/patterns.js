@@ -4,21 +4,21 @@ export const patterns = [
     name: 'Participação única',
     method: 'A pessoa aparece em um único ano eleitoral no acervo.',
     reading: 'aparecem em apenas uma eleição observada.',
-    example: [2008],
+    example: ['Uma eleição'],
   },
   {
     id: 'continua',
     name: 'Participação contínua',
     method: 'A pessoa aparece em mais de um ano, sempre com até quatro anos entre registros.',
     reading: 'constam em mais de uma eleição sem intervalos superiores a quatro anos.',
-    example: [2004, 2008, 2012, 2016],
+    example: ['Ano inicial', '+4 anos', '+8 anos'],
   },
   {
     id: 'retorno',
     name: 'Retorno eleitoral',
     method: 'Há mais de quatro anos entre pelo menos dois registros consecutivos da pessoa.',
     reading: 'voltaram a aparecer no acervo após um intervalo superior a quatro anos.',
-    example: [2004, 2008, null, 2020],
+    example: ['Ano inicial', null, '+8 anos'],
   },
 ];
 

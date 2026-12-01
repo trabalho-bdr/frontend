@@ -46,7 +46,9 @@ export default function CandidateTrajectoryExplorer({ scope, onGo, withFilters =
   );
   const elections = options.data?.eleicoes || [];
   const offices = [...new Set(elections.map(({ cargo }) => cargo))].sort();
-  const states = [...new Set(elections.map(({ uf }) => uf))].sort();
+  const states = [
+    ...new Set(elections.map(({ uf }) => uf).filter((uf) => uf && uf !== 'BR')),
+  ].sort();
   const changeFilter = (field, value) =>
     setDraft((previous) => ({
       ...previous,

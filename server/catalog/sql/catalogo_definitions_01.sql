@@ -1,10 +1,10 @@
 WITH contests AS (
- SELECT c.*,e.ano,UPPER(e.cargo) cargo,e.data data_eleicao,
- ROW_NUMBER() OVER(PARTITION BY COALESCE(c.id_candidato,c.id_candidatura),e.ano,UPPER(e.cargo),c.uf,
+ SELECT c.*,e.ano,UPPER(e.cargo) cargo,e.data data_eleicao,__SQL_contest_uf__ contest_uf,
+ ROW_NUMBER() OVER(PARTITION BY COALESCE(c.id_candidato,c.id_candidatura),e.ano,UPPER(e.cargo),contest_uf,
  CASE WHEN UPPER(e.cargo) IN ('VEREADOR','PREFEITO') THEN c.id_municipio ELSE '' END
  ORDER BY e.turno DESC,c.id_candidatura) contest_rank
  FROM __SQL_fragment_0__.main.Candidatura c JOIN __SQL_fragment_1__.main.Eleicao e USING(id_eleicao)
- WHERE e.ano BETWEEN 2002 AND __SQL_fragment_8__ AND c.uf IN ('CE','MA','MS','RJ','RN','RS')
+ WHERE e.ano BETWEEN 2002 AND __SQL_fragment_8__ AND (__SQL_territory__)
  AND e.tipo_eleicao NOT ILIKE '%SUPLEMENTAR%'
  __SQL_fragment_6__
 ), last_results AS (
@@ -16,7 +16,7 @@ WITH contests AS (
  CASE WHEN COUNT(DISTINCT votos)=1 THEN MAX(votos) END votos FROM last_results GROUP BY 1
 ), b0 AS (
  SELECT c.id_candidatura id,c.id_candidato,c.nome_urna nome,p.nome_civil,c.numero_urna numero,
- c.ano,c.cargo,c.uf,CASE WHEN c.cargo IN ('VEREADOR','PREFEITO') THEN c.id_municipio END municipio_id,
+ c.ano,c.cargo,c.contest_uf uf,CASE WHEN c.cargo IN ('VEREADOR','PREFEITO') THEN c.id_municipio END municipio_id,
  CASE WHEN c.cargo IN ('VEREADOR','PREFEITO') THEN m.nome END municipio,
  pt.sigla partido,c.escolaridade_candidatura escolaridade,c.situacao_registro,
  p.genero,p.raca,p.ocupacao,c.patrimonio,c.gastos_campanha_total gastos,r.votos,r.resultado,
