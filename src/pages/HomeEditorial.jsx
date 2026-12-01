@@ -79,7 +79,7 @@ export default function HomeEditorial({ onGo, onResearch, data, context }) {
           </p>
           <button
             className="home-primary-action"
-            onClick={() => onGo('plenario', 'proporcional', 'voto')}
+            onClick={() => onGo('partidos', 'legenda', 'voto')}
           >
             Entender a distribuição das vagas <span aria-hidden="true">→</span>
           </button>
@@ -185,9 +185,7 @@ export default function HomeEditorial({ onGo, onResearch, data, context }) {
           </button>
           <button
             onClick={() =>
-              channel === 2
-                ? onGo('plenario', 'proporcional', 'voto')
-                : onResearch(channels[channel].to)
+              channel === 2 ? onGo('partidos', 'legenda', 'voto') : onResearch(channels[channel].to)
             }
           >
             Conferir os dados ↗
