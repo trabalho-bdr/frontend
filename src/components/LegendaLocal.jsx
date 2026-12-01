@@ -195,80 +195,146 @@ function Filtered({ catalog, scope, setSelected, onGo, embedded }) {
           }}
         />
       )}
-      <section className="vj-block">
-        <header className="vj-block-head">
-          <div>
-            <span className="vj-kicker">EXPLORAR O ACERVO</span>
-            <h3>Escolha a eleição e o recorte</h3>
+      <section className="vj-block" aria-labelledby="vj-scope-title">
+        <div className="vj-explorer-box vj-scope-panel">
+          <header className="vj-scope-heading">
+            <div>
+              <span className="vj-kicker">EXPLORAR O ACERVO</span>
+              <h3 id="vj-scope-title">Defina sua consulta</h3>
+              <p>Os resultados acompanham suas escolhas automaticamente.</p>
+            </div>
+            <button type="button" className="vj-scope-reset" onClick={() => setSelected({ cargo })}>
+              Limpar recorte ↺
+            </button>
+          </header>
+          <div className="vj-scope-groups">
+            <fieldset className="vj-scope-group">
+              <legend>
+                <span>01</span> Eleição
+              </legend>
+              <div className="vj-scope-fields">
+                <SearchSelect
+                  label="Cargo"
+                  value={cargo}
+                  options={catalog.cargos.map((c) => ({
+                    value: c.id,
+                    label: c.nome,
+                    description: c.anos.length
+                      ? `${Math.min(...c.anos)}–${Math.max(...c.anos)}`
+                      : 'Sem contagens de votos no banco',
+                    disabled: !c.anos.length,
+                  }))}
+                  onChange={(value) =>
+                    change({ cargo: value, ano: '', uf: '', municipio: '', partido: '' })
+                  }
+                />
+                <SearchSelect
+                  label="Ano"
+                  value={ano}
+                  options={office.anos}
+                  onChange={(value) => change({ ano: value, municipio: '' })}
+                />
+              </div>
+            </fieldset>
+            <fieldset className="vj-scope-group">
+              <legend>
+                <span>02</span> Território
+              </legend>
+              <div className="vj-scope-fields">
+                <SearchSelect
+                  label="UF"
+                  value={uf}
+                  options={[
+                    { value: '', label: 'Todas as UFs disponíveis' },
+                    ...catalog.estados
+                      .filter((s) => allowedStates.has(s.uf))
+                      .map((s) => ({ value: s.uf, label: s.nome })),
+                  ]}
+                  onChange={(value) => change({ uf: value, municipio: '', partido: '' })}
+                />
+                <SearchSelect
+                  label="Município da votação"
+                  value={municipio}
+                  disabled={!uf || !facets.data}
+                  options={[
+                    { value: '', label: 'Todos os municípios' },
+                    ...(facets.data?.municipios || []).map(option),
+                  ]}
+                  onChange={(value) => change({ municipio: value, partido: '' })}
+                />
+              </div>
+              <p className="vj-scope-help">
+                {uf
+                  ? 'Escolha uma cidade ou mantenha toda a UF.'
+                  : 'Selecione uma UF para escolher um município.'}
+              </p>
+            </fieldset>
+            <fieldset className="vj-scope-group">
+              <legend>
+                <span>03</span> Partido
+              </legend>
+              <div className="vj-scope-fields is-single">
+                <SearchSelect
+                  label="Sigla"
+                  value={partido}
+                  disabled={!facets.data}
+                  options={[
+                    { value: '', label: 'Todos os partidos' },
+                    ...(facets.data?.partidos || []).map(option),
+                    ...(rememberedParty && !partyOptions.some((p) => p.id === partido)
+                      ? [
+                          {
+                            ...option(rememberedParty),
+                            description: 'Sem registros neste ano; histórico preservado',
+                          },
+                        ]
+                      : []),
+                  ]}
+                  onChange={(value) => change({ partido: value })}
+                />
+              </div>
+            </fieldset>
           </div>
-        </header>
-        <div className="vj-explorer-box">
-          <div className="vj-filter-row">
-            <SearchSelect
-              label="Cargo"
-              value={cargo}
-              options={catalog.cargos.map((c) => ({
-                value: c.id,
-                label: c.nome,
-                description: c.anos.length
-                  ? `${Math.min(...c.anos)}–${Math.max(...c.anos)}`
-                  : 'Sem contagens de votos no banco',
-                disabled: !c.anos.length,
-              }))}
-              onChange={(value) =>
-                change({ cargo: value, ano: '', uf: '', municipio: '', partido: '' })
-              }
-            />
-            <SearchSelect
-              label="Ano"
-              value={ano}
-              options={office.anos}
-              onChange={(value) => change({ ano: value, municipio: '' })}
-            />
-            <SearchSelect
-              label="UF"
-              value={uf}
-              options={[
-                { value: '', label: 'Todas as UFs disponíveis' },
-                ...catalog.estados
-                  .filter((s) => allowedStates.has(s.uf))
-                  .map((s) => ({ value: s.uf, label: s.nome })),
-              ]}
-              onChange={(value) => change({ uf: value, municipio: '', partido: '' })}
-            />
-            <SearchSelect
-              label="Município da votação"
-              value={municipio}
-              disabled={!uf || !facets.data}
-              options={[
-                { value: '', label: 'Todos os municípios' },
-                ...(facets.data?.municipios || []).map(option),
-              ]}
-              onChange={(value) => change({ municipio: value, partido: '' })}
-            />
-            <SearchSelect
-              label="Partido"
-              value={partido}
-              disabled={!facets.data}
-              options={[
-                { value: '', label: 'Todos os partidos' },
-                ...(facets.data?.partidos || []).map(option),
-                ...(rememberedParty && !partyOptions.some((p) => p.id === partido)
-                  ? [
-                      {
-                        ...option(rememberedParty),
-                        description: 'Sem registros neste ano; histórico preservado',
-                      },
-                    ]
-                  : []),
-              ]}
-              onChange={(value) => change({ partido: value })}
-            />
-            <button onClick={() => setSelected({ cargo })}>Limpar filtros</button>
+          <div className="vj-scope-summary" aria-live="polite">
+            <span className="vj-scope-caption">RECORTE ATUAL</span>
+            <strong>
+              {office.nome} · {ano}
+            </strong>
+            {uf ? (
+              <button
+                type="button"
+                onClick={() => change({ uf: '', municipio: '', partido: '' })}
+                aria-label="Remover filtro de UF"
+              >
+                {catalog.estados.find((s) => s.uf === uf)?.nome || uf}{' '}
+                <span aria-hidden="true">×</span>
+              </button>
+            ) : (
+              <span>Todas as UFs disponíveis</span>
+            )}
+            {municipio && (
+              <button
+                type="button"
+                onClick={() => change({ municipio: '', partido: '' })}
+                aria-label="Remover filtro de município"
+              >
+                {facets.data?.municipios.find((m) => m.id === municipio)?.nome || municipio}{' '}
+                <span aria-hidden="true">×</span>
+              </button>
+            )}
+            {partido && (
+              <button
+                type="button"
+                onClick={() => change({ partido: '' })}
+                aria-label="Remover filtro de partido"
+              >
+                {rememberedParty?.nome || partido} <span aria-hidden="true">×</span>
+              </button>
+            )}
           </div>
+          <Status query={facets} />
+          <Status query={votes} />
         </div>
-        <Status query={facets} />
-        <Status query={votes} />
       </section>
       {data && (
         <>

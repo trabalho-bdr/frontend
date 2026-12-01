@@ -77,8 +77,8 @@ test('large benches use short pages while retaining the entire photographic plen
     html.indexOf('</ul>', html.indexOf('vj-clean-parties')),
   );
   assert.equal((sidebar.match(/class="vj-party-pill"/g) || []).length, 6);
-  assert.ok(html.includes('Prï¿½ximos partidos'));
-  assert.ok(html.includes('Plenï¿½rio com 20 cadeiras eleitas'));
+  assert.ok(html.includes('Pr\u00f3ximos partidos'));
+  assert.ok(html.includes('Plen' + String.fromCodePoint(225) + 'rio com 20 cadeiras eleitas'));
 });
 
 test('the original state wall retains the national columns and the selected first-year counts', () => {
