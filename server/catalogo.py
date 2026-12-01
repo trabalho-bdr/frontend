@@ -370,7 +370,7 @@ def people_search(
 ):
     """Filter matching elections, then paginate identities rather than candidatures."""
     orders = {
-        "nome": "h.nome_pessoa ASC NULLS LAST",
+        "nome": "lower(strip_accents(h.nome_pessoa)) ASC NULLS LAST",
         "recentes": "r.ano DESC,h.nome_pessoa ASC",
         "antigas": "h.primeiro_registro ASC,h.nome_pessoa ASC",
         "votos": "r.votos DESC NULLS LAST",
@@ -422,7 +422,10 @@ def people_search(
         COUNT(DISTINCT partido) siglas,COUNT(DISTINCT cargo) cargos,
         MIN(ano) primeiro_registro,MAX(ano) ultimo_registro,LIST(DISTINCT ano ORDER BY ano) anos,
         FIRST(id ORDER BY ano DESC,id) ultima_candidatura_id,
-        FIRST(nome ORDER BY ano DESC,id) nome_pessoa,FIRST(partido ORDER BY ano DESC,id) ultima_sigla,
+        ANY_VALUE(COALESCE(NULLIF(NULLIF(TRIM(nome), ''), '#NULO#'),
+                           NULLIF(NULLIF(TRIM(nome_civil), ''), '#NULO#'))
+                  ORDER BY ano DESC,id) nome_pessoa,
+        FIRST(partido ORDER BY ano DESC,id) ultima_sigla,
         FIRST(cargo ORDER BY ano DESC,id) ultimo_cargo,FIRST(municipio ORDER BY ano DESC,id) ultimo_municipio,
         FIRST(uf ORDER BY ano DESC,id) ultima_uf,FIRST(resultado ORDER BY ano DESC,id) ultimo_resultado
       FROM b WHERE id_candidato IN (SELECT id_candidato FROM filtered) GROUP BY 1

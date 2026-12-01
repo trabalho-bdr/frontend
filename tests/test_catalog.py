@@ -191,6 +191,11 @@ class CatalogTests(unittest.TestCase):
   self.assertNotEqual(result['rows'][0]['id_candidato'],other['rows'][0]['id_candidato'])
   beyond=c.people_search(scope(q='jose'),limit=1,offset=20)
   self.assertEqual(beyond['rows'],[]);self.assertEqual(beyond['total'],2)
+ def test_people_search_uses_civil_name_when_ballot_name_is_missing(self):
+  self.con.execute("UPDATE Candidatura SET nome_urna='#NULO#' WHERE id_candidatura='mayor2'")
+  result=c.people_search(scope(uf='RJ',cargo='PREFEITO',municipio='2',partido='PA'),
+                         ordem='nome',limit=5,offset=0,com_vitoria=True,longitudinal=True)
+  self.assertEqual([row['nome_pessoa'] for row in result['rows']],['José da Silva'])
  def test_people_search_keeps_full_history_when_filtered_to_an_old_election(self):
   row=c.people_search(scope(ano=2020),limit=12,offset=0)['rows'][0]
   self.assertEqual(row['id'],'c20');self.assertEqual(row['ano'],2020)

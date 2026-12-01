@@ -49,24 +49,31 @@ export default function CandidateTrajectoryExplorer({ scope, onGo, withFilters =
   const states = [
     ...new Set(elections.map(({ uf }) => uf).filter((uf) => uf && uf !== 'BR')),
   ].sort();
-  const changeFilter = (field, value) =>
+  const changeFilter = (field, value) => {
+    if (selected && text === selected.nome_pessoa) setText('');
+    setSelected(null);
+    setSubmitted(false);
     setDraft((previous) => ({
       ...previous,
       ...(['uf', 'cargo'].includes(field) ? { municipio: '', partido: '' } : {}),
       [field]: value,
     }));
+  };
   const scopeKey = catalogQuery({ ...scope, ano: '' });
+  const name = text.trim();
+  const showSuggestions =
+    suggesting && ((withFilters && !name) || (name.length >= 2 && !/^\d+$/.test(name)));
   const suggestions = useCatalog(
     'pessoas',
     {
       ...(withFilters ? draft : scope),
       ano: '',
       longitudinal: true,
-      q: text.trim(),
+      q: name,
       ordem: 'nome',
       limit: 5,
     },
-    suggesting && text.trim().length >= 2 && !/^\d+$/.test(text.trim()),
+    showSuggestions,
     300,
   );
   const results = useCatalog(
@@ -92,6 +99,7 @@ export default function CandidateTrajectoryExplorer({ scope, onGo, withFilters =
     setSelected(null);
   }, [scopeKey]);
   const rows = results.data?.rows || [];
+  const suggestedRows = suggestions.data?.rows?.filter((row) => row.nome_pessoa) || [];
   const profileName =
     profile.data?.pessoa?.nome_civil ||
     profile.data?.pessoa?.nome ||
@@ -152,24 +160,47 @@ export default function CandidateTrajectoryExplorer({ scope, onGo, withFilters =
               required={!withFilters}
             />
           </label>
-          {suggesting && suggestions.data?.rows?.length > 0 && (
+          {showSuggestions && suggestions.loading && (
+            <small role="status">Buscando sugestões…</small>
+          )}
+          {showSuggestions && suggestions.error && (
+            <small role="status">Não foi possível carregar as sugestões.</small>
+          )}
+          {showSuggestions && suggestions.data && !suggestedRows.length && (
+            <small role="status">Nenhum nome encontrado para este recorte.</small>
+          )}
+          {showSuggestions && suggestedRows.length > 0 && (
             <ul className="trajectory-name-suggestions" aria-label="Sugestões de nomes">
-              {suggestions.data.rows.map((row) => (
+              {suggestedRows.map((row) => (
                 <li key={row.id_candidato}>
                   <button
                     type="button"
                     onClick={() => {
                       setSuggesting(false);
-                      setText(row.nome_pessoa || row.nome);
+                      setText(row.nome_pessoa);
                       setSubmitted(false);
                       setSelected(row);
                     }}
                   >
-                    <strong>{row.nome_pessoa || row.nome}</strong>
-                    <small>{[row.nome_civil, row.uf].filter(Boolean).join(' · ')}</small>
+                    <strong>{row.nome_pessoa}</strong>
+                    <small>
+                      {[
+                        row.nome_civil !== row.nome_pessoa && row.nome_civil !== '#NULO#'
+                          ? row.nome_civil
+                          : '',
+                        row.uf,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </small>
                   </button>
                 </li>
               ))}
+              {withFilters && suggestions.data.total > suggestedRows.length && (
+                <li>
+                  <button type="submit">Ver resultados do recorte</button>
+                </li>
+              )}
             </ul>
           )}
         </div>
