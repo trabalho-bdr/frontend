@@ -2,9 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   allocate,
-  amount,
   electionYear,
-  factorFor,
+  money,
   knotPosition,
   seatLayout,
   trimChartFrame,
@@ -18,11 +17,9 @@ test('distribui cem pontos pelo maior resto com desempate estável', () => {
   assert.deepEqual(allocate([0, 0, 0, 0]), [0, 0, 0, 0]);
 });
 
-test('preserva zero informado e impede valor nominal no modo corrigido sem IPCA', () => {
-  assert.equal(factorFor({ factors: { 2024: 1 } }, 2026, true), null);
-  assert.equal(amount(50, null), null);
-  assert.equal(amount(null, 1), null);
-  assert.equal(amount(0, 1), 0);
+test('distingue gasto ausente de zero declarado em valores nominais', () => {
+  assert.equal(money(null), '—');
+  assert.match(money(0), /0,00/);
 });
 
 test('só retira despesas representadas e mantém pelo menos um eleito', () => {

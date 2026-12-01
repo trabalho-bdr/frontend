@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import SearchSelect from '../../../../catalog/SearchSelect.jsx';
 import { request } from '../../../../data/client.js';
 import { readContext } from '../../../../data/investigationContext.js';
-import { electionYear, factorFor, yearStatus } from './costStory.js';
+import { electionYear, yearStatus } from './costStory.js';
 import { useInView } from './useInView.js';
 import Receipt from './Receipt.jsx';
 import HundredDots from './HundredDots.jsx';
@@ -61,11 +61,12 @@ function Scene({ title, children }) {
 
 const all = (label, options) => [{ value: '', label }, ...options];
 const endpoint = (path, scope) => `/pesquisa/1/${path}?${new URLSearchParams(scope)}`;
-const storyKeys = ['cargo', 'ano', 'uf', 'municipio', 'partido', 'moeda'];
+const storyKeys = ['cargo', 'ano', 'uf', 'municipio', 'partido'];
 const storyParams = () => new URLSearchParams(location.hash.slice(1));
 
 function saveStory(values) {
   const params = storyParams();
+  params.delete('q1story_moeda');
   for (const [key, value] of Object.entries(values)) {
     if (value) params.set('q1story_' + key, value);
     else params.delete('q1story_' + key);
@@ -101,7 +102,6 @@ function StoryContent({ catalog, onGo }) {
         };
   });
   const [notice, setNotice] = useState('');
-  const real = selection.moeda !== 'nominal';
   const offices = Object.keys(catalog.anos_por_cargo);
   const cargo = offices.includes(selection.cargo) ? selection.cargo : offices[0];
   const electionRows = catalog.eleicoes.filter((entry) => entry.cargo === cargo);
@@ -137,14 +137,8 @@ function StoryContent({ catalog, onGo }) {
   const investigation = useQuery(status || partyOptions.data ? query : null);
   const data = investigation.data;
   const row = data?.summary;
-  const factor = factorFor(data?.inflation, ano, real);
-  const unit = real
-    ? factor === null
-      ? 'Correção monetária indisponível para este ano'
-      : 'Reais de dezembro de 2024 · IPCA'
-    : 'Reais nominais';
   const change = (patch) => {
-    const next = { ...scope, moeda: selection.moeda, ...patch };
+    const next = { ...scope, ...patch };
     setSelection(next);
     saveStory(next);
     setNotice('');
@@ -175,7 +169,7 @@ function StoryContent({ catalog, onGo }) {
   return (
     <>
       <fieldset className="cs-controls">
-        <legend>Recorte da investigação</legend>
+        <legend>Escolha qual disputa você quer investigar</legend>
         <SearchSelect label="Cargo" value={cargo} options={offices} onChange={changeCargo} />
         <SearchSelect
           label="Ano eleitoral"
@@ -198,7 +192,7 @@ function StoryContent({ catalog, onGo }) {
         <SearchSelect
           label="UF"
           value={uf}
-          options={all(national ? 'Disputa nacional' : 'UFs disponíveis no acervo', states)}
+          options={all(national ? 'Disputa nacional' : 'Todas as UFs do recorte', states)}
           disabled={national || !states.length}
           onChange={(value) => change({ uf: value, municipio: '', partido: '' })}
         />
@@ -221,16 +215,6 @@ function StoryContent({ catalog, onGo }) {
           options={all('Todos os partidos', partyOptions.data?.partidos || [])}
           onChange={(value) => change({ partido: value })}
         />
-        <label className="cs-money-mode">
-          Valores monetários
-          <select
-            value={real ? 'real' : 'nominal'}
-            onChange={(event) => change({ moeda: event.target.value })}
-          >
-            <option value="real">Reais de dezembro de 2024 (IPCA)</option>
-            <option value="nominal">Reais nominais</option>
-          </select>
-        </label>
         <QueryStatus result={facets} label="as opções do recorte" />
         <QueryStatus result={partyScope} label="as opções de partido" />
         {notice && <p role="status">{notice}</p>}
@@ -238,7 +222,7 @@ function StoryContent({ catalog, onGo }) {
       <QueryStatus result={investigation} label="as despesas do recorte" />
       {data && (
         <>
-          <Scene title="O dinheiro por trás de uma cadeira">
+          <Scene title="Quanto dinheiro a eleição inteira movimenta para preencher uma única cadeira?">
             {status ? (
               <p role="status">
                 {ano} · {status}.
@@ -246,56 +230,50 @@ function StoryContent({ catalog, onGo }) {
               </p>
             ) : !row ? (
               <p role="status">
-                O ano está disponível. Nenhuma candidatura corresponde a este recorte.
+                O ano está disponível, mas nenhuma candidatura corresponde aos filtros escolhidos.
               </p>
             ) : (
               <>
-                {factor === null && (
-                  <p className="cs-warn" role="status">
-                    {unit}. Use a opção de valores nominais para consultar os montantes declarados.
-                  </p>
-                )}
-                <Receipt row={row} factor={factor} unit={unit} />
+                <Receipt row={row} />
                 {row.com_valor === 0 ? (
-                  <p role="status">Nenhuma despesa conhecida neste recorte.</p>
+                  <p role="status">Nenhuma candidatura informou despesas neste recorte.</p>
                 ) : (
                   row.com_valor < row.candidaturas && (
-                    <p className="cs-note">Cobertura financeira parcial.</p>
+                    <p className="cs-note">
+                      Parte das candidaturas não tem despesa informada na base; elas ficam de fora
+                      da soma em vez de entrarem como gasto zero.
+                    </p>
                   )
                 )}
                 {row.eleitos === 0 && (
-                  <p role="status">Sem eleitos registrados. O custo por eleito fica indefinido.</p>
+                  <p role="status">
+                    Não há eleitos registrados neste recorte, então não é possível dividir o gasto
+                    por cadeira.
+                  </p>
                 )}
               </>
             )}
           </Scene>
           {row && (
-            <Scene title="De cada R$ 100 da disputa">
+            <Scene title="De cada R$ 100 gastos na campanha, quanto bancou vencedores e quanto ficou pelo caminho?">
               <HundredDots row={row} />
             </Scene>
           )}
-          <Scene title="Uma cadeira através do tempo">
-            <p className="cs-note">
-              A série amplia o ano e mantém cargo, território e partido. Cada etiqueta compara
-              eleições do mesmo tipo.
-            </p>
+          <Scene title="Chegar ao poder está ficando mais caro ou mais barato a cada eleição?">
             <PriceTags
               years={years}
               rows={data.rows}
               available={availableYears}
               databaseYears={catalog.anos_no_banco}
-              inflation={data.inflation}
-              real={real}
             />
           </Scene>
           {row && (
             <>
-              <Scene title="Média ou gasto típico?">
+              <Scene title="Uns poucos supergastadores distorcem a conta? Qual é o gasto real de um eleito comum?">
                 <TrimSlider
                   key={query}
                   row={row}
                   top={data.topo}
-                  factor={factor}
                   concentration={data.concentracao}
                 />
               </Scene>
@@ -303,37 +281,29 @@ function StoryContent({ catalog, onGo }) {
                 <Scene
                   title={
                     executive && row.eleitos === 1
-                      ? 'Quem venceu a disputa executiva?'
-                      : 'Cada cadeira, uma história financeira'
+                      ? 'Quem venceu a disputa e quanto custou essa campanha?'
+                      : 'Quem se elegeu gastando pouco — e quem teve as campanhas mais caras do plenário?'
                   }
                 >
-                  <Hemicycle
-                    key={query}
-                    seats={data.assentos}
-                    total={row.eleitos}
-                    factor={factor}
-                    onGo={onGo}
-                  />
+                  <Hemicycle key={query} seats={data.assentos} total={row.eleitos} onGo={onGo} />
                 </Scene>
               )}
-              <Scene title="Gastos e resultados eleitorais">
-                <SpendingQueues
-                  key={query}
-                  bands={data.faixas}
-                  row={row}
-                  factor={factor}
-                  unit={unit}
-                />
+              <Scene title="Gastar mais aumenta a chance de vitória ou dá para vencer com pouco dinheiro?">
+                <SpendingQueues key={query} bands={data.faixas} row={row} />
               </Scene>
             </>
           )}
           {!national && territories?.length >= 2 && (
-            <Scene title={municipal ? 'Duelo de cidades' : 'Comparação entre estados'}>
+            <Scene
+              title={
+                municipal
+                  ? 'De uma cidade para outra, onde a corrida por uma cadeira pesa mais no bolso?'
+                  : 'De um estado para outro, onde a disputa por cadeira sai mais cara?'
+              }
+            >
               <CityDuel
                 key={query}
                 cities={territories}
-                factor={factor}
-                unit={unit}
                 municipality={municipal ? municipio : uf}
                 statewide={!municipal}
               />

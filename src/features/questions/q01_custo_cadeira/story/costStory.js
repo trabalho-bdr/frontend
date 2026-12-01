@@ -9,13 +9,6 @@ export const ratio = (numerator, denominator) =>
   Number.isFinite(numerator) && denominator > 0 ? numerator / denominator : null;
 export const share = (numerator, denominator) =>
   Number.isFinite(numerator) && denominator > 0 ? (100 * numerator) / denominator : null;
-export const amount = (value, factor) =>
-  Number.isFinite(value) && Number.isFinite(factor) ? value * factor : null;
-export const factorFor = (inflation, year, real) => {
-  if (!real) return 1;
-  const factor = inflation?.factors?.[year];
-  return Number.isFinite(factor) && factor > 0 ? factor : null;
-};
 
 export const groups = [
   ['gasto_eleitos', 'Eleitos'],

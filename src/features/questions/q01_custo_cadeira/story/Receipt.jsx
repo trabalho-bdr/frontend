@@ -1,26 +1,25 @@
-import { amount, groups, int, money, pct, share } from './costStory.js';
+import { groups, int, money, pct, share } from './costStory.js';
 
-export default function Receipt({ row, factor, unit }) {
-  const monetary = (value) => money(amount(value, factor));
+export default function Receipt({ row }) {
   const lines = [
-    ['Candidaturas', int(row.candidaturas)],
-    ['Eleitos registrados', int(row.eleitos)],
-    ['Despesas conhecidas', monetary(row.total)],
-    ...groups.map(([key, label]) => [label, monetary(row[key])]),
-    ['Custo agregado por eleito', monetary(row.valor), 'is-total'],
-    ['Despesas dos eleitos por eleito registrado', monetary(row.apenas_eleitos)],
-    ['Média das despesas conhecidas dos eleitos', monetary(row.media_eleitos)],
-    ['Mediana das despesas conhecidas dos eleitos', monetary(row.mediana)],
+    ['Total de candidaturas na disputa', int(row.candidaturas)],
+    ['Cadeiras conquistadas (eleitos)', int(row.eleitos)],
+    ['Soma de todos os gastos declarados', money(row.total)],
+    ...groups.map(([key, label]) => [label, money(row[key])]),
+    ['Custo coletivo da disputa por cadeira', money(row.valor), 'is-total'],
+    ['Gasto dos eleitos ÷ total de cadeiras', money(row.apenas_eleitos)],
+    ['Média gasta por quem venceu', money(row.media_eleitos)],
+    ['Gasto típico de quem venceu (mediana)', money(row.mediana)],
     [
-      'Com despesa conhecida',
+      'Campanhas que informaram gastos',
       `${int(row.com_valor)} de ${int(row.candidaturas)} · ${pct(share(row.com_valor, row.candidaturas))}`,
     ],
-    ['Sem despesa conhecida', int(row.candidaturas - row.com_valor), 'is-ghost'],
+    ['Campanhas sem gasto informado', int(row.candidaturas - row.com_valor), 'is-ghost'],
   ];
   return (
     <div className="cs-receipt-wrap">
       <div className="cs-receipt">
-        <p className="cs-r-head">Conta da disputa · {row.ano}</p>
+        <p className="cs-r-head">Resumo financeiro da disputa · {row.ano}</p>
         <dl>
           {lines.map(([label, value, modifier], index) => (
             <div className={`cs-line ${modifier || ''}`} key={label} style={{ '--i': index }}>
@@ -30,11 +29,15 @@ export default function Receipt({ row, factor, unit }) {
             </div>
           ))}
         </dl>
-        <p className="cs-note">{unit}. O traço indica valor indisponível.</p>
+        <p className="cs-note">
+          Valores declarados na época da eleição (reais nominais). O traço indica dado indisponível.
+        </p>
         {row.indefinidos > 0 && (
           <details className="cs-note">
-            <summary>{int(row.indefinidos)} candidaturas com resultado indefinido</summary>
-            <p>Situações de registro declaradas neste grupo:</p>
+            <summary>
+              Ver por que {int(row.indefinidos)} candidaturas ficaram com resultado indefinido
+            </summary>
+            <p>Situações registradas na Justiça Eleitoral para esse grupo:</p>
             <ul>
               {Object.entries(row.registros_indefinidos || {}).map(([label, count]) => (
                 <li key={label}>
@@ -46,12 +49,8 @@ export default function Receipt({ row, factor, unit }) {
         )}
       </div>
       <div className="cs-big">
-        <strong>{monetary(row.valor)}</strong>
-        <p>Despesas conhecidas de toda a disputa divididas pelos eleitos registrados.</p>
-        <p className="cs-note">
-          O denominador inclui eleitos sem despesa conhecida. O registro eleitoral indica o
-          resultado da disputa.
-        </p>
+        <strong>{money(row.valor)}</strong>
+        <p>É quanto a campanha inteira movimentou, em média, para cada cadeira conquistada.</p>
       </div>
     </div>
   );

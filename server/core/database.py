@@ -4,7 +4,7 @@ import os, re, threading, time
 from copy import deepcopy
 from datetime import date, datetime
 from decimal import Decimal
-from .config import DB
+from .config import DB, MOTHERDUCK_TARGET
 
 _lock = threading.RLock()
 _cache_lock = threading.Lock()
@@ -12,7 +12,6 @@ _con = None
 _query_cache = {}
 QUERY_CACHE_TTL = 900
 QUERY_CACHE_SIZE = 128
-# Nome real do banco; usado diretamente nas consultas.
 
 
 def _open():
@@ -27,12 +26,8 @@ def _open():
         os.environ["motherduck_token"] = os.environ["MOTHERDUCK_TOKEN"]
         import duckdb
 
-        # Start locally, then attach only the verified v4 database read-only.
-        # Workspace auto-attachment can fail on unrelated/stale database aliases.
-        target = os.getenv("MOTHERDUCK_DATABASE", "md:pipeline_bdr_der_completo_v4")
-        if target != "md:pipeline_bdr_der_completo_v4":
-            raise RuntimeError("MOTHERDUCK_DATABASE deve apontar para pipeline_bdr_der_completo_v4")
-        con = duckdb.connect(target + "?attach_mode=single", read_only=True)
+        # Attach only the configured database to avoid unrelated workspace aliases.
+        con = duckdb.connect(MOTHERDUCK_TARGET + "?attach_mode=single", read_only=True)
         _con = con
         return con
 

@@ -16,7 +16,7 @@ WITH contests AS (
  CASE WHEN COUNT(DISTINCT votos)=1 THEN MAX(votos) END votos FROM last_results GROUP BY 1
 ), b0 AS (
  SELECT c.id_candidatura id,c.id_candidato,c.nome_urna nome,p.nome_civil,c.numero_urna numero,
- c.ano,c.cargo,c.uf,CASE WHEN c.cargo IN ('VEREADOR','PREFEITO') THEN c.id_municipio END municipio_id,
+ c.ano,c.cargo,__SQL_fragment_11__ uf,CASE WHEN c.cargo IN ('VEREADOR','PREFEITO') THEN c.id_municipio END municipio_id,
  CASE WHEN c.cargo IN ('VEREADOR','PREFEITO') THEN m.nome END municipio,
  pt.sigla partido,c.escolaridade_candidatura escolaridade,c.situacao_registro,
  p.genero,p.raca,p.ocupacao,c.patrimonio,c.gastos_campanha_total gastos,r.votos,r.resultado,

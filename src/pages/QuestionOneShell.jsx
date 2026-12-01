@@ -6,8 +6,7 @@ export default function QuestionOneShell({ onGo }) {
     <article className="q1-shell">
       <header className="q1-shell-heading">
         <span>ARQUIVO DA DEMOCRACIA / INVESTIGAÇÃO 01</span>
-        <h1>O dinheiro por trás das cadeiras</h1>
-        <p>Qual o custo financeiro por cadeira?</p>
+        <h1>Quanto custa conquistar uma cadeira?</h1>
       </header>
       <CostStory onGo={onGo} />
     </article>

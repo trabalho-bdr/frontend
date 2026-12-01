@@ -1,6 +1,7 @@
 """Historical catalog. Read-only, bounded responses, no personal document numbers."""
 
 from __future__ import annotations
+from core.config import DB
 from core.sql import query_sql
 from catalog_facets import FIELDS as FACET_FIELDS, facet_key, facet_sql, facet_options
 import hashlib
@@ -8,7 +9,6 @@ from urllib.parse import urlparse
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 
 router = APIRouter(prefix="/api/catalogo", tags=["catalogo"])
-DB = "pipeline_bdr_der_completo_v4"
 from domain.normalization import PARTY_CONTRACT
 from questions.q10_trajetorias.patterns import PATTERNS, pattern_sql
 
@@ -42,6 +42,7 @@ def available_table(name):
 def catalog_base(
     contest_filter="", result_filter="", last_year=2024,
     *, territory="c.uf IN ('CE','MA','MS','RJ','RN','RS')", contest_uf="c.uf",
+    result_uf="c.uf",
 ):
     return query_sql(
         "catalog/sql/catalogo_definitions_01.sql",
@@ -56,6 +57,7 @@ def catalog_base(
         fragment_8=int(last_year),
         fragment_9=territory,
         fragment_10=contest_uf,
+        fragment_11=result_uf,
     )
 
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { amount, int, money, seatLayout } from './costStory.js';
+import { int, money, seatLayout } from './costStory.js';
 
 const STAGE_WIDTH = 600;
 const STAGE_HEIGHT = 316;
@@ -46,10 +46,9 @@ function SeatAvatar({ id, name, large = false }) {
   );
 }
 
-function formatSeatExpense(gastos, factor) {
+function formatSeatExpense(gastos) {
   if (gastos == null) return 'Sem despesa declarada';
-  if (factor === null) return 'Correção indisponível';
-  return money(amount(gastos, factor));
+  return money(gastos);
 }
 
 function rankDescription(seat) {
@@ -80,7 +79,7 @@ function popoverCoords(seat) {
   return { '--px': left, '--py': top, '--tx': tx, '--ty': ty };
 }
 
-export default function Hemicycle({ seats, total, factor, onGo }) {
+export default function Hemicycle({ seats, total, onGo }) {
   const [hoveredId, setHoveredId] = useState('');
   const [pinnedId, setPinnedId] = useState('');
   const closeTimer = useRef(null);
@@ -142,10 +141,6 @@ export default function Hemicycle({ seats, total, factor, onGo }) {
         }
       }}
     >
-      <p className="cs-note cs-hemi-intro">
-        Cadeiras ordenadas da menor despesa (à esquerda) à maior despesa (à direita). Passe o mouse
-        ou clique em uma cadeira para inspecionar a candidatura e abrir sua prestação de contas.
-      </p>
 
       <div className="cs-hemi-panel">
         <div className="cs-hemi-stage-wrap">
@@ -156,7 +151,7 @@ export default function Hemicycle({ seats, total, factor, onGo }) {
           >
             {positions.map((candidate, index) => {
               const isActive = activeSeat?.id === candidate.id;
-              const expenseText = formatSeatExpense(candidate.gastos, factor);
+              const expenseText = formatSeatExpense(candidate.gastos);
               return (
                 <button
                   key={candidate.id}
@@ -240,7 +235,7 @@ export default function Hemicycle({ seats, total, factor, onGo }) {
               <dl className="cs-seat-popover-metrics">
                 <div>
                   <dt>Despesa declarada</dt>
-                  <dd>{formatSeatExpense(activeSeat.gastos, factor)}</dd>
+                  <dd>{formatSeatExpense(activeSeat.gastos)}</dd>
                 </div>
                 <div>
                   <dt>Votação nominal</dt>
@@ -283,14 +278,14 @@ export default function Hemicycle({ seats, total, factor, onGo }) {
           <div className="cs-hemi-extremes" aria-label="Extremos de despesa no plenário">
             <div>
               <span>← Extremo de menor custo</span>
-              <strong>{formatSeatExpense(lowestSeat.gastos, factor)}</strong>
+              <strong>{formatSeatExpense(lowestSeat.gastos)}</strong>
               <small>
                 {lowestSeat.nome} ({lowestSeat.partido || 'Sem sigla'})
               </small>
             </div>
             <div className="is-right">
               <span>Extremo de maior custo →</span>
-              <strong>{formatSeatExpense(highestSeat.gastos, factor)}</strong>
+              <strong>{formatSeatExpense(highestSeat.gastos)}</strong>
               <small>
                 {highestSeat.nome} ({highestSeat.partido || 'Sem sigla'})
               </small>

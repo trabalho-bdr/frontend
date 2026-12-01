@@ -32,19 +32,6 @@
     1.2rem Georgia,
     serif;
 }
-.cs-money-mode {
-  display: grid;
-  align-content: start;
-  gap: 0.4rem;
-  font-size: 0.875rem;
-}
-.cs-money-mode select {
-  width: 100%;
-  padding: 0.65rem 0.4rem;
-  font: inherit;
-  color: inherit;
-  background: var(--cs-card);
-}
 .cs-scene {
   padding: clamp(2rem, 6vw, 4.5rem) 0;
   border-top: 1px solid var(--cs-line);
@@ -316,9 +303,6 @@
   display: block;
   width: 100%;
   accent-color: var(--cs-green);
-}
-.cs-hemi-intro {
-  margin-top: 0;
 }
 .cs-hemi-panel {
   padding: clamp(1rem, 3vw, 2.2rem);
@@ -666,20 +650,30 @@
 }
 .cs-rope-line {
   position: relative;
-  height: 0.55rem;
+  height: 0.62rem;
+  border: 1.5px solid var(--cs-ink);
   border-radius: 1rem;
-  background: repeating-linear-gradient(105deg, #8e7142 0 5px, #634b2b 5px 8px);
+  background: repeating-linear-gradient(108deg, #b79258 0 4px, #8e6d3b 4px 7px, #5c4322 7px 9px);
+  box-shadow: inset 0 1px 0 rgba(255, 248, 230, 0.35);
 }
-.cs-rope-line i {
+.cs-rope-knot {
   position: absolute;
   top: 50%;
-  width: 1.3rem;
-  height: 1.3rem;
+  width: 3.1rem;
+  height: 2.25rem;
   transform: translate(-50%, -50%);
-  border-radius: 50%;
-  background: var(--cs-ochre);
-  border: 2px solid var(--cs-ink);
   transition: left 0.7s cubic-bezier(0.3, 1.3, 0.5, 1);
+  pointer-events: none;
+}
+.cs-rope-knot.is-idle {
+  opacity: 0.48;
+}
+.cs-rope-knot svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 3px 4px rgba(43, 41, 36, 0.22));
 }
 .cs-city-stats dl {
   display: grid;
@@ -744,7 +738,7 @@
 @media (prefers-reduced-motion: reduce) {
   .cs-trim-bar,
   .cs-seat-node,
-  .cs-rope-line i {
+  .cs-rope-knot {
     transition: none;
   }
 }

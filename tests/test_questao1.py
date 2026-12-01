@@ -108,9 +108,9 @@ class Questao1Tests(unittest.TestCase):
         with self.assertRaises(HTTPException):
             _valida_recorte(2024, 'DEPUTADO FEDERAL')  # Deputado apenas 2018 e 2022
 
-        # UF fora da cobertura
+        self.assertEqual(_valida_recorte(2024, 'VEREADOR', ' sp ')[2], 'SP')
         with self.assertRaises(HTTPException):
-            _valida_recorte(2024, 'VEREADOR', 'SP')
+            _valida_recorte(2024, 'VEREADOR', 'BRASIL')
 
     def test_overview_parametrizacao_e_formula(self):
         res = get_overview(ano=2024, cargo='VEREADOR', uf='RS')

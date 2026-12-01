@@ -446,7 +446,6 @@ function Question({ q, definition, onGo, embedded }) {
             onChange={setCostMetric}
             options={[
               { value: 'valor', label: 'Gasto de todos por eleito · nominal' },
-              { value: 'corrigido', label: 'Gasto de todos por eleito · IPCA dez/2024' },
               { value: 'apenas_eleitos', label: 'Gasto apenas dos eleitos por eleito' },
               { value: 'mediana', label: 'Mediana individual dos eleitos' },
             ]}

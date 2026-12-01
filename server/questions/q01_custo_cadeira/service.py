@@ -1,9 +1,10 @@
 import json
+import re
 from catalogo import catalog_base
-from core.config import DB
+from core.config import DB, SAMPLE_DB
 from core.sql import query_sql
 from fastapi import HTTPException
-from questions.shared.scope import candidate_scope, scope_filter
+from questions.shared.scope import candidate_scope
 
 MUNICIPAL_OFFICES = ("PREFEITO", "VEREADOR")
 EXECUTIVE_OFFICES = ("PRESIDENTE", "GOVERNADOR", "PREFEITO")
@@ -14,22 +15,32 @@ STORY_YEARS = {
     ),
     **dict.fromkeys(MUNICIPAL_OFFICES, (2020, 2024)),
 }
-STORY_BASE = catalog_base(
-    last_year=max(year for years in STORY_YEARS.values() for year in years),
-    territory=(
-        "(UPPER(e.cargo) <> 'PRESIDENTE' AND c.uf IN ('CE','MA','MS','RJ','RN','RS')) OR "
-        "(UPPER(e.cargo) = 'PRESIDENTE' AND UPPER(TRIM(c.uf)) IN ('BR','BRASIL'))"
-    ),
-    contest_uf="CASE WHEN UPPER(e.cargo) = 'PRESIDENTE' THEN 'BR' ELSE c.uf END",
-)
 SQL = "questions/q01_custo_cadeira/sql/"
+STATE_UF = "UPPER(TRIM(c.uf))"
+STATE_UF_FILTER = f"regexp_full_match({STATE_UF}, '[A-Z]{{2}}') AND {STATE_UF} <> 'BR'"
+STORY_LAST_YEAR = max(year for years in STORY_YEARS.values() for year in years)
+if DB == SAMPLE_DB:
+    STORY_BASE = query_sql(
+        SQL + "sample_base.sql", db=DB, last_year=STORY_LAST_YEAR,
+        state_uf=STATE_UF, state_uf_filter=STATE_UF_FILTER,
+    )
+else:
+    STORY_BASE = catalog_base(
+        last_year=STORY_LAST_YEAR,
+        territory=(
+            f"(UPPER(e.cargo) <> 'PRESIDENTE' AND {STATE_UF_FILTER}) OR "
+            f"(UPPER(e.cargo) = 'PRESIDENTE' AND {STATE_UF} IN ('BR','BRASIL'))"
+        ),
+        contest_uf=f"CASE WHEN UPPER(e.cargo) = 'PRESIDENTE' THEN 'BR' ELSE {STATE_UF} END",
+        result_uf=f"CASE WHEN c.cargo = 'PRESIDENTE' THEN 'BR' ELSE {STATE_UF} END",
+    )
 
 
 def calculate(f, context):
     read = context.query
     DATA = context.data_path
     series = {**f, "ano": None}
-    (base, params) = candidate_scope(series)
+    (base, params) = candidate_scope(series, base=STORY_BASE)
     rows = read(
         base + query_sql("questions/q01_custo_cadeira/sql/service_calculate_01.sql"), params
     )
@@ -63,7 +74,7 @@ def calculate(f, context):
 def municipalities(f, context):
     from questions.shared.repository import candidate_municipalities
 
-    result = candidate_municipalities(f, context.query)
+    result = candidate_municipalities(f, context.query, base=STORY_BASE)
     for row in result["rows"]:
         row["valor"] = row["gasto_por_eleito"]
     return result
@@ -71,14 +82,18 @@ def municipalities(f, context):
 
 def story_scope(ano, cargo, uf, partido="", municipio=""):
     cargo = cargo.strip().upper()
+    uf = uf.strip().upper()
     if cargo not in STORY_YEARS or (ano is not None and ano not in STORY_YEARS[cargo]):
         raise HTTPException(422, "Escolha um cargo e um ano eleitoral compatível.")
     if cargo == "PRESIDENTE":
         uf, municipio = "", ""
-    elif cargo not in MUNICIPAL_OFFICES or not uf.strip():
+    elif uf and (not re.fullmatch(r"[A-Z]{2}", uf) or uf == "BR"):
+        raise HTTPException(422, "Informe uma sigla de UF válida.")
+    elif cargo not in MUNICIPAL_OFFICES or not uf:
         municipio = ""
-    # A validação comum mantém território e textos. O calendário da reportagem inclui 2026.
-    return {**scope_filter(None, cargo, uf, partido, municipio), "ano": ano}
+    if len(partido) > 100 or len(municipio) > 100:
+        raise HTTPException(422, "Filtro muito longo.")
+    return dict(ano=ano, cargo=cargo, uf=uf, partido=partido, municipio=municipio)
 
 
 def story_query(f, context, name):

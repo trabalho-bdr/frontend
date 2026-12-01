@@ -20,7 +20,7 @@ npm run dev
 
 Abra http://127.0.0.1:5173. O Vite encaminha `/api` para `127.0.0.1:8000`.
 
-Configure `server/.env` a partir de `server/.env.example`: `MOTHERDUCK_TOKEN` e, opcionalmente, `MOTHERDUCK_DATABASE=md:pipeline_bdr_der_completo_v4`. Credenciais ficam somente no servidor. A conexão abre exclusivamente a v4 em modo somente leitura. Não há substituição silenciosa de resultados por amostras quando a API falha.
+Para ajustar as consultas com a amostra, configure `server/.env` a partir de `server/.env.example`. Em `MOTHERDUCK_DATABASE`, informe a URL `md:_share/brasil_amostra/<UUID>` fornecida pela equipe. Se o banco já estiver anexado à conta como `brasil_amostra`, você pode usar `md:brasil_amostra`. Use um `MOTHERDUCK_TOKEN` com acesso à amostra e reinicie o backend após mudar o arquivo. A conexão é somente leitura. Para usar o banco completo, defina `MOTHERDUCK_DATABASE=md:pipeline_bdr_der_completo_v4`, que também é o padrão quando a variável está ausente.
 
 ## Organização
 

@@ -4,8 +4,10 @@ export default function HundredDots({ row }) {
   if (!(row.total > 0))
     return (
       <p className="cs-note">
-        {row.total === 0 ? 'O total conhecido é zero.' : 'O total de despesas está indisponível.'} A
-        composição percentual exige um total positivo.
+        {row.total === 0
+          ? 'Todas as despesas informadas neste recorte são R$ 0,00.'
+          : 'Não há valores de despesa disponíveis neste recorte.'}{' '}
+        Para dividir cada R$ 100 em fatias, é preciso ter um gasto total maior que zero.
       </p>
     );
   const expenses = groups.map(([key]) => row[key] ?? 0);
@@ -15,7 +17,7 @@ export default function HundredDots({ row }) {
       <svg
         viewBox="0 0 220 220"
         role="img"
-        aria-label="Cem pontos representam as proporções das despesas conhecidas por resultado eleitoral"
+        aria-label="Cem pontos representam como cada R$ 100 da campanha se dividiu entre eleitos, não eleitos, suplentes e indefinidos"
       >
         {dots.map((group, index) => (
           <circle
@@ -30,8 +32,8 @@ export default function HundredDots({ row }) {
       </svg>
       <div>
         <p className="cs-big">
-          <strong>{pct(share(expenses[0], row.total))}</strong> das despesas conhecidas foram de
-          quem se elegeu.
+          <strong>{pct(share(expenses[0], row.total))}</strong> de todo o dinheiro da campanha
+          esteve nas mãos de quem conquistou uma cadeira.
         </p>
         <ul className="cs-legend">
           {groups.map(([key, label], index) => (
@@ -42,8 +44,8 @@ export default function HundredDots({ row }) {
           ))}
         </ul>
         <p className="cs-note">
-          Os pontos somam 100 unidades pelo método do maior resto. As proporções usam os valores de
-          origem.
+          Mesmo quem não vence pesa no placar: nas eleições para vereador e deputado, os votos de
+          suplentes e não eleitos entram na conta do partido e ajudam a conquistar mais cadeiras.
         </p>
       </div>
     </div>

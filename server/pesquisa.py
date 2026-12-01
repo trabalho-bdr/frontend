@@ -6,6 +6,7 @@ from fastapi import APIRouter, HTTPException
 from catalogo import read
 from core.config import DB, DATA_DIR
 from questions.shared.context import ResearchContext
+from questions.q01_custo_cadeira.service import story_scope
 from questions.shared.scope import scope_filter, candidate_scope, PROPORTIONAL, SCHOOLS
 from questions.shared.statistics import percent, wilson, correlation
 from questions.shared.repository import municipal_data as _municipal_data
@@ -72,7 +73,11 @@ def research(
         raise HTTPException(422, "Opção de patrimônio zero inválida.")
     if question not in (1, 2, 3, 4, 5, 6, 7, 8, 10):
         raise HTTPException(422, "Pergunta não atendida por este endpoint.")
-    f = scope_filter(None if question == 10 else ano, cargo, uf, partido, municipio)
+    f = (
+        story_scope(ano, cargo, uf, partido, municipio)
+        if question == 1
+        else scope_filter(None if question == 10 else ano, cargo, uf, partido, municipio)
+    )
     if question == 1:
         data = cost(f)
     elif question == 2:
@@ -133,7 +138,10 @@ def research_municipalities(
     partido: str = "",
     municipio: str = "",
 ):
-    f = scope_filter(ano, cargo, uf, partido, municipio)
+    if question == 1:
+        f = story_scope(ano, cargo, uf, partido, municipio)
+    else:
+        f = scope_filter(ano, cargo, uf, partido, municipio)
     if cargo not in ("VEREADOR", "PREFEITO"):
         raise HTTPException(
             422,

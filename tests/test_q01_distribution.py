@@ -117,13 +117,26 @@ class CostDistributionTests(unittest.TestCase):
             INSERT INTO {db}.Eleicao VALUES
                 ('a',2022,'PRESIDENTE','2022-10-02',1,'ORDINARIA'),
                 ('b',2022,'PRESIDENTE','2022-10-30',2,'ORDINARIA'),
-                ('v',2022,'VICE-PRESIDENTE','2022-10-30',2,'ORDINARIA');
+                ('v',2022,'VICE-PRESIDENTE','2022-10-30',2,'ORDINARIA'),
+                ('d',2022,'DEPUTADO FEDERAL','2022-10-02',1,'ORDINARIA');
             INSERT INTO {db}.Candidatura (id_candidatura,id_candidato,id_eleicao,uf,gastos_campanha_total) VALUES
                 ('1','p','a','BR',100),('2','p','b','BRASIL',150),('3','p','b','CE',999),
-                ('4','outro','a','BR',50),('5','vice','v','BR',1000);
-            INSERT INTO {db}.Resultado_Candidatura VALUES ('2',2,'ELEITO',60),('4',1,'NAO ELEITO',30);
+                ('4','outro','a','BR',50),('5','vice','v','BR',1000),
+                ('6','sp','d',' sp ',200),('7','df','d','DF',300),('8','sem_uf','d','BR',900);
+            INSERT INTO {db}.Resultado_Candidatura VALUES
+                ('2',2,'ELEITO',60),('4',1,'NAO ELEITO',30),('6',1,'ELEITO',20),('7',1,'ELEITO',30);
         """)
         with patch.object(service, "STORY_BASE", REAL_STORY_BASE):
             result = service.distribution(2022, "PRESIDENTE", "CE", "", "10", self.context)
+            options = service.story_options(None, "", "", "", self.context)
+            nationwide = service.distribution(2022, "DEPUTADO FEDERAL", "", "", "", self.context)
+            state = service.distribution(2022, "DEPUTADO FEDERAL", " sp ", "", "", self.context)
         self.assertEqual((result["summary"]["candidaturas"], result["summary"]["eleitos"], result["summary"]["valor"]), (2, 1, 200))
         self.assertEqual(result["municipios"] + result["estados"], [])
+        self.assertEqual(
+            {item["uf"] for item in options["eleicoes"] if item["cargo"] == "DEPUTADO FEDERAL"},
+            {"DF", "SP"},
+        )
+        self.assertEqual(nationwide["summary"]["valor"], 250)
+        self.assertEqual([item["uf"] for item in nationwide["estados"]], ["DF", "SP"])
+        self.assertEqual(state["summary"]["valor"], 200)

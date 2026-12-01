@@ -1,19 +1,31 @@
 import { useId, useState } from 'react';
-import { amount, int, money, pct, share } from './costStory.js';
+import { int, money, pct, share } from './costStory.js';
 
-export default function SpendingQueues({ bands, row, factor, unit }) {
+function bandTitle(band, totalBands) {
+  if (totalBands < 2) return `Faixa ${band.faixa}`;
+  if (band.faixa === 1) return 'Faixa 1 · Mais baratas';
+  if (band.faixa === totalBands) return `Faixa ${band.faixa} · Mais caras`;
+  return `Faixa ${band.faixa}`;
+}
+
+export default function SpendingQueues({ bands, row }) {
   const person = useId();
   const [selection, setSelection] = useState(null);
   if (!bands.length)
     return (
       <p className="cs-note">
-        Sem candidaturas com despesa conhecida e resultado definido neste recorte.
+        Não há candidaturas com gasto informado e resultado definido neste recorte.
       </p>
     );
   const selected = bands.find((band) => band.faixa === selection);
   const covered = bands.reduce((sum, band) => sum + band.candidaturas, 0);
   return (
     <div className="cs-queues">
+      <p className="cs-note">
+        Dividimos todas as candidaturas em {int(bands.length)} grupos de tamanho parecido, das
+        campanhas mais baratas às mais caras. Em cada bloco de 100 figuras, as verdes mostram a
+        fatia que conseguiu se eleger. Clique em uma faixa para detalhar.
+      </p>
       <svg width="0" height="0" aria-hidden="true" className="cs-symbols">
         <defs>
           <path
@@ -32,7 +44,7 @@ export default function SpendingQueues({ bands, row, factor, unit }) {
                 aria-pressed={selection === band.faixa}
                 onClick={() => setSelection(band.faixa)}
               >
-                Faixa {band.faixa}
+                {bandTitle(band, bands.length)}
               </button>
               <svg
                 className="cs-crowd"
@@ -52,12 +64,12 @@ export default function SpendingQueues({ bands, row, factor, unit }) {
                 ))}
               </svg>
               <figcaption>
-                <strong>{pct(proportion)}</strong>
+                <strong>{pct(proportion)} se elegeram</strong>
                 <span>
-                  {int(band.eleitos)} eleitos de {int(band.candidaturas)}
+                  {int(band.eleitos)} eleitos entre {int(band.candidaturas)} campanhas
                 </span>
                 <span>
-                  {money(amount(band.minimo, factor))} a {money(amount(band.maximo, factor))}
+                  De {money(band.minimo)} a {money(band.maximo)}
                 </span>
               </figcaption>
             </figure>
@@ -66,20 +78,21 @@ export default function SpendingQueues({ bands, row, factor, unit }) {
       </div>
       {selected && (
         <p className="cs-note" aria-live="polite">
-          Na faixa {selected.faixa}, foram registrados {int(selected.eleitos)} eleitos entre{' '}
-          {int(selected.candidaturas)} candidaturas, ou{' '}
+          Na faixa {selected.faixa}, {int(selected.eleitos)} de {int(selected.candidaturas)}{' '}
+          candidaturas conquistaram vaga — uma taxa de sucesso de{' '}
           {pct(share(selected.eleitos, selected.candidaturas))}.
         </p>
       )}
       <p className="cs-note">
-        {unit}. Despesa conhecida em {int(row.com_valor)} de {int(row.candidaturas)} candidaturas.
-        Entram nas filas {int(covered)} registros com despesa conhecida e resultado definido. As
-        faixas dividem o conjunto ordenado por despesa em até quatro grupos de tamanho semelhante.
-        Despesas empatadas podem aparecer em faixas vizinhas.
+        Valores nominais declarados. Entram nesta conta {int(covered)} candidaturas com gasto
+        informado e resultado definido (de um total de {int(row.candidaturas)} registros). Campanhas
+        com exatamente o mesmo valor de despesa podem cair em faixas vizinhas.
       </p>
       <p className="cs-warn">
-        As proporções descrevem a eleição observada. Os dados por faixa não permitem estimar o
-        efeito de gastar mais.
+        Como ler sem cair em armadilha: ver mais eleitos nas faixas mais caras não prova que o
+        dinheiro &ldquo;comprou&rdquo; a vaga sozinho. Quem já é conhecido, tenta reeleição ou tem
+        forte apoio partidário costuma receber mais fundo eleitoral e doações justamente por já ter
+        mais chance de vencer.
       </p>
     </div>
   );

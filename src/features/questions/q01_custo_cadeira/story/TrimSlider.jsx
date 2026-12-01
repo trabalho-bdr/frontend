@@ -1,43 +1,33 @@
 import { useState } from 'react';
-import {
-  amount,
-  int,
-  money,
-  pct,
-  share,
-  trimChartFrame,
-  trimLimit,
-  trimMean,
-} from './costStory.js';
+import { int, money, pct, share, trimChartFrame, trimLimit, trimMean } from './costStory.js';
 
-export default function TrimSlider({ row, top, factor, concentration }) {
+export default function TrimSlider({ row, top, concentration }) {
   const [removed, setRemoved] = useState(0);
   if (!row.eleitos_com_valor)
-    return <p className="cs-note">Nenhum eleito tem despesa conhecida neste recorte.</p>;
+    return <p className="cs-note">Nenhum eleito informou despesas neste recorte.</p>;
   const limit = trimLimit(row, top);
   const average = trimMean(row, top, removed);
   const frame = trimChartFrame(top.length);
   const y = (value) => 110 - 95 * (value / (top[0] || 1));
-  const display = (value) => money(amount(value, factor));
   return (
     <div className="cs-trim">
       <dl className="cs-stats" aria-live="polite">
         <div>
-          <dt>Média original</dt>
-          <dd>{display(row.media_eleitos)}</dd>
+          <dt>Média dos eleitos</dt>
+          <dd>{money(row.media_eleitos)}</dd>
         </div>
         {limit > 0 && (
           <div>
-            <dt>Média após a retirada</dt>
-            <dd>{display(average)}</dd>
+            <dt>Média sem os maiores gastos</dt>
+            <dd>{money(average)}</dd>
           </div>
         )}
         <div>
-          <dt>Mediana original</dt>
-          <dd>{display(row.mediana)}</dd>
+          <dt>Gasto típico (mediana)</dt>
+          <dd>{money(row.mediana)}</dd>
         </div>
       </dl>
-      {!!top.length && factor !== null && (
+      {!!top.length && (
         <>
           <svg
             viewBox={`0 0 ${frame.width} ${frame.height}`}
@@ -77,24 +67,25 @@ export default function TrimSlider({ row, top, factor, concentration }) {
           <ul className="cs-trim-legend" aria-hidden="true">
             <li>
               <i className="cs-trim-swatch" />
-              Maiores despesas dos eleitos
+              Campanhas eleitas mais caras
             </li>
             <li>
               <i className="cs-trim-swatch is-mean" />
-              {limit > 0 ? 'Média após a retirada' : 'Média original'}
+              {limit > 0 ? 'Média sem os maiores gastos' : 'Média dos eleitos'}
             </li>
             {row.mediana != null && (
               <li>
                 <i className="cs-trim-swatch is-med" />
-                Mediana original
+                Gasto típico (mediana)
               </li>
             )}
           </ul>
         </>
       )}
-      {limit > 0 && factor !== null && (
+      {limit > 0 && (
         <label className="cs-range">
-          Retirar as maiores despesas <b>{int(removed)}</b>
+          Faça o teste: retire da conta as campanhas mais caras (<b>{int(removed)}</b> fora do
+          cálculo)
           <input
             type="range"
             min="0"
@@ -107,23 +98,24 @@ export default function TrimSlider({ row, top, factor, concentration }) {
       <p className="cs-note" aria-live="polite">
         {limit > 0 ? (
           <>
-            {int(row.eleitos_com_valor - removed)} de {int(row.eleitos_com_valor)} eleitos com
-            despesa conhecida no cálculo. {int(removed)} excluídos temporariamente. A simulação
-            afeta apenas a média desta cena.
+            Média calculada com {int(row.eleitos_com_valor - removed)} de{' '}
+            {int(row.eleitos_com_valor)} eleitos ({int(removed)} de maior gasto retirados da
+            simulação). Repare como a média cai e se aproxima do gasto típico quando tiramos os
+            extremos do topo.
           </>
         ) : (
           <>
-            Há apenas {int(row.eleitos_com_valor)} candidatura eleita com despesa conhecida neste
-            recorte: a média e a mediana coincidem e não há extremos para retirar.
+            Neste recorte há apenas {int(row.eleitos_com_valor)} pessoa eleita com gasto informado:
+            por isso, a média e o gasto típico são iguais e não há extremos para tirar da conta.
           </>
         )}
       </p>
       {concentration?.total > 0 && (
         <p className="cs-note">
-          Entre {int(concentration.candidaturas)} candidaturas com despesa conhecida, as{' '}
-          {int(concentration.selecionadas)} maiores (
-          {pct(share(concentration.selecionadas, concentration.candidaturas))}) concentram{' '}
-          {pct(share(concentration.topo, concentration.total))} do total.
+          Peso do topo na disputa inteira: entre todas as {int(concentration.candidaturas)}{' '}
+          candidaturas com gasto informado, apenas as {int(concentration.selecionadas)} mais caras (
+          {pct(share(concentration.selecionadas, concentration.candidaturas))}) concentram sozinhas{' '}
+          {pct(share(concentration.topo, concentration.total))} de todo o dinheiro.
         </p>
       )}
     </div>
