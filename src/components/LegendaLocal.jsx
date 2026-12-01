@@ -1,18 +1,19 @@
 import { useEffect, useMemo, useState } from 'react';
 import { request } from '../data/client.js';
 import { normalizeLegendaScope } from '../data/legendaLocal.js';
-import { hemicycleLayout } from '../data/legendaRelato.js';
-import { partyColors } from '../catalog/partyColors.js';
+import { officeStory, partyStory, stateStickers } from '../data/legendaRelato.js';
+import {
+  PanoramaSection,
+  StateStickerWall,
+  PartyStickerSection,
+  PlenaryExplorer,
+} from './LegendaRelato.jsx';
 import SearchSelect from '../catalog/SearchSelect.jsx';
-import Portrait from '../catalog/Portrait.jsx';
 import HistoryChart from '../features/questions/q05_votos_legenda/Chart.jsx';
 import './legenda-relato.css';
-import './legenda-local.css';
 
 const BASE = '/legenda-investigacao/local/';
 const number = (v) => (v == null ? 'Sem dado' : Number(v).toLocaleString('pt-BR'));
-const pct = (v) =>
-  v == null ? 'Sem dado' : Number(v).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + '%';
 const option = (r) => ({ value: r.id, label: r.nome });
 
 function useRead(path) {
@@ -44,7 +45,7 @@ export default function LegendaLocal({ onGo, embedded, fallback }) {
   const catalog = useRead('opcoes');
   if (catalog.data?.storage === 'motherduck') return fallback;
   return (
-    <div className="vj-page vl-local">
+    <div className="vj-page">
       <Status query={catalog} />
       {catalog.data && <Explorer catalog={catalog.data} onGo={onGo} embedded={embedded} />}
     </div>
@@ -76,27 +77,79 @@ function Filtered({ catalog, scope, setSelected, onGo, embedded }) {
   const key = new URLSearchParams(scope).toString();
   const { cargo, ano, uf, municipio, partido } = scope;
   const office = catalog.cargos.find((c) => String(c.id) === cargo);
+  const officeKey = office.nome.toUpperCase();
   const allowedStates = new Set(
     catalog.eleicoes
       .filter((e) => String(e.cargo) === cargo && String(e.ano) === ano)
       .map((e) => e.uf),
   );
   const change = (patch) => setSelected({ ...scope, ...patch });
+  const changeOffice = (name) => {
+    const next = catalog.cargos.find((c) => c.nome.toUpperCase() === name);
+    if (next) change({ cargo: String(next.id), ano: '', uf: '', municipio: '', partido: '' });
+  };
   const facets = useRead('filtros?' + new URLSearchParams({ cargo, ano, uf, municipio }));
   const votes = useRead('dados?' + key);
   const people = useRead('eleitos?' + key);
+  const panorama = useRead('panorama');
+  const statesQuery = useRead(
+    office.sistema === 'PROPORCIONAL'
+      ? 'historico-estados?' + new URLSearchParams({ cargo, ano, partido })
+      : null,
+  );
   const data = votes.data;
   const summary = data?.summary;
-  const [active, setActive] = useState('');
   useEffect(() => {
-    setActive('');
     sessionStorage.setItem('legenda_local_scope', JSON.stringify(scope));
   }, [key]);
   const partyOptions = facets.data?.partidos || [];
   const rememberedParty = catalog.partidos.find((p) => p.id === partido);
-  const seats = useMemo(() => hemicycleLayout(people.data?.rows || []), [people.data]);
-  const person = seats.points.find((p) => p.id === active) || seats.points[0];
   const knownRoles = catalog.cargos.filter((c) => !c.anos.length);
+  const panoramaRows = (panorama.data?.rows || []).map((r) => ({
+    ...r,
+    cargo: r.cargo.toUpperCase(),
+  }));
+  const stories = catalog.cargos
+    .filter((c) => c.sistema === 'PROPORCIONAL' && c.anos.length)
+    .map((c) => officeStory(panoramaRows, c.nome.toUpperCase()));
+  const stateRows = (statesQuery.data?.rows || []).filter((r) => r.ano <= Number(ano));
+  const rowsByCargo = { [officeKey]: stateRows };
+  const ufs = catalog.estados.filter((s) => allowedStates.has(s.uf)).map((s) => s.uf);
+  const stickers = stateStickers(rowsByCargo, [officeKey], ufs);
+  const partyReport = partyStory(
+    (data?.historico_partidos || []).filter((r) => r.ano <= Number(ano)),
+  );
+  const benches = useMemo(() => {
+    const groups = new Map();
+    for (const person of people.data?.rows || []) {
+      const row = groups.get(person.partido) || {
+        partido: person.partido,
+        cadeiras: 0,
+        rate: data?.partidos.find((p) => p.nome === person.partido)?.valor ?? null,
+      };
+      row.cadeiras += 1;
+      groups.set(person.partido, row);
+    }
+    return [...groups.values()].sort(
+      (a, b) => b.cadeiras - a.cadeiras || String(a.partido).localeCompare(String(b.partido)),
+    );
+  }, [people.data, data]);
+  const native = {
+    years: office.anos,
+    benches,
+    applicable: data?.legenda_aplicavel,
+    scopeKey: key,
+    resumo: { data: { partidos: [] } },
+    towns: { data: facets.data?.municipios || [] },
+    plenary: { ...people, seats: people.data?.rows || [] },
+    message: people.data?.message,
+    placeLabel:
+      Number(cargo) === 1
+        ? 'Disputa nacional'
+        : municipio
+          ? facets.data?.municipios.find((m) => m.id === municipio)?.nome || municipio
+          : uf || `Todas as ${ufs.length} UFs disponíveis`,
+  };
   return (
     <>
       {!embedded && onGo && (
@@ -106,245 +159,198 @@ function Filtered({ catalog, scope, setSelected, onGo, embedded }) {
       )}
       <header className="vj-header">
         <div>
-          <span className="vj-kicker">Banco local · {catalog.database}</span>
+          <span className="vj-kicker">
+            {catalog.estados.length} UFs · {catalog.database}
+          </span>
           <h2>
             Quanto do voto vai <em>para a legenda?</em>
           </h2>
-          <p>
-            Todos os anos e cargos com contagens registradas. Compare a composição da votação e
-            explore os eleitos.
-          </p>
         </div>
+        <nav className="vj-nav" aria-label="Seções">
+          <a href="#vj-estados">Estados</a>
+          <a href="#vj-partidos">Partidos</a>
+          <a href="#vj-explorar">Plenário</a>
+        </nav>
       </header>
-      <fieldset className="vl-local-filters">
-        <legend>Filtrar os dados</legend>
-        <SearchSelect
-          label="Cargo"
-          value={cargo}
-          options={catalog.cargos.map((c) => ({
-            value: c.id,
-            label: c.nome,
-            description: c.anos.length
-              ? `${Math.min(...c.anos)}–${Math.max(...c.anos)}`
-              : 'Sem contagens de votos no banco',
-            disabled: !c.anos.length,
-          }))}
-          onChange={(value) =>
-            change({ cargo: value, ano: '', uf: '', municipio: '', partido: '' })
-          }
-        />
-        <SearchSelect
-          label="Ano"
-          value={ano}
-          options={office.anos}
-          onChange={(value) => change({ ano: value, municipio: '' })}
-        />
-        <SearchSelect
-          label="UF"
-          value={uf}
-          options={[
-            { value: '', label: 'Todas as UFs disponíveis' },
-            ...catalog.estados
-              .filter((s) => allowedStates.has(s.uf))
-              .map((s) => ({ value: s.uf, label: s.nome })),
-          ]}
-          onChange={(value) => change({ uf: value, municipio: '', partido: '' })}
-        />
-        <SearchSelect
-          label="Município da votação"
-          value={municipio}
-          disabled={!uf || !facets.data}
-          options={[
-            { value: '', label: 'Todos os municípios' },
-            ...(facets.data?.municipios || []).map(option),
-          ]}
-          onChange={(value) => change({ municipio: value, partido: '' })}
-        />
-        <SearchSelect
-          label="Partido"
-          value={partido}
-          disabled={!facets.data}
-          options={[
-            { value: '', label: 'Todos os partidos' },
-            ...(facets.data?.partidos || []).map(option),
-            ...(rememberedParty && !partyOptions.some((p) => p.id === partido)
-              ? [
-                  {
-                    ...option(rememberedParty),
-                    description: 'Sem registros neste ano; histórico preservado',
-                  },
-                ]
-              : []),
-          ]}
-          onChange={(value) => change({ partido: value })}
-        />
-        <button onClick={() => setSelected({ cargo })}>Limpar filtros</button>
-      </fieldset>
-      <Status query={facets} />
-      <Status query={votes} />
+      <Status query={panorama} />
+      {!!stories.length && panorama.data && (
+        <PanoramaSection stories={stories} onPickCargo={changeOffice} />
+      )}
+      <section className="vj-block">
+        <header className="vj-block-head">
+          <div>
+            <span className="vj-kicker">EXPLORAR O ACERVO</span>
+            <h3>Escolha a eleição e o recorte</h3>
+          </div>
+        </header>
+        <div className="vj-explorer-box">
+          <div className="vj-filter-row">
+            <SearchSelect
+              label="Cargo"
+              value={cargo}
+              options={catalog.cargos.map((c) => ({
+                value: c.id,
+                label: c.nome,
+                description: c.anos.length
+                  ? `${Math.min(...c.anos)}–${Math.max(...c.anos)}`
+                  : 'Sem contagens de votos no banco',
+                disabled: !c.anos.length,
+              }))}
+              onChange={(value) =>
+                change({ cargo: value, ano: '', uf: '', municipio: '', partido: '' })
+              }
+            />
+            <SearchSelect
+              label="Ano"
+              value={ano}
+              options={office.anos}
+              onChange={(value) => change({ ano: value, municipio: '' })}
+            />
+            <SearchSelect
+              label="UF"
+              value={uf}
+              options={[
+                { value: '', label: 'Todas as UFs disponíveis' },
+                ...catalog.estados
+                  .filter((s) => allowedStates.has(s.uf))
+                  .map((s) => ({ value: s.uf, label: s.nome })),
+              ]}
+              onChange={(value) => change({ uf: value, municipio: '', partido: '' })}
+            />
+            <SearchSelect
+              label="Município da votação"
+              value={municipio}
+              disabled={!uf || !facets.data}
+              options={[
+                { value: '', label: 'Todos os municípios' },
+                ...(facets.data?.municipios || []).map(option),
+              ]}
+              onChange={(value) => change({ municipio: value, partido: '' })}
+            />
+            <SearchSelect
+              label="Partido"
+              value={partido}
+              disabled={!facets.data}
+              options={[
+                { value: '', label: 'Todos os partidos' },
+                ...(facets.data?.partidos || []).map(option),
+                ...(rememberedParty && !partyOptions.some((p) => p.id === partido)
+                  ? [
+                      {
+                        ...option(rememberedParty),
+                        description: 'Sem registros neste ano; histórico preservado',
+                      },
+                    ]
+                  : []),
+              ]}
+              onChange={(value) => change({ partido: value })}
+            />
+            <button onClick={() => setSelected({ cargo })}>Limpar filtros</button>
+          </div>
+        </div>
+        <Status query={facets} />
+        <Status query={votes} />
+      </section>
       {data && (
         <>
           {!data.legenda_aplicavel && (
-            <p className="vl-local-notice">
-              {office.nome}: o voto de legenda não é aplicável a este sistema eleitoral. Abaixo
-              estão as contagens registradas, sem interpretar zero como ausência de dados.
+            <p className="vj-status">
+              {office.nome}: voto de legenda não aplicável. As contagens registradas permanecem
+              disponíveis.
             </p>
           )}
-          <section className="vj-block" aria-label="Totais do recorte">
-            <h3>
-              {office.nome} · {ano}
-            </h3>
-            {summary ? (
-              <dl className="vl-local-totals">
+          {summary ? (
+            <section className="vj-block">
+              <header className="vj-block-head">
                 <div>
-                  <dt>Votos de legenda registrados</dt>
-                  <dd>{number(summary.legenda)}</dd>
+                  <span className="vj-kicker">
+                    {office.nome} · {ano}
+                  </span>
+                  <h3>A votação do recorte</h3>
                 </div>
-                <div>
-                  <dt>Votos nominais</dt>
-                  <dd>{number(summary.nominais)}</dd>
-                </div>
-                <div>
-                  <dt>Votos totais</dt>
-                  <dd>{number(summary.total)}</dd>
-                </div>
-                <div>
-                  <dt>Participação da legenda</dt>
-                  <dd>{data.legenda_aplicavel ? pct(summary.valor) : 'Não aplicável'}</dd>
-                </div>
-                <div>
-                  <dt>Municípios com registros</dt>
-                  <dd>{number(summary.municipios)}</dd>
-                </div>
-              </dl>
-            ) : (
-              <p>Não há registros para a seleção. Isso não equivale a zero votos.</p>
-            )}
-          </section>
-          <section className="vj-block">
-            <h3>Histórico completo do recorte</h3>
-            <p>
-              O ano seleciona os totais e as listas; a série mantém cargo, UF, município e partido
-              em todos os anos disponíveis.
+              </header>
+              <div className="vj-pano-grid">
+                {[
+                  ['Votos de legenda registrados', summary.legenda],
+                  ['Votos nominais', summary.nominais],
+                  ['Total de votos', summary.total],
+                ].map(([label, value]) => (
+                  <article className="vj-pano-card" key={label}>
+                    <span className="vj-kicker">{label}</span>
+                    <div className="vj-rate-col">
+                      <strong>{number(value)}</strong>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </section>
+          ) : (
+            <p className="vj-status">
+              Sem registros para este recorte. Ausência não equivale a zero.
             </p>
+          )}
+          <section className="vj-block">
+            <header className="vj-block-head">
+              <div>
+                <span className="vj-kicker">TODOS OS ANOS DISPONÍVEIS</span>
+                <h3>Histórico completo do recorte</h3>
+              </div>
+            </header>
             <HistoryChart data={data} reduced={true} />
-            <ul className="vl-local-records">
-              {data.rows.map((r) => (
-                <li key={r.ano}>
-                  <button onClick={() => change({ ano: String(r.ano) })}>{r.ano}</button>
-                  <span>{number(r.legenda)} de legenda</span>
-                  <span>{number(r.nominais)} nominais</span>
-                  <strong>{data.legenda_aplicavel ? pct(r.valor) : 'Legenda não aplicável'}</strong>
-                </li>
-              ))}
-            </ul>
           </section>
-          <section className="vj-block">
-            <h3>Votação por partido · {ano}</h3>
-            <ul className="vl-local-records">
-              {data.partidos.map((p) => (
-                <li key={p.id || 'missing'}>
-                  <button
-                    disabled={!p.id}
-                    onClick={() => change({ partido: partido === p.id ? '' : p.id })}
-                  >
-                    {p.nome}
-                  </button>
-                  <span>{number(p.legenda)} de legenda</span>
-                  <span>{number(p.nominais)} nominais</span>
-                  <strong>
-                    {data.legenda_aplicavel ? pct(p.valor) : number(p.total) + ' votos'}
-                  </strong>
-                </li>
-              ))}
-            </ul>
-          </section>
-          <section className="vj-block">
-            <h3>
-              {uf ? 'Municípios' : 'UFs'} com mais votos{' '}
-              {data.legenda_aplicavel ? 'de legenda' : 'registrados'}
-            </h3>
-            <ul className="vl-local-records">
-              {data.territorios.slice(0, 12).map((t) => (
-                <li key={t.id}>
-                  <button
-                    onClick={() => change(uf ? { municipio: t.id } : { uf: t.id, municipio: '' })}
-                  >
-                    {t.nome}
-                  </button>
-                  <span>{number(t.legenda)} de legenda</span>
-                  <span>{number(t.nominais)} nominais</span>
-                  <strong>
-                    {data.legenda_aplicavel ? pct(t.valor) : number(t.total) + ' votos'}
-                  </strong>
-                </li>
-              ))}
-            </ul>
-            <p>Até 12 territórios. Use os filtros para consultar qualquer outro município ou UF.</p>
-          </section>
+          {data.legenda_aplicavel && (
+            <>
+              <Status query={statesQuery} />
+              {statesQuery.data && (
+                <StateStickerWall
+                  key={cargo + '|' + ano + '|' + partido}
+                  stickers={stickers}
+                  rowsByCargo={rowsByCargo}
+                  offices={[officeKey]}
+                  ufs={ufs}
+                  stateNames={Object.fromEntries(catalog.estados.map((s) => [s.uf, s.nome]))}
+                  onExploreSlice={(_, nextUf, nextYear) => {
+                    change({ uf: nextUf, ano: String(nextYear), municipio: '' });
+                    document.getElementById('vj-explorar')?.scrollIntoView({ behavior: 'smooth' });
+                  }}
+                />
+              )}
+              {summary && (
+                <PartyStickerSection
+                  key={key}
+                  story={partyReport}
+                  cargo={officeKey}
+                  setCargo={changeOffice}
+                  hideOfficeTabs
+                />
+              )}
+            </>
+          )}
         </>
       )}
-      <section className="vj-block">
-        <h3>Eleitos na disputa · {ano}</h3>
-        <Status query={people} />
-        {people.data?.message && <p>{people.data.message}</p>}
-        {people.data?.total != null && (
-          <p>
-            {number(people.data.total)} eleitos registrados. {people.data.method}
-          </p>
-        )}
-        {!!seats.points.length && (
-          <div className="vl-local-plenary">
-            <svg viewBox="0 0 600 315" role="group" aria-label="Plenário de eleitos">
-              {seats.points.map((p) => (
-                <circle
-                  key={p.id}
-                  cx={p.x}
-                  cy={p.y}
-                  r={seats.dotRadius}
-                  fill={partyColors[p.partido] || '#174a8b'}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={`${p.nome}, ${p.partido}, ${p.uf}`}
-                  onClick={() => setActive(p.id)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      setActive(p.id);
-                    }
-                  }}
-                >
-                  <title>
-                    {p.nome} · {p.partido} · {p.uf}
-                  </title>
-                </circle>
-              ))}
-            </svg>
-            {person && (
-              <article className="vl-local-person">
-                <Portrait name={person.nome} url={person.foto_url} large />
-                <h4>{person.nome}</h4>
-                <p>
-                  {person.partido} · {person.uf}
-                </p>
-                <p>{number(person.votos)} votos individuais</p>
-                <p>{person.resultado}</p>
-              </article>
-            )}
-          </div>
-        )}
-      </section>
+      <p className="vj-hint">{people.data?.method}</p>
+      <PlenaryExplorer
+        cargo={officeKey}
+        ano={Number(ano)}
+        uf={uf}
+        town={municipio}
+        native={native}
+        retry={people.retry}
+      />
       <footer className="vj-footer">
-        <p>{data?.method}</p>
-        {data?.limitations.map((note) => (
-          <p key={note}>{note}</p>
-        ))}
+        <details>
+          <summary>Como calculamos estes números</summary>
+          <p>{data?.method}</p>
+          {data?.limitations.map((note) => (
+            <p key={note}>{note}</p>
+          ))}
+        </details>
         <p>
-          Fonte: {catalog.database}. {catalog.estados.length} UFs cadastradas; os filtros seguem os
-          registros de cada eleição.
+          Fonte: {catalog.database}. Todos os anos e cargos com contagens próprias estão disponíveis
+          nos filtros.
         </p>
         {!!knownRoles.length && (
-          <p>Sem contagens próprias nesta base: {knownRoles.map((c) => c.nome).join(', ')}.</p>
+          <p>Sem contagens próprias: {knownRoles.map((c) => c.nome).join(', ')}.</p>
         )}
       </footer>
     </>

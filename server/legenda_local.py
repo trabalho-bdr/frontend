@@ -90,6 +90,7 @@ def data(ano: int,cargo: int,uf: str='',municipio: str='',partido: str=''):
     selected = next((r for r in series if r['ano']==ano),None)
     selected_params = {**params,'ano':ano}
     parties = [_counts(r) for r in rows("SELECT p.id_partido id,COALESCE(p.sigla,'Sem partido') nome,"+COUNTS+' '+BASE+' AND e.ano=$ano GROUP BY p.id_partido,p.sigla ORDER BY legenda DESC NULLS LAST,p.sigla',selected_params)]
+    party_history = [_counts(r) for r in rows("SELECT e.ano,p.id_partido,COALESCE(p.sigla,'Sem partido') partido,"+COUNTS+' '+BASE+' GROUP BY e.ano,p.id_partido,p.sigla ORDER BY e.ano,p.sigla',params)]
     dimension = 'm.id_municipio id,m.nome' if uf else 'm.uf id,m.uf nome'
     territories = [_counts(r) for r in rows('SELECT '+dimension+','+COUNTS+' '+BASE+' AND e.ano=$ano GROUP BY ALL ORDER BY legenda DESC NULLS LAST,nome',selected_params)]
     system = rows('SELECT sistema FROM Cargo WHERE id_cargo=$cargo',dict(cargo=cargo))[0]['sistema']
@@ -98,6 +99,7 @@ def data(ano: int,cargo: int,uf: str='',municipio: str='',partido: str=''):
     parties.sort(key=lambda r: (r[measure] is None,-(r[measure] or 0),r['nome']))
     return {
         'rows':series,'summary':selected,'partidos':parties,'territorios':territories,
+        'historico_partidos':party_history,
         'database':_source(),'storage':'local','legenda_aplicavel':system=='PROPORCIONAL',
         'method':'Votos de legenda ÷ (nominais + legenda), somados antes da divisão. Primeiro turno de eleições regulares; mesma seleção de cargo, UF, município e partido em toda a série.',
         'limitations':[
@@ -106,6 +108,23 @@ def data(ano: int,cargo: int,uf: str='',municipio: str='',partido: str=''):
             'Siglas e identificadores originais são preservados; fusões e renomeações não são unificadas automaticamente.',
         ],
     }
+
+
+@router.get('/panorama')
+def panorama():
+    records = rows(f"""SELECT e.ano,k.nome cargo,{COUNTS}
+        FROM Votos_Partido_Municipio v JOIN Eleicao e USING(id_eleicao)
+        JOIN Cargo k USING(id_cargo) JOIN Municipio m USING(id_municipio)
+        WHERE {REGULAR} AND m.uf NOT IN ('BR','ZZ') AND k.sistema='PROPORCIONAL'
+        GROUP BY e.ano,k.nome ORDER BY e.ano,k.nome""")
+    return {'rows':[_counts(r) for r in records]}
+
+
+@router.get('/historico-estados')
+def state_history(ano: int,cargo: int,partido: str=''):
+    params = _validate(ano,cargo,'','',partido)
+    records = rows('SELECT e.ano,m.uf,p.id_partido,COALESCE(p.sigla,\'Sem partido\') partido,'+COUNTS+' '+BASE+' GROUP BY e.ano,m.uf,p.id_partido,p.sigla ORDER BY e.ano,m.uf,p.sigla',params)
+    return {'rows':[_counts(r) for r in records]}
 
 
 @router.get('/eleitos')

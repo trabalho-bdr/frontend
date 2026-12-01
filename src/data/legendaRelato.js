@@ -110,7 +110,8 @@ export function officeStory(rows, cargo) {
 export function stateStickers(rowsByCargo, offices, ufs) {
   return offices.flatMap((cargo) => {
     const rows = rowsByCargo[cargo] || [];
-    const [y1, y2] = yearsOf(rows).slice(-2);
+    const years = yearsOf(rows).slice(-2);
+    const [y1, y2] = years.length > 1 ? years : [null, years[0]];
     return ufs.map((uf) => {
       const pick = (y) => sumRate(rows.filter((r) => r.uf === uf && Number(r.ano) === y));
       const before = y1 != null ? pick(y1) : null,
@@ -222,7 +223,8 @@ export function partyTotals(rows, year, { harmonize = false } = {}) {
 /** Latest-year party totals with the previous election of the same sigla (or renamed sigla) attached. */
 export function partyStory(rows, options = {}) {
   const harmonize = Boolean(options?.harmonize);
-  const [y1, y2] = yearsOf(rows).slice(-2);
+  const years = yearsOf(rows).slice(-2);
+  const [y1, y2] = years.length > 1 ? years : [null, years[0]];
   if (y2 == null)
     return {
       years: [],

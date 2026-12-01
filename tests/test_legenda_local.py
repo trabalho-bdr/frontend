@@ -79,6 +79,17 @@ class LocalLegendaTests(unittest.TestCase):
         all_states = q.data(2026,6)
         self.assertEqual(all_states['summary']['valor'], 8)
         self.assertEqual({r['id'] for r in all_states['territorios']}, {'SP','CE'})
+        self.assertEqual([r['ano'] for r in result['historico_partidos']], [2002,2022,2026])
+
+    def test_editorial_views_receive_the_same_complete_native_counts(self):
+        panorama = q.panorama()['rows']
+        self.assertNotIn('Presidente', {r['cargo'] for r in panorama})
+        district = next(r for r in panorama if r['cargo']=='Deputado Distrital')
+        self.assertEqual(district['valor'],15)
+        history = q.state_history(2026,6,'13-PT')['rows']
+        self.assertEqual({r['uf'] for r in history}, {'SP','CE'})
+        sp = next(r for r in history if r['uf']=='SP' and r['ano']==2026)
+        self.assertEqual((sp['legenda'],sp['nominais']), (30,270))
 
     def test_missing_is_not_zero_and_majority_is_explicitly_not_applicable(self):
         missing = q.data(2024,6,'SP')

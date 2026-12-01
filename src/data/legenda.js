@@ -1,6 +1,12 @@
 export const legendaOffices = ['VEREADOR', 'DEPUTADO FEDERAL', 'DEPUTADO ESTADUAL'];
 export const legendaNames = {
   VEREADOR: 'Vereador',
+  'DEPUTADO DISTRITAL': 'Deputado distrital',
+  PRESIDENTE: 'Presidente',
+  GOVERNADOR: 'Governador',
+  PREFEITO: 'Prefeito',
+  SENADOR: 'Senador',
+  'CONSELHEIRO DISTRITAL': 'Conselheiro distrital',
   'DEPUTADO FEDERAL': 'Deputado federal',
   'DEPUTADO ESTADUAL': 'Deputado estadual',
 };

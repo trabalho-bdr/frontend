@@ -401,7 +401,7 @@
 .vj-wall-head,
 .vj-wall-row {
   display: grid;
-  grid-template-columns: 128px repeat(6, minmax(72px, 1fr));
+  grid-template-columns: 128px repeat(var(--uf-count, 6), minmax(72px, 1fr));
   gap: 12px;
   align-items: center;
   min-width: 590px;

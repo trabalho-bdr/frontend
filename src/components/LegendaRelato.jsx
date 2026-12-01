@@ -16,7 +16,6 @@ import {
 import { partyColors, partyStyle } from '../catalog/partyColors.js';
 import Portrait from '../catalog/Portrait.jsx';
 import './legenda-relato.css';
-import LegendaLocal from './LegendaLocal.jsx';
 
 const OFFICES = ['DEPUTADO FEDERAL', 'DEPUTADO ESTADUAL', 'VEREADOR'];
 const UFS = states.map((s) => s.uf);
@@ -67,9 +66,9 @@ function useRead(path, params, enabled, revision) {
     : { data: null, error: false, loading: enabled };
 }
 
-function usePlenaryDisputes({ ano, cargo, uf, municipio, revision }) {
+function usePlenaryDisputes({ ano, cargo, uf, municipio, revision, disabled = false }) {
   const isMunicipal = cargo === 'VEREADOR';
-  const enabled = Boolean(ano && (!isMunicipal || (uf && municipio)));
+  const enabled = !disabled && Boolean(ano && (!isMunicipal || (uf && municipio)));
   const targets = isMunicipal ? [uf] : uf ? [uf] : UFS;
   const key = JSON.stringify([ano, cargo, targets, isMunicipal ? municipio : '', revision]);
   const [state, setState] = useState({ key: null, seats: [], error: false, loading: false });
@@ -201,9 +200,9 @@ function WaffleHundred({ rate, label }) {
   );
 }
 
-function PanoramaSection({ stories, onPickCargo }) {
+export function PanoramaSection({ stories, onPickCargo }) {
   return (
-    <section className="vj-panorama" aria-label="Resumo nos três cargos">
+    <section className="vj-panorama" aria-label="Resumo dos cargos proporcionais">
       <div className="vj-pano-grid">
         {stories.map((s) => {
           const ratioAfter = s.after && oneIn(s.after.rate);
@@ -267,7 +266,14 @@ function PanoramaSection({ stories, onPickCargo }) {
 
 /* ───────────────────── 2. MURAL DE ADESIVOS DOS 6 ESTADOS (2 COLUNAS) ───────────────────── */
 
-function StateStickerWall({ stickers, rowsByCargo, onExploreSlice }) {
+export function StateStickerWall({
+  stickers,
+  rowsByCargo,
+  onExploreSlice,
+  offices = OFFICES,
+  ufs = UFS,
+  stateNames = {},
+}) {
   const valid = stickers.filter((s) => s.delta !== null);
   const fellCount = valid.filter((s) => s.delta < 0).length;
   const exception = valid.find((s) => s.delta > 0) || valid[0];
@@ -277,7 +283,9 @@ function StateStickerWall({ stickers, rowsByCargo, onExploreSlice }) {
     inspected ||
     (exception
       ? { cargo: exception.cargo, uf: exception.uf }
-      : { cargo: 'DEPUTADO FEDERAL', uf: 'CE' });
+      : stickers[0]
+        ? { cargo: stickers[0].cargo, uf: stickers[0].uf }
+        : { cargo: 'DEPUTADO FEDERAL', uf: 'CE' });
 
   const driver = useMemo(
     () => stateDriverSummary(rowsByCargo[active.cargo] || [], active.uf),
@@ -291,27 +299,32 @@ function StateStickerWall({ stickers, rowsByCargo, onExploreSlice }) {
           <span className="vj-kicker">POR ESTADO</span>
           <h3>
             {valid.length
-              ? `Caiu em ${fellCount} de ${valid.length} disputas — só subiu no RN`
-              : 'Nos seis estados'}
+              ? `Caiu em ${fellCount} de ${valid.length} comparações disponíveis`
+              : 'Nas UFs disponíveis'}
           </h3>
         </div>
         <small className="vj-hint">Clique em um adesivo para ver os detalhes</small>
       </header>
 
       <div className="vj-two-col-wide">
-        <div className="vj-wall-board">
+        <div className="vj-wall-board" style={{ '--uf-count': ufs.length }}>
           <div className="vj-wall-head" aria-hidden="true">
             <span />
-            {UFS.map((u) => (
+            {ufs.map((u) => (
               <b key={u}>{u}</b>
             ))}
           </div>
-          {OFFICES.map((cargo) => {
+          {offices.map((cargo) => {
             const row = stickers.filter((s) => s.cargo === cargo);
             return (
-              <div className="vj-wall-row" key={cargo} role="group" aria-label={names[cargo]}>
+              <div
+                className="vj-wall-row"
+                key={cargo}
+                role="group"
+                aria-label={names[cargo] || cargo}
+              >
                 <div className="vj-wall-cargo">
-                  <strong>{names[cargo]}</strong>
+                  <strong>{names[cargo] || cargo}</strong>
                   {row[0]?.y1 && (
                     <small>
                       {row[0].y1} → {row[0].y2}
@@ -352,8 +365,8 @@ function StateStickerWall({ stickers, rowsByCargo, onExploreSlice }) {
 
         {driver && (
           <aside className="vj-side-card" aria-live="polite">
-            <span className="vj-kicker">{stateName(active.uf)}</span>
-            <h4>{names[active.cargo]}</h4>
+            <span className="vj-kicker">{stateNames[active.uf] || stateName(active.uf)}</span>
+            <h4>{names[active.cargo] || active.cargo}</h4>
 
             {driver.before && driver.after && (
               <div className="vj-side-compare">
@@ -412,7 +425,7 @@ function PartyRowSimple({ party, mode }) {
   );
 }
 
-function PartyStickerSection({ story, cargo, setCargo }) {
+export function PartyStickerSection({ story, cargo, setCargo, hideOfficeTabs = false }) {
   const top = story.parties.filter((p) => p.legenda > 0).slice(0, 9);
   const rest = story.parties.slice(top.length).filter((p) => p.legenda > 0);
   const restShare = rest.reduce((s, p) => s + (p.share || 0), 0);
@@ -440,7 +453,9 @@ function PartyStickerSection({ story, cargo, setCargo }) {
               : 'Quem recebe o voto na sigla'}
           </h3>
         </div>
-        <OfficeTabs value={cargo} onChange={setCargo} label="Cargo dos partidos" />
+        {!hideOfficeTabs && (
+          <OfficeTabs value={cargo} onChange={setCargo} label="Cargo dos partidos" />
+        )}
       </header>
 
       <div className="vj-two-col">
@@ -521,7 +536,7 @@ function PartyStickerSection({ story, cargo, setCargo }) {
 
 /* ───────────── 4. PLENÁRIO DE CADEIRAS: TODAS AS VAGAS DE UMA VEZ SÓ ───────────── */
 
-function PlenaryExplorer({
+export function PlenaryExplorer({
   cargo,
   setCargo,
   ano,
@@ -533,40 +548,54 @@ function PlenaryExplorer({
   revision,
   retry,
   innerRef,
+  native,
 }) {
   const [selectedParty, setSelectedParty] = useState('');
   const [activeSeatId, setActiveSeatId] = useState('');
   const [showAllParties, setShowAllParties] = useState(false);
 
-  const isMunicipal = cargo === 'VEREADOR';
-  const allowedYears = YEARS_BY_CARGO[cargo] || [2022, 2018];
+  const isMunicipal = cargo === 'VEREADOR' || (native && cargo === 'PREFEITO');
+  const allowedYears = native?.years || YEARS_BY_CARGO[cargo] || [2022, 2018];
   const effectiveYear = allowedYears.includes(Number(ano)) ? Number(ano) : allowedYears[0];
-  const effectiveUf = isMunicipal ? uf || 'CE' : uf;
+  const effectiveUf = native ? uf : isMunicipal ? uf || 'CE' : uf;
   const fallbackCapital = CAPITALS.find((c) => c.uf === effectiveUf)?.id || '2304400';
-  const effectiveTown = isMunicipal ? town || fallbackCapital : '';
+  const effectiveTown = native ? town : isMunicipal ? town || fallbackCapital : '';
 
   useEffect(() => {
     setSelectedParty('');
     setActiveSeatId('');
     setShowAllParties(false);
-  }, [cargo, effectiveYear, effectiveUf, effectiveTown]);
+  }, [cargo, effectiveYear, effectiveUf, effectiveTown, native?.scopeKey]);
 
-  const resumo = useRead(
+  const legacyResumo = useRead(
     '/legenda-investigacao/resumo',
     { ano: effectiveYear, cargo, uf: effectiveUf, municipio: effectiveTown },
-    true,
+    !native,
     revision,
   );
-  const towns = useRead('/municipios', { uf: effectiveUf, limit: 1500 }, isMunicipal, revision);
-  const plenary = usePlenaryDisputes({
+  const legacyTowns = useRead(
+    '/municipios',
+    { uf: effectiveUf, limit: 1500 },
+    isMunicipal && !native,
+    revision,
+  );
+  const towns = native?.towns || legacyTowns;
+  const resumo = native?.resumo || legacyResumo;
+  const legacyPlenary = usePlenaryDisputes({
     ano: effectiveYear,
     cargo,
     uf: effectiveUf,
     municipio: effectiveTown,
     revision,
+    disabled: !!native,
   });
+  const plenary = native?.plenary || legacyPlenary;
 
-  const bench = useMemo(() => summarizeBenchAndPool(resumo.data?.partidos || []), [resumo.data]);
+  const bench = useMemo(
+    () =>
+      native ? { withSeats: native.benches } : summarizeBenchAndPool(resumo.data?.partidos || []),
+    [resumo.data, native],
+  );
   const partiesWithSeats = bench.withSeats;
   const shownParties = showAllParties ? partiesWithSeats : partiesWithSeats.slice(0, 9);
 
@@ -622,13 +651,15 @@ function PlenaryExplorer({
     }
   };
 
-  const placeLabel = isMunicipal
-    ? (towns.data || []).find((t) => String(t.id) === String(effectiveTown))?.nome ||
-      CAPITALS.find((c) => c.id === String(effectiveTown))?.nome ||
-      effectiveUf
-    : effectiveUf
-      ? stateName(effectiveUf)
-      : 'Todos os 6 estados';
+  const placeLabel = native
+    ? native.placeLabel
+    : isMunicipal
+      ? (towns.data || []).find((t) => String(t.id) === String(effectiveTown))?.nome ||
+        CAPITALS.find((c) => c.id === String(effectiveTown))?.nome ||
+        effectiveUf
+      : effectiveUf
+        ? stateName(effectiveUf)
+        : 'Todos os 6 estados';
 
   return (
     <section className="vj-block" id="vj-explorar" ref={innerRef}>
@@ -643,81 +674,83 @@ function PlenaryExplorer({
       </header>
 
       <div className="vj-explorer-box">
-        <div className="vj-filter-row">
-          <OfficeTabs value={cargo} onChange={changeCargo} label="Cargo" />
+        {!native && (
+          <div className="vj-filter-row">
+            <OfficeTabs value={cargo} onChange={changeCargo} label="Cargo" />
 
-          <div className="vj-tabs" role="tablist" aria-label="Ano da eleição">
-            {allowedYears.map((y) => (
-              <button
-                type="button"
-                role="tab"
-                key={y}
-                aria-selected={effectiveYear === y}
-                onClick={() => setAno(y)}
-              >
-                {y}
-              </button>
-            ))}
-          </div>
-
-          <div className="vj-uf-pills" role="radiogroup" aria-label="Estado">
-            {!isMunicipal && (
-              <button
-                type="button"
-                role="radio"
-                aria-checked={!effectiveUf}
-                onClick={() => {
-                  setUf('');
-                  setTown('');
-                }}
-              >
-                Todos (6)
-              </button>
-            )}
-            {states.map((s) => (
-              <button
-                type="button"
-                role="radio"
-                key={s.uf}
-                aria-checked={effectiveUf === s.uf}
-                onClick={() => {
-                  setUf(s.uf);
-                  if (isMunicipal) {
-                    setTown(CAPITALS.find((c) => c.uf === s.uf)?.id || '');
-                  } else {
-                    setTown('');
-                  }
-                }}
-              >
-                {s.uf}
-              </button>
-            ))}
-          </div>
-
-          {isMunicipal && (
-            <select
-              className="vj-city-select"
-              value={effectiveTown}
-              disabled={towns.loading || towns.error}
-              onChange={(e) => setTown(e.target.value)}
-              aria-label="Cidade"
-            >
-              {(towns.data || []).length === 0 && (
-                <option value={effectiveTown}>{placeLabel}</option>
-              )}
-              {(towns.data || []).map((t) => (
-                <option key={t.id} value={String(t.id)}>
-                  {t.nome}
-                </option>
+            <div className="vj-tabs" role="tablist" aria-label="Ano da eleição">
+              {allowedYears.map((y) => (
+                <button
+                  type="button"
+                  role="tab"
+                  key={y}
+                  aria-selected={effectiveYear === y}
+                  onClick={() => setAno(y)}
+                >
+                  {y}
+                </button>
               ))}
-            </select>
-          )}
-        </div>
+            </div>
+
+            <div className="vj-uf-pills" role="radiogroup" aria-label="Estado">
+              {!isMunicipal && (
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={!effectiveUf}
+                  onClick={() => {
+                    setUf('');
+                    setTown('');
+                  }}
+                >
+                  Todos (6)
+                </button>
+              )}
+              {states.map((s) => (
+                <button
+                  type="button"
+                  role="radio"
+                  key={s.uf}
+                  aria-checked={effectiveUf === s.uf}
+                  onClick={() => {
+                    setUf(s.uf);
+                    if (isMunicipal) {
+                      setTown(CAPITALS.find((c) => c.uf === s.uf)?.id || '');
+                    } else {
+                      setTown('');
+                    }
+                  }}
+                >
+                  {s.uf}
+                </button>
+              ))}
+            </div>
+
+            {isMunicipal && (
+              <select
+                className="vj-city-select"
+                value={effectiveTown}
+                disabled={towns.loading || towns.error}
+                onChange={(e) => setTown(e.target.value)}
+                aria-label="Cidade"
+              >
+                {(towns.data || []).length === 0 && (
+                  <option value={effectiveTown}>{placeLabel}</option>
+                )}
+                {(towns.data || []).map((t) => (
+                  <option key={t.id} value={String(t.id)}>
+                    {t.nome}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+        )}
 
         <Status query={plenary} retry={retry} label="Montando o plenário…" />
         {!plenary.loading && !plenary.error && points.length === 0 && (
           <p className="vj-status" role="status">
-            Nenhuma pessoa eleita encontrada neste recorte.
+            {native?.message || 'Nenhuma pessoa eleita encontrada neste recorte.'}
           </p>
         )}
 
@@ -770,7 +803,11 @@ function PlenaryExplorer({
                           <strong>
                             {p.cadeiras} {p.cadeiras === 1 ? 'vaga' : 'vagas'}
                           </strong>
-                          <small>{pct(p.rate)} na sigla</small>
+                          <small>
+                            {native?.applicable === false
+                              ? 'Legenda não aplicável'
+                              : `${pct(p.rate)} na sigla`}
+                          </small>
                         </span>
                       </button>
                     </li>
@@ -942,9 +979,11 @@ function PlenaryExplorer({
                         →
                       </button>
                     </div>
-                    <a className="vj-profile-link" href={personHref(activeSeat, effectiveYear)}>
-                      Ver perfil →
-                    </a>
+                    {!native && (
+                      <a className="vj-profile-link" href={personHref(activeSeat, effectiveYear)}>
+                        Ver perfil →
+                      </a>
+                    )}
                   </div>
                 </div>
               )}
@@ -958,11 +997,7 @@ function PlenaryExplorer({
 
 /* ───────────────────── COMPONENTE PRINCIPAL ───────────────────── */
 
-export default function LegendaRelato(props) {
-  return <LegendaLocal {...props} fallback={<LegacyLegendaRelato {...props} />} />;
-}
-
-function LegacyLegendaRelato({ onGo, embedded = false }) {
+export default function LegendaRelato({ onGo, embedded = false }) {
   const [revision, setRevision] = useState(0);
   const retry = () => setRevision((r) => r + 1);
 
