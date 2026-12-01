@@ -8,7 +8,7 @@ from core import database as app
 class MotherDuckConnectionTests(unittest.TestCase):
  def setUp(self):
   self.con=Mock()
-  self.patches=[patch.object(app,'_con',None),patch.dict(os.environ,{'MOTHERDUCK_TOKEN':'test','MOTHERDUCK_DATABASE':'md:pipeline_bdr_der_completo_v4'}),patch('duckdb.connect',return_value=self.con)]
+  self.patches=[patch.object(app,'_con',None),patch.dict(os.environ,{'MOTHERDUCK_TOKEN':'test','MOTHERDUCK_DATABASE':'md:pipeline_bdr_der_completo_v4','LOCAL_DUCKDB_PATH':''}),patch('duckdb.connect',return_value=self.con)]
   self.started=[p.start() for p in self.patches]
   for p in self.patches:self.addCleanup(p.stop)
   app._query_cache.clear()

@@ -40,9 +40,13 @@ import {
   EvidenceRecords,
   Unavailable,
 } from '../components/exhibition/Story.jsx';
+import QuestionOneShell from './QuestionOneShell.jsx';
 import QuestionNineShell from './QuestionNineShell.jsx';
+import QuestionSevenShell from './QuestionSevenShell.jsx';
+import QuestionEightShell from './QuestionEightShell.jsx';
 import ElectoralHero from '../features/questions/q10_trajetorias/ElectoralHero.jsx';
 import TrajectoryInvestigation from '../features/questions/q10_trajetorias/TrajectoryInvestigation.jsx';
+import TerritorioStory from '../components/TerritorioStory.jsx';
 import useMotionPreference from '../hooks/useMotionPreference.js';
 import '../catalog/candidate-explorer.css';
 import '../catalog/acervo.css';
@@ -59,6 +63,7 @@ const fmt = (v, unit) =>
 export default function ResearchPage({ question, onGo, embedded = false }) {
   const q = Number(question) || 0,
     definition = researchQuestions.find((r) => r.id === q);
+  if (q === 3) return <TerritorioStory onGo={onGo} embedded={embedded} />;
   if (!definition)
     return (
       <section className="research-index">
@@ -90,6 +95,17 @@ export default function ResearchPage({ question, onGo, embedded = false }) {
         </p>
       </section>
     );
+  if (q === 1)
+    return (
+      <section className="research-detail">
+        {!embedded && (
+          <button className="catalog-back" onClick={() => onGo('perguntas')}>
+            ← As dez perguntas
+          </button>
+        )}
+        <QuestionOneShell />
+      </section>
+    );
   if (q === 9)
     return (
       <section className="research-detail">
@@ -102,6 +118,17 @@ export default function ResearchPage({ question, onGo, embedded = false }) {
       </section>
     );
   if (q === 5) return <VotosLegenda onGo={onGo} embedded={embedded} />;
+  if (q === 7 || q === 8)
+    return (
+      <section className="research-detail">
+        {!embedded && (
+          <button className="catalog-back" onClick={() => onGo('perguntas')}>
+            ← As dez perguntas
+          </button>
+        )}
+        {q === 7 ? <QuestionSevenShell /> : <QuestionEightShell />}
+      </section>
+    );
   return <Question key={q} q={q} definition={definition} onGo={onGo} embedded={embedded} />;
 }
 

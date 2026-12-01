@@ -5,6 +5,6 @@ SELECT c.id_candidatura,c.id_candidato,c.uf,
  LEFT JOIN __SQL_fragment_2__ p USING(id_partido)
  WHERE e.ano IN (?,?) AND upper(strip_accents(trim(e.cargo)))=?
  AND e.tipo_eleicao NOT ILIKE '%SUPLEMENTAR%'
- AND c.uf IN ('CE','MA','MS','RJ','RN','RS') AND (? IS NULL OR c.uf=?)
+ AND c.uf IN ('CE','MA','MS','RJ','RN','RS','BR') AND (? IS NULL OR c.uf=?)
  AND (? IS NULL OR c.id_municipio=?) AND c.__SQL_fragment_3__=?
  QUALIFY row_number() OVER(PARTITION BY c.id_candidatura ORDER BY e.turno DESC)=1

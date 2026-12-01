@@ -81,7 +81,7 @@ def consultar_reportagem(
     if (partido and "partido" in faltam) or (ano is not None and faltam):
         raise HTTPException(503, "Cadastro eleitoral necessário à reportagem indisponível.")
 
-    where = "e.ano IN (2018,2020,2022,2024,2026) AND c.uf IN ('CE','MA','MS','RJ','RN','RS')"
+    where = "e.ano IN (2018,2020,2022,2024,2026) AND c.uf IN ('CE','MA','MS','RJ','RN','RS','BR')"
     cargo_sql = "upper(strip_accents(trim(e.cargo)))"
     where += f" AND nullif({cargo_sql}, '') IS NOT NULL"
     params = []

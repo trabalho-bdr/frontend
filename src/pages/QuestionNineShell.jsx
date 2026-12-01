@@ -21,7 +21,8 @@ import './question-nine.css';
 function normalize(scope) {
   const ano = offices[scope.ano] ? Number(scope.ano) : 2024;
   const cargo = offices[ano].includes(scope.cargo) ? scope.cargo : offices[ano][0];
-  const uf = states.includes(scope.uf) ? scope.uf : '';
+  // Presidente é eleição nacional (candidatura registrada com UF "BR"): sem recorte por UF.
+  const uf = cargo !== 'PRESIDENTE' && states.includes(scope.uf) ? scope.uf : '';
   return {
     ano,
     cargo,
@@ -118,9 +119,12 @@ export default function QuestionNineShell({ onGo }) {
             UF
             <select
               value={scope.uf}
+              disabled={scope.cargo === 'PRESIDENTE'}
               onChange={(e) => change({ uf: e.target.value, municipioId: '', partido: '' })}
             >
-              <option value="">Seis UFs do acervo</option>
+              <option value="">
+                {scope.cargo === 'PRESIDENTE' ? 'Brasil (eleição nacional)' : 'Seis UFs do acervo'}
+              </option>
               {states.map((uf) => (
                 <option key={uf}>{uf}</option>
               ))}

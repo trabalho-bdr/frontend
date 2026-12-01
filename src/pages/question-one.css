@@ -1,0 +1,35 @@
+.q1-shell {
+  max-width: 1180px;
+  margin: 0 auto;
+  color: #2b2924;
+}
+
+.q1-shell-heading {
+  padding: clamp(2rem, 5vw, 5rem) 0 2rem;
+  border-bottom: 1px solid #988e7b;
+}
+
+.q1-shell-heading span {
+  color: #70634e;
+  font-size: 0.74rem;
+  letter-spacing: 0.18em;
+}
+
+.q1-shell-heading h1 {
+  margin: 0.6rem 0;
+  font:
+    400 clamp(2.4rem, 5vw, 4.5rem) Georgia,
+    serif;
+}
+
+.q1-shell-heading p,
+.q1-shell-status {
+  max-width: 48rem;
+  line-height: 1.6;
+}
+
+.q1-shell-status {
+  margin: 2rem 0 4rem;
+  padding-inline-start: 1rem;
+  border-inline-start: 3px solid #a4967c;
+}
