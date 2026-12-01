@@ -200,67 +200,106 @@ function WaffleHundred({ rate, label }) {
   );
 }
 
-export function PanoramaSection({ stories, onPickCargo }) {
+export function PanoramaSection({ stories, onPickCargo, onPickYear }) {
   return (
     <section className="vj-panorama" aria-label="Resumo dos cargos proporcionais">
       <div className="vj-pano-grid">
-        {stories.map((s) => {
-          const ratioAfter = s.after && oneIn(s.after.rate);
-          const fell = s.delta !== null && s.delta < 0;
-          return (
-            <article className="vj-pano-card" key={s.cargo}>
-              <div className="vj-pano-card-top">
-                <strong className="vj-office-pill">{names[s.cargo]}</strong>
-                {s.delta !== null && (
-                  <span className={'vj-trend-pill ' + (fell ? 'is-down' : 'is-up')}>
-                    {fell ? '↓ Caiu' : '↑ Subiu'}
-                  </span>
-                )}
-              </div>
-
-              {s.before && s.after ? (
-                <>
-                  <div className="vj-pano-rates">
-                    <div className="vj-rate-col is-old">
-                      <small>{s.before.ano}</small>
-                      <strong>{pct(s.before.rate, 1)}</strong>
-                    </div>
-                    <span className="vj-rate-arrow" aria-hidden="true">
-                      →
-                    </span>
-                    <div className="vj-rate-col is-new">
-                      <small>{s.after.ano}</small>
-                      <strong>{pct(s.after.rate, 1)}</strong>
-                    </div>
-                  </div>
-
-                  {ratioAfter && (
-                    <p className="vj-human-ratio">
-                      Hoje é <b>{ratioAfter.text}</b> votos
-                    </p>
-                  )}
-
-                  <div className="vj-waffle-box">
-                    <WaffleHundred rate={s.after.rate} label={names[s.cargo]} />
-                    <small>De cada 100 votos, os amarelos foram só no partido</small>
-                  </div>
-
-                  <button
-                    type="button"
-                    className="vj-card-link"
-                    onClick={() => onPickCargo(s.cargo)}
-                  >
-                    Ver partidos →
-                  </button>
-                </>
-              ) : (
-                <p className="vj-empty">Sem comparação disponível.</p>
-              )}
-            </article>
-          );
-        })}
+        {stories.map((story) => (
+          <PanoramaCard
+            key={story.cargo}
+            story={story}
+            onPickCargo={onPickCargo}
+            onPickYear={onPickYear}
+          />
+        ))}
       </div>
     </section>
+  );
+}
+
+function PanoramaCard({ story, onPickCargo, onPickYear }) {
+  const points = story.series || [story.before, story.after].filter(Boolean);
+  const [chosen, setChosen] = useState(null);
+  const index = Math.max(
+    0,
+    points.findIndex((p) => p.ano === chosen),
+  );
+  const selectedIndex =
+    chosen != null && points.some((p) => p.ano === chosen) ? index : points.length - 1;
+  const after = points[selectedIndex],
+    before = points[selectedIndex - 1];
+  const delta = before?.rate != null && after?.rate != null ? after.rate - before.rate : null;
+  const ratioAfter = after && oneIn(after.rate);
+  return (
+    <article className="vj-pano-card">
+      <div className="vj-pano-card-top">
+        <strong className="vj-office-pill">{names[story.cargo] || story.cargo}</strong>
+        {delta != null && (
+          <span className={'vj-trend-pill ' + (delta < 0 ? 'is-down' : 'is-up')}>
+            {delta < 0 ? '↓ Caiu' : '↑ Subiu'}
+          </span>
+        )}
+      </div>
+      {!!story.series?.length && (
+        <div className="vj-pano-years" aria-label={`Anos de ${names[story.cargo] || story.cargo}`}>
+          {points.map((p) => (
+            <button
+              type="button"
+              key={p.ano}
+              aria-pressed={p.ano === after?.ano}
+              onClick={() => {
+                setChosen(p.ano);
+                onPickYear?.(story.cargo, p.ano);
+              }}
+            >
+              {p.ano}
+            </button>
+          ))}
+        </div>
+      )}
+      {after ? (
+        <>
+          <div className="vj-pano-rates">
+            {before && (
+              <>
+                <div className="vj-rate-col is-old">
+                  <small>{before.ano}</small>
+                  <strong>{pct(before.rate, 1)}</strong>
+                </div>
+                <span className="vj-rate-arrow" aria-hidden="true">
+                  →
+                </span>
+              </>
+            )}
+            <div className="vj-rate-col is-new">
+              <small>{after.ano}</small>
+              <strong>{pct(after.rate, 1)}</strong>
+            </div>
+          </div>
+          {ratioAfter && (
+            <p className="vj-human-ratio">
+              Em {after.ano}, <b>{ratioAfter.text}</b> votos
+            </p>
+          )}
+          <div className="vj-waffle-box">
+            <WaffleHundred rate={after.rate} label={names[story.cargo] || story.cargo} />
+            <small>De cada 100 votos, os amarelos foram só no partido</small>
+          </div>
+          <button
+            type="button"
+            className="vj-card-link"
+            onClick={() => {
+              onPickCargo(story.cargo);
+              if (chosen != null) onPickYear?.(story.cargo, chosen);
+            }}
+          >
+            Ver partidos →
+          </button>
+        </>
+      ) : (
+        <p className="vj-empty">Sem comparação disponível.</p>
+      )}
+    </article>
   );
 }
 
@@ -307,7 +346,10 @@ export function StateStickerWall({
       </header>
 
       <div className="vj-two-col-wide">
-        <div className="vj-wall-board" style={{ '--uf-count': ufs.length }}>
+        <div
+          className={'vj-wall-board' + (ufs.length > 8 ? ' is-national' : '')}
+          style={{ '--uf-count': ufs.length }}
+        >
           <div className="vj-wall-head" aria-hidden="true">
             <span />
             {ufs.map((u) => (
@@ -552,7 +594,7 @@ export function PlenaryExplorer({
 }) {
   const [selectedParty, setSelectedParty] = useState('');
   const [activeSeatId, setActiveSeatId] = useState('');
-  const [showAllParties, setShowAllParties] = useState(false);
+  const [partyPage, setPartyPage] = useState(0);
 
   const isMunicipal = cargo === 'VEREADOR' || (native && cargo === 'PREFEITO');
   const allowedYears = native?.years || YEARS_BY_CARGO[cargo] || [2022, 2018];
@@ -564,7 +606,7 @@ export function PlenaryExplorer({
   useEffect(() => {
     setSelectedParty('');
     setActiveSeatId('');
-    setShowAllParties(false);
+    setPartyPage(0);
   }, [cargo, effectiveYear, effectiveUf, effectiveTown, native?.scopeKey]);
 
   const legacyResumo = useRead(
@@ -597,7 +639,9 @@ export function PlenaryExplorer({
     [resumo.data, native],
   );
   const partiesWithSeats = bench.withSeats;
-  const shownParties = showAllParties ? partiesWithSeats : partiesWithSeats.slice(0, 9);
+  const pageCount = Math.ceil(partiesWithSeats.length / 6);
+  const currentPage = Math.min(partyPage, Math.max(0, pageCount - 1));
+  const shownParties = partiesWithSeats.slice(currentPage * 6, currentPage * 6 + 6);
 
   // Order seats contiguously by party bench size (largest to smallest), then by votes inside each party.
   const orderedSeats = useMemo(() => {
@@ -815,16 +859,28 @@ export function PlenaryExplorer({
                 })}
               </ul>
 
-              {partiesWithSeats.length > 9 && (
-                <button
-                  type="button"
-                  className="vj-text-btn"
-                  onClick={() => setShowAllParties((v) => !v)}
-                >
-                  {showAllParties
-                    ? 'Mostrar menos'
-                    : `Ver todos os ${partiesWithSeats.length} partidos com vaga`}
-                </button>
+              {pageCount > 1 && (
+                <nav className="vj-bench-pages" aria-label="Páginas de partidos">
+                  <button
+                    type="button"
+                    disabled={currentPage === 0}
+                    onClick={() => setPartyPage(currentPage - 1)}
+                    aria-label="Partidos anteriores"
+                  >
+                    ←
+                  </button>
+                  <span aria-live="polite">
+                    {currentPage + 1} de {pageCount}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={currentPage === pageCount - 1}
+                    onClick={() => setPartyPage(currentPage + 1)}
+                    aria-label="Próximos partidos"
+                  >
+                    →
+                  </button>
+                </nav>
               )}
             </div>
 

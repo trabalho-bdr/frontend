@@ -42,6 +42,45 @@ test('the original party stickers work in the first observed year, with no inven
   assert.ok(html.includes('PT'));
 });
 
+test('opening cards expose every observed year rather than only the last two', () => {
+  const series = [2002, 2006, 2010, 2014, 2018, 2022, 2026].map((ano) => ({ ano, rate: 10 }));
+  const html = render('PanoramaSection', { stories: [{ cargo: 'DEPUTADO FEDERAL', series }] });
+  for (const point of series) assert.ok(html.includes(`>${point.ano}</button>`));
+  assert.ok(html.includes('vj-pano-years'));
+});
+
+test('large benches use short pages while retaining the entire photographic plenary', () => {
+  const seats = Array.from({ length: 20 }, (_, i) => ({
+    id: String(i),
+    nome: `Pessoa ${i}`,
+    partido: `Partido ${i}`,
+    uf: 'SP',
+    votos: 100,
+  }));
+  const html = render('PlenaryExplorer', {
+    cargo: 'DEPUTADO FEDERAL',
+    ano: 2026,
+    uf: 'SP',
+    town: '',
+    native: {
+      years: [2026],
+      placeLabel: 'SP',
+      applicable: true,
+      towns: { data: [] },
+      resumo: { data: { partidos: [] } },
+      benches: seats.map((s) => ({ partido: s.partido, cadeiras: 1, rate: 10 })),
+      plenary: { seats, loading: false, error: false },
+    },
+  });
+  const sidebar = html.slice(
+    html.indexOf('vj-clean-parties'),
+    html.indexOf('</ul>', html.indexOf('vj-clean-parties')),
+  );
+  assert.equal((sidebar.match(/class="vj-party-pill"/g) || []).length, 6);
+  assert.ok(html.includes('Prï¿½ximos partidos'));
+  assert.ok(html.includes('Plenï¿½rio com 20 cadeiras eleitas'));
+});
+
 test('the original state wall retains the national columns and the selected first-year counts', () => {
   const rows = [{ ano: 2002, uf: 'SP', partido: 'PT', legenda: 10, nominais: 90 }];
   const byCargo = { 'DEPUTADO FEDERAL': rows };
@@ -53,7 +92,7 @@ test('the original state wall retains the national columns and the selected firs
     rowsByCargo: byCargo,
     offices: ['DEPUTADO FEDERAL'],
     ufs: ['SP', 'DF'],
-    stateNames: { SP: 'São Paulo' },
+    stateNames: { SP: 'Sï¿½o Paulo' },
   });
   assert.ok(html.includes('vj-uf-sticker'));
   assert.ok(html.includes('--uf-count:2'));
@@ -69,7 +108,7 @@ test('the original photographic plenary renders native data and independent benc
       years: [2026, 2022, 2002],
       scopeKey: 'SP2026',
       applicable: true,
-      placeLabel: 'São Paulo',
+      placeLabel: 'Sï¿½o Paulo',
       towns: { data: [] },
       resumo: { data: { partidos: [] } },
       benches: [{ partido: 'PT', cadeiras: 1, rate: 10 }],

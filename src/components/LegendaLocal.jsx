@@ -111,7 +111,12 @@ function Filtered({ catalog, scope, setSelected, onGo, embedded }) {
   }));
   const stories = catalog.cargos
     .filter((c) => c.sistema === 'PROPORCIONAL' && c.anos.length)
-    .map((c) => officeStory(panoramaRows, c.nome.toUpperCase()));
+    .map((c) => ({
+      ...officeStory(panoramaRows, c.nome.toUpperCase()),
+      series: panoramaRows
+        .filter((r) => r.cargo === c.nome.toUpperCase())
+        .map((r) => ({ ...r, rate: r.valor })),
+    }));
   const stateRows = (statesQuery.data?.rows || []).filter((r) => r.ano <= Number(ano));
   const rowsByCargo = { [officeKey]: stateRows };
   const ufs = catalog.estados.filter((s) => allowedStates.has(s.uf)).map((s) => s.uf);
@@ -174,7 +179,21 @@ function Filtered({ catalog, scope, setSelected, onGo, embedded }) {
       </header>
       <Status query={panorama} />
       {!!stories.length && panorama.data && (
-        <PanoramaSection stories={stories} onPickCargo={changeOffice} />
+        <PanoramaSection
+          stories={stories}
+          onPickCargo={changeOffice}
+          onPickYear={(name, year) => {
+            const next = catalog.cargos.find((c) => c.nome.toUpperCase() === name);
+            if (next)
+              change({
+                cargo: String(next.id),
+                ano: String(year),
+                uf: '',
+                municipio: '',
+                partido: '',
+              });
+          }}
+        />
       )}
       <section className="vj-block">
         <header className="vj-block-head">

@@ -398,6 +398,50 @@
   border-radius: 14px;
 }
 
+.vj-wall-board.is-national {
+  overflow-x: visible;
+  min-width: 0;
+}
+.vj-wall-board.is-national .vj-wall-head {
+  display: none;
+}
+.vj-wall-board.is-national .vj-wall-row {
+  grid-template-columns: repeat(auto-fit, minmax(78px, 1fr));
+  min-width: 0;
+}
+.vj-wall-board.is-national .vj-wall-cargo {
+  grid-column: 1 / -1;
+}
+.vj-pano-years {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 16px 0;
+}
+.vj-pano-years button,
+.vj-bench-pages button {
+  border: 1px solid var(--vj-rule);
+  border-radius: 6px;
+  background: var(--vj-sheet);
+  padding: 6px 9px;
+}
+.vj-pano-years button[aria-pressed='true'] {
+  background: var(--vj-green);
+  color: white;
+  border-color: var(--vj-green);
+}
+.vj-bench-pages {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+}
+.vj-bench-pages button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
 .vj-wall-head,
 .vj-wall-row {
   display: grid;
