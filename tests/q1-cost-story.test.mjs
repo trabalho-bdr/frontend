@@ -7,6 +7,7 @@ import {
   factorFor,
   knotPosition,
   seatLayout,
+  trimChartFrame,
   trimLimit,
   trimMean,
   yearStatus,
@@ -32,16 +33,42 @@ test('só retira despesas representadas e mantém pelo menos um eleito', () => {
   assert.equal(trimMean({ eleitos_com_valor: 0, gasto_eleitos: null }, [], 0), null);
 });
 
-test('hemiciclo mantém todos os assentos entre um e 72 e os agrupa por partido', () => {
-  for (let size = 1; size <= 72; size++) {
-    const seats = Array.from({ length: size }, (_, id) => ({ id, partido: id % 2 ? 'A' : 'B' }));
+test('mantém escala vertical constante quando há poucas barras no gráfico de retirada', () => {
+  const one = trimChartFrame(1);
+  const six = trimChartFrame(6);
+  const full = trimChartFrame(24);
+  assert.equal(one.width, 152);
+  assert.equal(six.width, 152);
+  assert.equal(full.width, 440);
+  assert.equal(full.maxWidthRem, 42);
+  assert.ok(Math.abs(one.maxWidthRem / one.width - full.maxWidthRem / full.width) < 0.001);
+});
+
+test('hemiciclo mantém todos os assentos entre um e 150 sem sobreposição e ordena custos nos extremos', () => {
+  for (const size of [1, 2, 3, 4, 5, 12, 13, 28, 29, 52, 72, 112, 133, 150]) {
+    const seats = Array.from({ length: size }, (_, id) => ({
+      id: String(id),
+      partido: id % 2 ? 'A' : 'B',
+      gastos: id === 0 && size > 3 ? null : (size - id) * 100,
+    }));
     const layout = seatLayout(seats);
     assert.equal(layout.length, size);
     assert.equal(new Set(layout.map(({ x, y }) => `${x}:${y}`)).size, size);
+    const known = layout.filter((seat) => seat.gastos != null).map((seat) => seat.gastos);
     assert.deepEqual(
-      layout.map(({ partido }) => partido),
-      seats.map(({ partido }) => partido).sort(),
+      known,
+      [...known].sort((a, b) => a - b),
     );
+    if (size > 3) {
+      assert.equal(layout.at(-1).gastos, null);
+      assert.equal(layout.at(-1).tier, 'unknown');
+    }
+    for (let i = 0; i < layout.length; i++) {
+      for (let j = i + 1; j < layout.length; j++) {
+        const dist = Math.hypot(layout[i].x - layout[j].x, layout[i].y - layout[j].y);
+        assert.ok(dist >= layout[i].r * 1.9, `sobreposição em size=${size}: ${dist}`);
+      }
+    }
   }
 });
 

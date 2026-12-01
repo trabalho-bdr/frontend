@@ -302,7 +302,7 @@ function StoryContent({ catalog, onGo }) {
               {row.eleitos > 0 && (
                 <Scene
                   title={
-                    executive
+                    executive && row.eleitos === 1
                       ? 'Quem venceu a disputa executiva?'
                       : 'Cada cadeira, uma história financeira'
                   }
@@ -313,7 +313,6 @@ function StoryContent({ catalog, onGo }) {
                     total={row.eleitos}
                     factor={factor}
                     onGo={onGo}
-                    executive={executive}
                   />
                 </Scene>
               )}

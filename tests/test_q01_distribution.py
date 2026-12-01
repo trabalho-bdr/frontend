@@ -60,6 +60,18 @@ class CostDistributionTests(unittest.TestCase):
         self.assertEqual([city["valor"] for city in data["municipios"]], [125, None])
         self.assertEqual(data["concentracao"], dict(candidaturas=5, total=250, selecionadas=1, topo=150))
 
+    def test_seats_keep_both_cost_extremes_when_above_limit(self):
+        self.con.execute("DELETE FROM candidates")
+        self.con.executemany(
+            "INSERT INTO candidates VALUES (?, ?, 2024, 'VEREADOR', 'CE', '10', 'Cidade A', 'P', ?, 'ELEITO', 'DEFERIDO', ?)",
+            [(f"c{i}", f"Nome {i}", 1000 - i, float(i * 10)) for i in range(180)],
+        )
+        data = service.distribution(2024, "VEREADOR", "CE", "P", "10", self.context)
+        expenses = [seat["gastos"] for seat in data["assentos"]]
+        self.assertEqual(len(expenses), 150)
+        self.assertIn(0.0, expenses)
+        self.assertIn(1790.0, expenses)
+
     def test_2026_is_dynamic_and_accepts_declared_zero(self):
         options = service.story_options(None, "", "", "", self.context)
         self.assertIn({"ano": 2026, "cargo": "DEPUTADO ESTADUAL", "uf": "CE"}, options["eleicoes"])
