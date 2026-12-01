@@ -15,7 +15,11 @@ export async function loadMunicipalities(uf, options, fetchPage = request) {
 }
 
 export async function loadParties(query, options) {
-  const { partidos } = await request('/bdr/q9/partidos-recorte?' + query, options);
+  // Prazo maior: no Brasil inteiro a lista pode esperar na fila atrás das consultas de despesas.
+  const { partidos } = await request('/bdr/q9/partidos-recorte?' + query, {
+    timeout: 120000,
+    ...options,
+  });
   const namesBySigla = new Map();
   for (const { sigla, nome } of partidos) {
     if (!namesBySigla.has(sigla)) namesBySigla.set(sigla, new Set());

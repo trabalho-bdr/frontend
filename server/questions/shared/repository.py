@@ -2,7 +2,7 @@ from core.sql import query_sql
 from fastapi import HTTPException
 from core.config import DB
 from catalog_facets import facet_sql, facet_key
-from questions.shared.scope import candidate_scope, PROPORTIONAL, SCHOOLS
+from questions.shared.scope import BASE, candidate_scope, PROPORTIONAL, SCHOOLS
 from questions.shared.statistics import percent, wilson, correlation
 import json, math, statistics
 
@@ -65,8 +65,8 @@ def party_votes(f, read):
     return votes
 
 
-def candidate_municipalities(f, read):
-    (base, params) = candidate_scope(f)
+def candidate_municipalities(f, read, *, base=BASE):
+    (base, params) = candidate_scope(f, base=base)
     rows = read(
         base + query_sql("questions/shared/sql/repository_candidate_municipalities_01.sql"), params
     )

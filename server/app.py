@@ -79,7 +79,7 @@ def health():
         return {
             "mode": "live",
             "connected": True,
-            "database": "pipeline_bdr_der_completo_v4",
+            "database": DB,
             "municipalities": result[0]["n"],
             "coverage": "RS, MA, CE, RN, RJ, MS",
         }
@@ -338,7 +338,7 @@ def analysis(question: int):
                     "question": 9,
                     "status": "ok",
                     "rows": rows,
-                    "database": "pipeline_bdr_der_completo_v4",
+                    "database": DB,
                     "mode": "live",
                     "source": "vw_q9_resumo_categorias",
                 }
@@ -348,7 +348,7 @@ def analysis(question: int):
             "question": 9,
             "status": "ok",
             "rows": _rows(QUERY[9]),
-            "database": "pipeline_bdr_der_completo_v4",
+            "database": DB,
             "mode": "live",
             "source": "Despesa_Candidatura",
         }
@@ -358,7 +358,7 @@ def analysis(question: int):
         "question": question,
         "status": "ok",
         "rows": _rows(QUERY[question]),
-        "database": "pipeline_bdr_der_completo_v4",
+        "database": DB,
         "mode": "live",
     }
 
@@ -513,7 +513,7 @@ def _consultar_paineis(sql, params=()):
         with _lock:
             cur = _open().cursor()
             try:
-                cur.execute('USE "pipeline_bdr_der_completo_v4".main')
+                cur.execute(f'USE "{DB}".main')
                 result = cur.execute(sql, list(params))
                 columns = [item[0] for item in result.description]
                 return [
@@ -557,3 +557,7 @@ app.include_router(pesquisa_router)
 from local_brasil.router import router as local_brasil_router
 
 app.include_router(local_brasil_router)
+
+from local_brasil.patrimonio import router as patrimonio_router
+
+app.include_router(patrimonio_router)

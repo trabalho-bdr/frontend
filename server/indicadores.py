@@ -5,6 +5,7 @@ Não gera dados fictícios nem simulações eleitorais.
 """
 
 from __future__ import annotations
+from core.config import DB
 from core.sql import query_sql
 import math
 from datetime import datetime, timezone
@@ -30,7 +31,6 @@ CARGOS_TODOS = (
 
 def _get_runner():
     from core.dependencies import execute as _rows
-    from core.config import DB
 
     return _rows, DB
 
@@ -136,7 +136,7 @@ def diagnostico_base() -> Dict[str, Any]:
         "status": "parcial"
         if any(isinstance(v, dict) for v in contagens_tabelas.values())
         else "conectado",
-        "database": "pipeline_bdr_der_completo_v4",
+        "database": DB,
         "alias": db,
         "read_only": True,
         "consultado_em": datetime.now(timezone.utc).isoformat(),
@@ -212,7 +212,7 @@ def indicador_resultado(
         "resumo": summary,
         "bancadas_partido": partidos_rows,
         "fonte": "Candidatura, Eleicao, Resultado_Candidatura, Partido",
-        "database": "pipeline_bdr_der_completo_v4",
+        "database": DB,
     }
 
 
@@ -261,7 +261,7 @@ def indicador_gastos(
         "resumo": summary,
         "quartis": quartis,
         "metodo": "Valores nominais declarados. Custo por cadeira = soma de todas as despesas ÷ total de cadeiras conquistadas.",
-        "database": "pipeline_bdr_der_completo_v4",
+        "database": DB,
     }
 
 
@@ -299,7 +299,7 @@ def indicador_patrimonio(
         "cobertura": cob,
         "quartis": quartis,
         "metodo": "Quartis de patrimônio declarado não negativo com resultado definido no primeiro turno.",
-        "database": "pipeline_bdr_der_completo_v4",
+        "database": DB,
     }
 
 
@@ -334,7 +334,7 @@ def indicador_legenda(cargo: str = "VEREADOR", uf: Optional[str] = None) -> Dict
         "evolucao": evolucao,
         "partidos_ano_recente": partidos,
         "metodo": "Votos de legenda ÷ (votos de legenda + nominais); 1º turno ordinário.",
-        "database": "pipeline_bdr_der_completo_v4",
+        "database": DB,
     }
 
 
@@ -377,7 +377,7 @@ def indicador_transicoes(uf: Optional[str] = None) -> Dict[str, Any]:
         "principais_transicoes": matriz,
         "municipios": municipios,
         "metodo": "Partido com maior soma de votos nominais + legenda para vereador no 1º turno; líderes empatados excluídos.",
-        "database": "pipeline_bdr_der_completo_v4",
+        "database": DB,
     }
 
 
@@ -426,7 +426,7 @@ def indicador_territorio(ano: int = 2024, uf: Optional[str] = None) -> Dict[str,
         "correlacoes_por_uf": correlacoes_por_uf,
         "municipios": rows,
         "metodo": "Censo 2022 (população e PIB); IDHM referente ao Censo 2010; abstenção oficial TSE do 1º turno.",
-        "database": "pipeline_bdr_der_completo_v4",
+        "database": DB,
     }
 
 
@@ -449,7 +449,7 @@ def indicador_escolaridade(
         "recorte": {"ano": ano, "cargo": cargo, "uf": uf or "seis UFs"},
         "rows": rows,
         "metodo": "Escolaridade declarada. Taxa = eleitos ÷ candidaturas com resultado definido. Não afere escolaridade do eleitorado.",
-        "database": "pipeline_bdr_der_completo_v4",
+        "database": DB,
     }
 
 
@@ -471,7 +471,7 @@ def indicador_juventude(cargo: str = "VEREADOR", uf: Optional[str] = None) -> Di
         "recorte": {"cargo": cargo, "uf": uf or "seis UFs"},
         "serie": rows,
         "metodo": "Idade calculada pela data de nascimento e data da eleição. Faixa jovem: 18 a 29 anos. Ausência de nascimento excluída dos percentuais.",
-        "database": "pipeline_bdr_der_completo_v4",
+        "database": DB,
     }
 
 
@@ -492,7 +492,7 @@ def indicador_trajetorias() -> Dict[str, Any]:
         },
         "resumo": rows[0] if rows else {},
         "metodo": "Pessoas identificadas pelo id_candidato do acervo. Não mede mandatos exercidos; apenas candidaturas observadas.",
-        "database": "pipeline_bdr_der_completo_v4",
+        "database": DB,
     }
 
 
@@ -509,7 +509,7 @@ def indicador_propaganda() -> Dict[str, Any]:
                 "source": "vw_q9_resumo_categorias",
                 "rows": rows,
                 "metodo": "Categorização padronizada de despesas eleitorais da base v4.",
-                "database": "pipeline_bdr_der_completo_v4",
+                "database": DB,
             }
     except Exception:
         pass
@@ -521,7 +521,7 @@ def indicador_propaganda() -> Dict[str, Any]:
         "source": "Despesa_Candidatura",
         "rows": _rows(sql_fallback),
         "metodo": "Filtro por termos de publicidade e material gráfico em Despesa_Candidatura.",
-        "database": "pipeline_bdr_der_completo_v4",
+        "database": DB,
     }
 
 
@@ -537,7 +537,7 @@ def indicador_receitas() -> Dict[str, Any]:
             "Despesas não informam a origem do financiamento; nenhuma simulação ou aproximação "
             "substitui a prestação de contas de receitas do TSE."
         ),
-        "database": "pipeline_bdr_der_completo_v4",
+        "database": DB,
         "fontes_necessarias": ["Receitas_Candidatos_TSE", "Origem_Recursos_Campanha"],
     }
 

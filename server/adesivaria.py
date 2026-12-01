@@ -1,5 +1,6 @@
 """Read-only rankings. Aggregate expenses before joining one result per candidacy."""
 
+from core.config import DB
 from core.sql import query_sql
 import re
 import json
@@ -8,7 +9,6 @@ from fastapi import HTTPException
 UFS = {"CE", "MA", "MS", "RJ", "RN", "RS"}
 OFFICES = {"VEREADOR", "PREFEITO", "DEPUTADO ESTADUAL", "DEPUTADO FEDERAL", "SENADOR", "GOVERNADOR"}
 TYPES = {"adesivos": "Adesivos", "santinhos": "Santinhos", "bandeiras": "Bandeiras", "todos": ""}
-DB = "pipeline_bdr_der_completo_v4"
 # Anchored product nouns, optional purchase/production prefix. No substring
 # matching: removal, installation, staff, generic printing and mixed types stay out.
 TEXT = "UPPER(TRIM(strip_accents(COALESCE(d.categoria,''))))"

@@ -15,7 +15,7 @@ export default function useAdvertisingHistory(scope) {
 
   useEffect(() => {
     const controller = new AbortController();
-    const options = { signal: controller.signal, timeout: 90000 };
+    const options = { signal: controller.signal, timeout: 240000 };
     const availability = request('/bdr/q9/opcoes', options).then(
       (data) => data.opcoes,
       () => null,

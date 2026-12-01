@@ -8,7 +8,7 @@ import os, re, threading, time
 from copy import deepcopy
 from datetime import date, datetime
 from decimal import Decimal
-from .config import DB
+from .config import DB, MOTHERDUCK_TARGET
 
 _lock = threading.RLock()
 _cache_lock = threading.Lock()
@@ -16,7 +16,6 @@ _con = None
 _query_cache = {}
 QUERY_CACHE_TTL = 900
 QUERY_CACHE_SIZE = 128
-# Nome real do banco; usado diretamente nas consultas.
 
 
 # A base nacional local (pipeline_bdr_brasil) guarda os mesmos dados da v4 do
@@ -156,12 +155,8 @@ def _open():
         os.environ["motherduck_token"] = os.environ["MOTHERDUCK_TOKEN"]
         import duckdb
 
-        # Start locally, then attach only the verified v4 database read-only.
-        # Workspace auto-attachment can fail on unrelated/stale database aliases.
-        target = os.getenv("MOTHERDUCK_DATABASE", "md:pipeline_bdr_der_completo_v4")
-        if target != "md:pipeline_bdr_der_completo_v4":
-            raise RuntimeError("MOTHERDUCK_DATABASE deve apontar para pipeline_bdr_der_completo_v4")
-        con = duckdb.connect(target + "?attach_mode=single", read_only=True)
+        # Attach only the configured database to avoid unrelated workspace aliases.
+        con = duckdb.connect(MOTHERDUCK_TARGET + "?attach_mode=single", read_only=True)
         _con = con
         return con
 
@@ -205,6 +200,30 @@ def _rows(sql, params=()):
                 _query_cache.pop(next(iter(_query_cache)))
             _query_cache[key] = (time.monotonic(), rows)
     return deepcopy(rows)
+
+
+_materialized = set()
+
+
+def materialize(name, sql):
+    """No modo local, calcula `sql` uma única vez numa tabela em memória e devolve
+    o nome qualificado; no MotherDuck (somente leitura) devolve None.
+
+    Serve para bases caras repetidas por várias consultas (ex.: a base da Q1).
+    Nada é gravado no arquivo .duckdb: a tabela fica no catálogo em memória.
+    """
+    if not os.getenv("LOCAL_DUCKDB_PATH", "").strip():
+        return None
+    if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name):
+        raise ValueError("Invalid internal table identifier")
+    target = f"{DB}.main.{name}"
+    if name in _materialized:
+        return target
+    with _lock:
+        if name not in _materialized:
+            _open().execute(f"CREATE OR REPLACE TABLE {target} AS {sql}")
+            _materialized.add(name)
+    return target
 
 
 def resolve_database(table_name):

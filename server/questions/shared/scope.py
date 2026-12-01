@@ -14,7 +14,7 @@ SCHOOLS = [
 ]
 
 
-def scope_filter(ano, cargo, uf, partido, municipio):
+def scope_filter(ano, cargo, uf, partido, municipio, *, longitudinal=False):
     return filters(
         q="",
         ano=ano,
@@ -28,9 +28,10 @@ def scope_filter(ano, cargo, uf, partido, municipio):
         gasto_max=None,
         patrimonio_min=None,
         patrimonio_max=None,
+        longitudinal=longitudinal,
     )
 
 
-def candidate_scope(f):
+def candidate_scope(f, base=BASE):
     (condition, params) = where(f)
-    return (BASE + ", scoped AS (SELECT * FROM b WHERE " + condition + ") ", params)
+    return (base + ", scoped AS (SELECT * FROM b WHERE " + condition + ") ", params)

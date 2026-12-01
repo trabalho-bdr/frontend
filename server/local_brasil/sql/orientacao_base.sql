@@ -35,6 +35,7 @@ base AS (
   LEFT JOIN mapa USING (id_partido)
   WHERE e.turno = 1
     AND e.tipo_eleicao ILIKE '%ordin%'
+    AND e.tipo_eleicao NOT ILIKE '%extraordin%'
     AND v.id_cargo = $cargo
     AND ($regiao = '' OR m.regiao = $regiao)
     AND ($uf = '' OR m.uf = $uf)

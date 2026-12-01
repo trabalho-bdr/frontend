@@ -1,15 +1,26 @@
 import { useState } from 'react';
 import CandidateTrajectoryExplorer from './CandidateTrajectoryExplorer.jsx';
+import SearchSelect from '../../../catalog/SearchSelect.jsx';
 import { patternDistribution } from './patterns.js';
 import './trajectory-investigation.css';
 
 const count = new Intl.NumberFormat('pt-BR');
 const percent = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
 
-function TrajectoryOverview({ data, loading, error, retry, scope }) {
+function TrajectoryOverview({ data, loading, error, retry, scope, elections, onCargoChange }) {
   const [selection, setSelection] = useState(null);
   const groups = patternDistribution(data?.rows);
   const current = groups.find(({ id }) => id === selection) || groups[0];
+  const offices = [...new Set((elections || []).map(({ cargo }) => cargo).filter(Boolean))].sort();
+  const years = [
+    ...new Set(
+      (elections || [])
+        .filter(({ cargo }) => !scope.cargo || cargo === scope.cargo)
+        .map(({ ano }) => ano),
+    ),
+  ].sort((a, b) => a - b);
+  const period =
+    years.length > 8 ? `${years.length} anos entre ${years[0]} e ${years.at(-1)}` : years.join(' · ');
 
   return (
     <section aria-labelledby="q10-patterns-title">
@@ -19,17 +30,16 @@ function TrajectoryOverview({ data, loading, error, retry, scope }) {
         A cada 100 pessoas com candidaturas registradas no acervo, quantas aparecem uma única vez,
         quantas seguem concorrendo e quantas retornam depois de um intervalo?
       </p>
+      <SearchSelect
+        label="Cargo do recorte"
+        value={scope.cargo}
+        options={[{ value: '', label: 'Todos os cargos' }, ...offices]}
+        disabled={!elections}
+        onChange={onCargoChange}
+      />
       <p className="q10-hero-note">
-        Recorte do panorama:{' '}
-        {[
-          scope.cargo || 'Todos os cargos',
-          scope.uf || 'Seis UFs do acervo',
-          scope.municipio && 'Município selecionado',
-          scope.partido,
-        ]
-          .filter(Boolean)
-          .join(' · ')}
-        .
+        Todas as UFs e todos os anos disponíveis{period && ` (${period})`}. O cargo seleciona as
+        pessoas, e a análise reúne o histórico delas em todos os cargos.
       </p>
       {loading && <p role="status">Calculando a distribuição das trajetórias…</p>}
       {error && (
@@ -87,8 +97,8 @@ function TrajectoryOverview({ data, loading, error, retry, scope }) {
             </p>
             <p className="q10-pattern-example">
               <span>Exemplo ilustrativo</span>
-              {current.example.map((year, index) => (
-                <span key={index}>{year ? `${year} ●` : '··· intervalo ···'}</span>
+              {current.example.map((step, index) => (
+                <span key={index}>{step ? `${step} ●` : '··· intervalo ···'}</span>
               ))}
             </p>
             <small>
@@ -102,10 +112,27 @@ function TrajectoryOverview({ data, loading, error, retry, scope }) {
   );
 }
 
-export default function TrajectoryInvestigation({ scope, data, loading, error, retry, onGo }) {
+export default function TrajectoryInvestigation({
+  scope,
+  data,
+  loading,
+  error,
+  retry,
+  onGo,
+  elections,
+  onCargoChange,
+}) {
   return (
     <div className="q10-investigation">
-      <TrajectoryOverview data={data} loading={loading} error={error} retry={retry} scope={scope} />
+      <TrajectoryOverview
+        data={data}
+        loading={loading}
+        error={error}
+        retry={retry}
+        scope={scope}
+        elections={elections}
+        onCargoChange={onCargoChange}
+      />
       <CandidateTrajectoryExplorer scope={scope} onGo={onGo} withFilters />
     </div>
   );

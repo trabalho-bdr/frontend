@@ -13,7 +13,7 @@ export default function useMoneyDistribution(scope) {
 
   useEffect(() => {
     const controller = new AbortController();
-    const options = { signal: controller.signal, timeout: 45000 };
+    const options = { signal: controller.signal, timeout: 120000 };
     const publish = (value) => {
       if (!controller.signal.aborted) setResult({ key, ...value });
     };

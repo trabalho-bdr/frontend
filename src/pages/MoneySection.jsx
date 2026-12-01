@@ -1,7 +1,7 @@
 import ResearchPage from './ResearchPage.jsx';
 import './money-section.css';
 const threads = [
-  ['custo', 'O custo de uma cadeira', 'Em reconstrução', 1],
+  ['custo', 'O dinheiro por trás das cadeiras', 'Despesas de campanha e eleitos registrados', 1],
   ['patrimonio', 'Patrimônio e eleição', 'Quem disputa e quem consegue se eleger', 2],
   ['financiamento', 'Financiamento', 'Recursos públicos, privados e resultado', 8],
   ['publicidade', 'O dinheiro vira campanha', 'Onde a publicidade concentra os gastos', 9],

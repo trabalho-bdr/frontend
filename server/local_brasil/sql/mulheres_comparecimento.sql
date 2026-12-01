@@ -10,6 +10,7 @@ WITH por_municipio AS (
   FROM Participacao_Eleitoral p
   JOIN Eleicao e USING (id_eleicao)
   WHERE e.turno = 1 AND e.tipo_eleicao ILIKE '%ordin%'
+    AND e.tipo_eleicao NOT ILIKE '%extraordin%'
   GROUP BY ALL
 )
 SELECT ano, SUM(aptos)::BIGINT AS aptos, SUM(compareceram)::BIGINT AS compareceram

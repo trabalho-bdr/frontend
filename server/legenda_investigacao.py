@@ -1,5 +1,6 @@
 """Consultas de leitura para a investigação sobre votos de legenda (Q5)."""
 
+from core.config import DB
 from core.sql import query_sql
 from fastapi import APIRouter, HTTPException
 from datetime import datetime, timezone
@@ -32,7 +33,6 @@ def validate(cargo, uf, partido, municipio):
 
 def read(sql, params):
     from core.dependencies import execute as _rows
-    from core.config import DB
 
     try:
         return _rows(sql.replace("{db}", DB), params)
@@ -59,7 +59,7 @@ def serie(cargo: str = "VEREADOR", uf: str = "", partido: str = "", municipio: s
             "partido": partido,
             "municipio": municipio,
         },
-        "database": "pipeline_bdr_der_completo_v4",
+        "database": DB,
         "source": "live",
         "extracted_at": datetime.now(timezone.utc).isoformat(),
         "method": "Votos de legenda ÷ (votos de legenda + votos nominais); primeiro turno, eleições ordinárias, seis UFs. Cada cargo é comparado apenas com o mesmo cargo.",

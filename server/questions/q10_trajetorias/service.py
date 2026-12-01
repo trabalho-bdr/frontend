@@ -1,6 +1,6 @@
 from core.sql import query_sql
 from core.config import DB
-from catalogo import TRAJECTORY_BASE, where
+from catalogo import trajectory_base, where
 from questions.shared.statistics import percent
 from .patterns import PATTERNS, pattern_sql
 
@@ -11,7 +11,7 @@ def calculate(f, context):
 
     cohort = {**f, "ano": None}
     condition, params = where(cohort)
-    base = TRAJECTORY_BASE + ", scoped AS (SELECT * FROM b WHERE " + condition + ") "
+    base = trajectory_base() + ", scoped AS (SELECT * FROM b WHERE " + condition + ") "
     mapping = (
         "CASE WHEN partido='PL' AND ano<2006 THEN 'PL-HISTORICO' WHEN partido='PR' THEN 'PL' WHEN partido='PSD' AND ano<2011 THEN 'PSD-HISTORICO' "
         + " ".join(
@@ -59,7 +59,7 @@ def calculate(f, context):
             "mudanca_organizacional": sum((r["mudanca_organizacional"] for r in rows)),
         },
         unit="percent",
-        method="Coorte: pessoas que passaram pelo cargo, partido e território selecionados em qualquer ano. Histórico: todos os registros disponíveis dessas pessoas nas seis UFs, a partir de 2002. Uma pessoa por identidade consistente; categorias de frequência mutuamente exclusivas.",
+        method="Coorte: pessoas que passaram pelo cargo, partido e território selecionados em qualquer ano. Histórico: todos os registros disponíveis dessas pessoas no acervo, a partir de 2002. Uma pessoa por identidade consistente; categorias de frequência mutuamente exclusivas.",
         limitations=[
             "Primeiro/último registro do acervo não provam estreia ou encerramento de carreira. Candidaturas não são mandatos exercidos.",
             "Intervalo é ausência de candidatura observada por mais de quatro anos, uma definição operacional; não comprova interrupção da atividade política.",

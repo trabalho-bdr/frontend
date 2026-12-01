@@ -1,7 +1,7 @@
 import { moneyDistribution } from './moneyDistribution.js';
 
-export const municipalYears = [2020, 2024];
-export const generalYears = [2018, 2022, 2026];
+export const municipalYears = [2004, 2008, 2012, 2016, 2020, 2024];
+export const generalYears = [2002, 2006, 2010, 2014, 2018, 2022, 2026];
 export const modeOrder = ['physical', 'audiovisual', 'digital', 'other', 'unspecified'];
 export const financialMetrics = ['valor', 'mediana', 'frequencia'];
 

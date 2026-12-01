@@ -22,14 +22,7 @@
     serif;
 }
 
-.q1-shell-heading p,
-.q1-shell-status {
+.q1-shell-heading p {
   max-width: 48rem;
   line-height: 1.6;
-}
-
-.q1-shell-status {
-  margin: 2rem 0 4rem;
-  padding-inline-start: 1rem;
-  border-inline-start: 3px solid #a4967c;
 }

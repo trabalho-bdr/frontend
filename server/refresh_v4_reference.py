@@ -10,15 +10,18 @@ from dotenv import load_dotenv
 ROOT = Path(__file__).resolve().parents[1]
 load_dotenv(ROOT / "server/.env")
 import app
+from core.config import FULL_DB
 import exhibition as e
 import questao2 as q2
 import questao1 as q1
 
 
 def main():
+    if app.DB != FULL_DB:
+        raise RuntimeError("A atualização das referências exige o banco completo v4")
     con = app._open()
     database = con.execute("SELECT current_database()").fetchone()[0]
-    if database != app.DB:
+    if database != FULL_DB:
         raise RuntimeError("A conexão não corresponde ao compartilhamento v4")
     data = {
         name: fn()

@@ -1,12 +1,13 @@
 WITH contests AS (
  SELECT c.*,e.ano,UPPER(e.cargo) cargo,e.data data_eleicao,
- ROW_NUMBER() OVER(PARTITION BY COALESCE(c.id_candidato,c.id_candidatura),e.ano,UPPER(e.cargo),c.uf,
- CASE WHEN UPPER(e.cargo) IN ('VEREADOR','PREFEITO') THEN c.id_municipio ELSE '' END
- ORDER BY e.turno DESC,c.id_candidatura) contest_rank
+ __SQL_contest_gastos__ contest_gastos, ROW_NUMBER() OVER contest contest_rank
  FROM __SQL_fragment_0__.main.Candidatura c JOIN __SQL_fragment_1__.main.Eleicao e USING(id_eleicao)
- WHERE e.ano BETWEEN 2002 AND __SQL_fragment_8__ AND c.uf IN ('CE','MA','MS','RJ','RN','RS')
+ WHERE e.ano >= 2002 __SQL_fragment_8__ AND (__SQL_fragment_9__)
  AND e.tipo_eleicao NOT ILIKE '%SUPLEMENTAR%'
  __SQL_fragment_6__
+ WINDOW contest AS (PARTITION BY COALESCE(c.id_candidato,c.id_candidatura),e.ano,UPPER(e.cargo),__SQL_fragment_10__,
+ CASE WHEN UPPER(e.cargo) IN ('VEREADOR','PREFEITO') THEN c.id_municipio ELSE '' END
+ ORDER BY e.turno DESC,c.id_candidatura ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING)
 ), last_results AS (
  SELECT * FROM __SQL_fragment_2__.main.Resultado_Candidatura
  __SQL_fragment_7__
@@ -16,10 +17,10 @@ WITH contests AS (
  CASE WHEN COUNT(DISTINCT votos)=1 THEN MAX(votos) END votos FROM last_results GROUP BY 1
 ), b0 AS (
  SELECT c.id_candidatura id,c.id_candidato,c.nome_urna nome,p.nome_civil,c.numero_urna numero,
- c.ano,c.cargo,c.uf,CASE WHEN c.cargo IN ('VEREADOR','PREFEITO') THEN c.id_municipio END municipio_id,
+ c.ano,c.cargo,__SQL_fragment_11__ uf,CASE WHEN c.cargo IN ('VEREADOR','PREFEITO') THEN c.id_municipio END municipio_id,
  CASE WHEN c.cargo IN ('VEREADOR','PREFEITO') THEN m.nome END municipio,
  pt.sigla partido,c.escolaridade_candidatura escolaridade,c.situacao_registro,
- p.genero,p.raca,p.ocupacao,c.patrimonio,c.gastos_campanha_total gastos,r.votos,r.resultado,
+ p.genero,p.raca,p.ocupacao,c.patrimonio,c.contest_gastos gastos,r.votos,r.resultado,
  CASE WHEN UPPER(r.resultado) IN ('ELEITO','ELEITO POR QP','ELEITO POR MÉDIA') THEN 'ELEITO'
  WHEN UPPER(r.resultado) IN ('NÃO ELEITO','NAO ELEITO') THEN 'NAO_ELEITO'
  WHEN UPPER(r.resultado)='SUPLENTE' THEN 'SUPLENTE' ELSE 'INDEFINIDO' END situacao,
