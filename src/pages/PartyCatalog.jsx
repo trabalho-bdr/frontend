@@ -214,7 +214,7 @@ export default function PartyCatalog({ onGo }) {
             <button onClick={() => people()}>Ver candidatos desta legenda →</button>
             <button
               onClick={() =>
-                onGo('partidos', 'representacao', '', {
+                onGo('partidos', 'legenda', 'voto', {
                   ano,
                   cargo,
                   uf,

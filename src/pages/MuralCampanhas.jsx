@@ -500,6 +500,9 @@ export default function MuralCampanhas({ mode, onResearch, onOpenCandidate, init
           </div>
         </aside>
       </div>
+      <button className="btn-outline" onClick={() => onResearch(5)}>
+        Ver votos dos partidos e seus eleitos
+      </button>
       <ComparisonPanel topic="partidos" mode={mode} />
     </div>
   );

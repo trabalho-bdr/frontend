@@ -11,11 +11,8 @@ export const themes = [
     id: 'voto',
     title: 'Votos e representação',
     description: 'Nomes, siglas e a conquista de uma cadeira.',
-    page: 'plenario',
-    places: [
-      ['plenario', 'Plenário'],
-      ['partidos', 'Mural dos Partidos'],
-    ],
+    page: 'partidos',
+    places: [['partidos', 'Dos votos às cadeiras']],
   },
   {
     id: 'mapa',

@@ -1,0 +1,110 @@
+.ls-stickers {
+  max-width: 720px;
+  gap: 28px;
+  align-items: start;
+}
+.ls-stickers .ls-sticker {
+  position: relative;
+  width: 100%;
+  max-width: 180px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  outline: none;
+  background: none;
+  box-shadow: none;
+}
+.ls-sticker .ls-sticker-link {
+  position: relative;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  overflow: visible;
+}
+.ls-sticker .catalog-portrait {
+  position: relative;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  max-width: none;
+  margin: 0 0 10px;
+  border: 5px solid #fff;
+  border-radius: 50%;
+  background: var(--ls-sheet);
+  box-shadow: 0 2px 5px rgb(23 47 73 / 10%);
+  order: 0;
+}
+.ls-sticker .catalog-portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 20%;
+}
+.ls-sticker .ls-sticker-link::after {
+  content: none;
+}
+.ls-sticker .ls-sticker-election {
+  position: static;
+  order: 2;
+  max-width: none;
+  margin: 8px auto 0;
+  padding: 3px 7px;
+  border-radius: 3px;
+  font-size: 10px;
+  line-height: 1.3;
+}
+.ls-sticker figcaption {
+  position: relative;
+  order: 1;
+  width: 100%;
+}
+.ls-sticker figcaption strong {
+  max-width: none;
+  margin: 0 auto 6px;
+  font-size: 21px;
+  line-height: 1.15;
+  color: var(--ls-blue);
+  -webkit-text-stroke: 0;
+}
+.ls-sticker figcaption > span {
+  background: none;
+  color: var(--ls-muted);
+  border-radius: 0;
+  padding: 0;
+  font-size: 12px;
+}
+.ls-sticker figcaption small {
+  margin-top: 4px;
+  font-size: 10px;
+  color: var(--ls-muted);
+}
+.ls-sticker .ls-sticker-link:hover strong {
+  text-decoration: underline;
+}
+.ls-sticker:focus-within {
+  outline: 3px solid var(--ls-blue);
+  outline-offset: 5px;
+}
+.ls-sticker .ls-sticker-link:focus-visible {
+  outline: none;
+}
+.ls-sticker .catalog-portrait > span {
+  font-size: 56px;
+}
+@media (max-width: 600px) {
+  .ls-stickers {
+    gap: 24px 16px;
+  }
+  .ls-stickers .ls-sticker {
+    max-width: 160px;
+    padding: 0;
+    border: 0;
+  }
+  .ls-sticker .catalog-portrait {
+    width: 100%;
+    height: auto;
+  }
+  .ls-sticker figcaption strong {
+    font-size: 22px;
+  }
+}

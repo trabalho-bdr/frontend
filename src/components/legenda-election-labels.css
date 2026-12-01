@@ -1,0 +1,144 @@
+.ls-before-after figure {
+  position: relative;
+  padding-top: 0;
+  border-top: 0;
+}
+.ls-election-tab {
+  display: inline-block;
+  padding: 4px 10px;
+  border: 1px solid var(--ls-line);
+  border-bottom: 0;
+  border-radius: 5px 5px 0 0;
+  background: var(--ls-sheet);
+  color: var(--ls-ink);
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.ls-before-after .ls-election-tab {
+  position: static;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--ls-muted);
+}
+.ls-before-after figure:last-child .ls-election-tab {
+  background: none;
+}
+.ls-overview-grid {
+  row-gap: 44px;
+}
+.ls-office-link {
+  margin-bottom: 20px !important;
+  border-bottom: 0 !important;
+}
+.ls-page {
+  --ls-paper: #fafbfc;
+  --ls-sheet: #fff;
+  --ls-pale: #e4e9ef;
+  --ls-line: #d5dce5;
+  --ls-ink: #24364a;
+  --ls-muted: #5e6d7c;
+  background: var(--ls-paper);
+  padding: 24px;
+}
+.ls-page .ls-overview {
+  border-top: 0;
+  padding: 8px 0 20px;
+}
+.ls-page .ls-overview > h3 {
+  text-align: left;
+}
+.ls-page .ls-overview-grid {
+  gap: 28px;
+  margin: 24px 0 16px;
+}
+.ls-page .ls-office-link {
+  margin-left: 0;
+  font-weight: 600;
+}
+.ls-page .ls-explore {
+  padding: 24px 0;
+}
+.ls-page .ls-growth {
+  --ls-field: #f0f4f8;
+  --ls-light: #24364a;
+  --ls-field-line: #cdd7e2;
+  padding: 24px;
+  margin-bottom: 24px;
+}
+.ls-page .ls-growth-heading {
+  margin-bottom: 20px;
+}
+.ls-page .ls-scope-label {
+  border: 0;
+  border-left: 0;
+  background: none;
+  padding: 0;
+  margin: 12px 0 20px;
+}
+.ls-page h4 {
+  font-size: 21px;
+}
+@media (max-width: 600px) {
+  .ls-page {
+    padding: 16px;
+  }
+  .ls-page .ls-growth {
+    padding: 16px;
+  }
+}
+.ls-page .ls-overview > h3 {
+  font-size: clamp(24px, 2.4vw, 30px);
+  font-weight: 600;
+}
+.ls-share {
+  padding-top: 12px;
+}
+.ls-share > div {
+  border-top: 1px solid var(--ls-line);
+}
+.ls-share .ls-election-tab {
+  margin-top: -25px;
+  align-self: flex-start;
+}
+.ls-share:last-of-type .ls-election-tab {
+  background: var(--ls-highlight);
+  border-color: var(--ls-highlight);
+}
+.ls-scope-label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  width: fit-content;
+  max-width: 100%;
+  border: 1px solid var(--ls-line);
+  border-left: 4px solid var(--ls-blue);
+  background: var(--ls-sheet);
+  padding: 8px 12px;
+  margin: 16px 0 28px;
+  font-size: 12px;
+}
+.ls-scope-label strong {
+  font-weight: 600;
+}
+.ls-sticker-election {
+  display: block;
+  width: fit-content;
+  margin: 4px auto 12px;
+  padding: 4px 12px;
+  background: var(--ls-highlight);
+  color: var(--ls-ink);
+  border-radius: 12px;
+  font-size: 12px;
+}
+@media (max-width: 600px) {
+  .ls-overview-grid article {
+    padding-top: 8px;
+  }
+  .ls-share .ls-election-tab {
+    margin-top: -25px;
+  }
+}

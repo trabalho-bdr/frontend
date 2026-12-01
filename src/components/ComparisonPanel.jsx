@@ -74,12 +74,12 @@ const TITLES = {
 };
 const OPTIONS = {
   arquivo: ['escolaridade', 'patrimonio'],
-  atlas: ['abstencao', 'legenda', 'municipios'],
-  partidos: ['legenda', 'propaganda'],
+  atlas: ['abstencao', 'municipios'],
+  partidos: ['propaganda'],
   campanhas: ['propaganda', 'cadeiras'],
   adesivos: ['propaganda'],
-  plenario: ['cadeiras', 'legenda'],
-  investigacoes: ['legenda', 'escolaridade', 'patrimonio', 'cadeiras', 'abstencao', 'propaganda'],
+  plenario: ['cadeiras'],
+  investigacoes: ['escolaridade', 'patrimonio', 'cadeiras', 'abstencao', 'propaganda'],
   fichas: ['fichas'],
 };
 const OFFICE_LABEL = {
