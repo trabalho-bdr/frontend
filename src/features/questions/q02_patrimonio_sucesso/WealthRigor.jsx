@@ -1,37 +1,58 @@
 import { fmt } from './wealthInsights.js';
 
-
 export default function WealthRigor({ ins, data }) {
   const { zeroCheck, coverage } = ins;
   return (
-    <div className="q2-rigor">
-      <h3>Antes de concluir</h3>
-      <ul>
-        <li>
-          <strong>Associação, não causa.</strong> Patrimônio anda junto com partido, experiência e
-          estrutura de campanha; os dados não separam esses fatores nem mostram se a declaração de
-          bens reflete a renda real.
-        </li>
+    <section className="vj-block" id="wj-rigor">
+      <header className="vj-block-head">
+        <div>
+          <span className="vj-kicker">ANTES DE CONCLUIR</span>
+          <h3>O que esses números não dizem</h3>
+        </div>
+      </header>
+      <div className="wj-sticker-grid">
+        <article className="vj-sticker-sheet">
+          <p className="vj-box-title">Associação, não causa</p>
+          <p>
+            Patrimônio anda junto com partido, experiência e estrutura de campanha. Os dados não
+            separam esses fatores nem mostram se a declaração de bens reflete a renda real.
+          </p>
+        </article>
+        {ins.total < 200 && (
+          <article className="vj-sticker-sheet">
+            <p className="vj-box-title">Recorte pequeno</p>
+            <p className="wj-sticker-big">{fmt(ins.total, 0)} candidaturas</p>
+            <p>
+              Poucas candidaturas com patrimônio conhecido: as faixas têm pouca gente e a taxa de
+              cada uma oscila muito. Leia como ilustração, não como padrão.
+            </p>
+          </article>
+        )}
         {zeroCheck && (
-          <li>
-            <strong>Grupo de patrimônio zero.</strong> Tem {fmt(zeroCheck.row.candidaturas)}{' '}
-            candidaturas ({fmt(zeroCheck.row.eleitos)} eleitos, {fmt(zeroCheck.row.valor)}%; IC 95%
-            de {fmt(zeroCheck.low)}% a {fmt(zeroCheck.high)}%).
-            {zeroCheck.referenceInside
-              ? ' A taxa do grupo mais pobre está dentro desse intervalo: é pequeno demais para concluir que quem declara zero se elege mais.'
-              : ' Por ser pequeno, leia com cautela.'}
-          </li>
+          <article className="vj-sticker-sheet">
+            <p className="vj-box-title">Grupo de patrimônio zero</p>
+            <p className="wj-sticker-big">{fmt(zeroCheck.row.candidaturas, 0)} candidaturas</p>
+            <p>
+              {fmt(zeroCheck.row.eleitos, 0)} eleitos.
+              {zeroCheck.referenceInside
+                ? ' A taxa do grupo mais pobre cai dentro da margem de incerteza deste grupo: pequeno demais para concluir.'
+                : ' Por ser pequeno, leia com cautela.'}
+            </p>
+          </article>
         )}
         {coverage.semPatrimonio > 0 && (
-          <li>
-            <strong>Sem patrimônio conhecido.</strong> {fmt(coverage.semPatrimonio)} de{' '}
-            {fmt(coverage.candidaturas)} candidaturas do recorte não têm patrimônio declarado
-            conhecido e ficam fora; elas não viram zero.
-          </li>
+          <article className="vj-sticker-sheet">
+            <p className="vj-box-title">Sem patrimônio conhecido</p>
+            <p className="wj-sticker-big">{fmt(coverage.semPatrimonio, 0)} candidaturas</p>
+            <p>
+              De {fmt(coverage.candidaturas, 0)} no recorte, ficam fora da conta. Elas não viram
+              zero.
+            </p>
+          </article>
         )}
-      </ul>
+      </div>
       {(data?.method || data?.limitations?.length) && (
-        <details>
+        <details className="vj-footer wj-method">
           <summary>Como o Arquivo calculou</summary>
           {data.method && <p>{data.method}</p>}
           {(data.limitations || []).map((text) => (
@@ -39,6 +60,6 @@ export default function WealthRigor({ ins, data }) {
           ))}
         </details>
       )}
-    </div>
+    </section>
   );
 }

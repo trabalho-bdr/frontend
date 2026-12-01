@@ -78,17 +78,20 @@ Nas eleições de 2024 para Vereador, a taxa de sucesso eleitoral cresce monoton
 - **Decil 5** (R$ 61.546 a R$ 100.000, mediana R$ 80.000): 5.542 candidaturas, 1.204 eleitos = **21,73% de eleitos**.
 - **Decil 10** (patrimônio acima de R$ 585.735,83, mediana R$ 916.734,47): 5.104 candidaturas, 1.527 eleitos = **29,92% de eleitos** (IC Wilson: [28,68%, 31,18%]).
 - Candidatos do decil mais rico têm probabilidade 2,5 vezes superior de vitória comparados aos do primeiro decil.
-- **Zero declarado (tratado separadamente)**: 69 candidaturas declararam exatamente R$ 0,00 e 11 foram eleitas = **15,94% de eleitos** (IC Wilson: [9,14%, 26,33%]).
+- **Zero declarado (tratado separadamente)**: 69 candidaturas declararam exatamente R$ 0,00 e 11 foram eleitas = **15,94% de eleitos** (IC Wilson: [9,14%, 26,33%]). A taxa do Decil 1 (12%) está dentro desse intervalo (p = 0,32): o grupo é pequeno demais para concluir que quem declara zero se elege mais. Use como exemplo de rigor, não como surpresa.
+- **Razão D10/D1**: 2,50 (IC 95%: 2,3–2,7), ou 150% a mais. Patrimônio mediano ~306 vezes maior (R$ 916.734 contra R$ 3.000). No Decil 10, 70% das candidaturas não se elegem; no Decil 1, 88%.
+- **Onde está o ganho**: do Decil 1 ao 5 a taxa sobe 9,8 pontos (2,4 por decil); do 5 ao 10, 8,2 (1,6 por decil). A tela mostra os decis 2 a 9 para confirmar.
 
 ### 2. Exemplo real ilustrativo (na mesma disputa)
+> Para ilustrar que riqueza não é pré-requisito, troque pelo exemplo de alguém eleito nos decis 1 a 3 (use "Pessoas" com filtro de patrimônio).
 - **Fortaleza / CE (2024 — Vereador)**:
-  - **Gabriel Biologia (PSOL)**: declarou patrimônio modesto de **R$ 236.352,48** (Decil 8), gastou R$ 141.573,65 e foi **ELEITO com 30.682 votos** (o 2º vereador mais votado de toda a capital cearense).
+  - **Gabriel Biologia (PSOL)**: declarou **R$ 236.352,48** (Decil 8, terço mais rico: consistente com a tendência, não a contraria), gastou R$ 141.573,65 e foi **ELEITO com 30.682 votos** (o 2º vereador mais votado de toda a capital cearense).
   - **Emanuel Acrizio (AVANTE)**: declarou **R$ 139.500,00** (Decil 6), gastou R$ 81.496,38 e foi **ELEITO com 16.083 votos**.
 
 ### 3. Contraponto relevante (na mesma disputa)
 - **Marcio Cruz (PC do B) — Fortaleza / CE (2024 — Vereador)**:
   - Declarou patrimônio de **R$ 1.045.000,00** (pertencente ao Decil 10 mais rico), contratou despesas de R$ 438.790,00, recebeu 4.571 votos e ficou como **SUPLENTE / NÃO ELEITO**.
-  - Demonstra que ter grande patrimônio declarado e volume financeiro elevado não garante a cadeira em disputas de coeficiente partidário restrito.
+  - É consistente com os 70% de candidaturas do Decil 10 que não se elegem; um caso ilustra, mas não prova. O número agregado é que sustenta a frase.
 
 ### 4. Recorte, cálculos, denominadores e exclusões
 - **Numerador**: Candidaturas com resultado `ELEITO`.
@@ -96,12 +99,12 @@ Nas eleições de 2024 para Vereador, a taxa de sucesso eleitoral cresce monoton
 - **Exclusões**: Candidaturas sem declaração de bens (`patrimonio IS NULL`) somam dezenas de milhares e **não são convertidas em zero**; patrimônios negativos são descartados; zero declarado é mantido em faixa isolada.
 
 ### 5. Tela e sequência de filtros na aplicação
-1. Acesse `#page=perguntas&pergunta=2` (ou *Dinheiro e poder* -> *Patrimônio e sucesso*).
+1. Acesse `#page=perguntas&q=2` (ou *Dinheiro e poder* -> *Patrimônio e sucesso*).
 2. Filtros: Ano: `2024` | Cargo: `VEREADOR` | Opção: *Patrimônio zero separado*.
 3. Use a ferramenta "Buscar pessoas / registros" para inspecionar Fortaleza/CE ou abrir o Plenário de cadeiras.
 
-### 6. Fala sugerida (30–45 segundos)
-> *"Na Questão 2, avaliamos se candidatos ricos vencem mais. A resposta agregada é sim: quem está no decil mais alto de bens declarados tem 30% de taxa de sucesso, contra apenas 12% no decil mais baixo. Mas o dado traz duas surpresas fundamentais. Primeiro: quem declara exatamente patrimônio zero se elege mais do que quem declara até 20 mil reais. Segundo: riqueza não compra mandato. Em Fortaleza, Gabriel Biologia declarou patrimônio de 236 mil reais e foi o segundo mais votado da cidade, enquanto candidatos milionários com mais de 400 mil reais em despesas ficaram apenas como suplentes."*
+### 6. Fala sugerida (cerca de 75 segundos)
+> *"Se a campanha custa caro, ter patrimônio alto garante a vitória? Não garante, mas ajuda, e dá para medir. Nas eleições de vereador de 2024, dividimos os candidatos em dez grupos do mesmo tamanho, do menos ao mais rico. No grupo mais pobre, que declarou até 7 mil reais, 12% se elegeram: 1 em cada 8. No mais rico, com patrimônio mediano de quase 1 milhão, 30%: 1 em cada 3. É 2,5 vezes mais chance. Mas olhe a escala: o patrimônio é 300 vezes maior, a chance só 2,5 vezes. E mesmo no topo, 7 em cada 10 candidatos não se elegem, como Márcio Cruz, em Fortaleza, que declarou mais de 1 milhão e ficou como suplente. É uma associação, não uma causa: patrimônio anda junto com partido, experiência e estrutura de campanha."*
 
 ### 7. Interpretação permitida e conclusão indevida
 - **Permitido**: Reconhecer a correlação positiva robusta entre patrimônio individual declarado e taxa de sucesso eleitoral.

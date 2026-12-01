@@ -65,19 +65,13 @@ Este roteiro guia a apresentação oral do portal **Arquivo da Democracia**, int
 ### 02:30 – 03:45 | Q02 — Patrimônio e sucesso eleitoral
 
 #### Ações na interface
-1. Navegue para a Questão 2 (`#page=perguntas&pergunta=2`).
+1. Navegue para a Questão 2 (`#page=perguntas&q=2`).
 2. Filtros: Ano: `2024` | Cargo: `VEREADOR` | Opção: *Patrimônio zero separado*.
-3. Destaque a escada progressiva dos decis de 1 a 10 e a coluna isolada de "Zero declarado".
+3. Destaque a escada dos decis de 1 a 10 com as barras de erro (IC 95%) e o aviso de que "Zero declarado" é um grupo pequeno.
 4. Abra a busca de registros e aponte os casos de Fortaleza/CE.
 
 #### Fala do Apresentador (75 segundos)
-> *"Se a campanha custa caro, ter patrimônio alto garante vitória?*
->
-> *Em termos agregados, a correlação é positiva: no Decil 1, de quem declarou até 7 mil reais de bens, a taxa de sucesso é de **12%**. No Decil 10, com patrimônio mediano de quase 1 milhão de reais, a taxa de sucesso atinge **30%**.*
->
-> *Contudo, o Arquivo da Democracia revela duas nuances indispensáveis. Primeira: candidatos que declararam exatamente patrimônio zero tiveram taxa de vitória de **15,9%** — maior do que quem declarou até 20 mil reais. Ausência de declaração não foi misturada com zero.*
->
-> *Segunda: riqueza não compra eleição. Na mesma disputa em Fortaleza em 2024, Gabriel Biologia declarou apenas 236 mil reais e foi o segundo vereador mais votado de toda a capital, com mais de 30 mil votos. No mesmo pleito, o ex-vereador Márcio Cruz declarou mais de 1 milhão de reais, contratou mais de 400 mil reais em despesas e terminou como suplente."*
+> *"Se a campanha custa caro, ter patrimônio alto garante a vitória? Não garante, mas ajuda, e dá para medir. Nas eleições de vereador de 2024, dividimos os candidatos em dez grupos do mesmo tamanho, do menos ao mais rico. No grupo mais pobre, que declarou até 7 mil reais, 12% se elegeram: 1 em cada 8. No mais rico, com patrimônio mediano de quase 1 milhão, 30%: 1 em cada 3. É 2,5 vezes mais chance. Mas olhe a escala: o patrimônio é 300 vezes maior, a chance só 2,5 vezes. E mesmo no topo, 7 em cada 10 candidatos não se elegem, como Márcio Cruz, em Fortaleza, que declarou mais de 1 milhão e ficou como suplente. É uma associação, não uma causa: patrimônio anda junto com partido, experiência e estrutura de campanha."*
 
 ---
 

@@ -86,6 +86,7 @@ export function wealthInsights(data) {
   return {
     bins,
     unit: bins === 10 ? 'decil' : 'quartil',
+    total: rows.reduce((sum, r) => sum + r.candidaturas, 0),
     positives,
     zero,
     poorest,
@@ -121,9 +122,9 @@ export function buildTalk(ins, scopeLabel = '') {
     `${scopeLabel ? scopeLabel + ': d' : 'D'}ividimos os candidatos em ${ins.bins} grupos de tamanho parecido, do menos ao mais rico.`,
     `No grupo mais pobre (${part(1)}, até ${money(poorest.maximo)}), ${pt(rate(poorest))}% se elegeram: 1 em cada ${oneIn(poorest)}.`,
     `No mais rico, com patrimônio mediano de ${money(richest.mediana)}, ${pt(rate(richest))}%: 1 em cada ${oneIn(richest)}.`,
-    `É ${pt(risk.ratio)} vez mais chance (intervalo de ${pt(risk.low)} a ${pt(risk.high)}).`,
+    `É ${pt(risk.ratio)} vezes mais chance (intervalo de ${pt(risk.low)} a ${pt(risk.high)}).`,
     medians
-      ? `Mas olhe a escala: o patrimônio é cerca de ${pt(medians, 0)} vezes maior, a chance só ${pt(risk.ratio)} vez.`
+      ? `Mas olhe a escala: o patrimônio é cerca de ${pt(medians, 0)} vezes maior, a chance só ${pt(risk.ratio)} vezes.`
       : '',
     `E mesmo no topo, ${pt(notElected.richest, 0)}% das candidaturas não se elegem.`,
     'É uma associação, não uma causa: patrimônio anda junto com partido, experiência e estrutura de campanha.',
@@ -136,3 +137,11 @@ export const fmt = (v, digits = 1) =>
   v == null || !Number.isFinite(v)
     ? 'Não informado'
     : v.toLocaleString('pt-BR', { maximumFractionDigits: digits });
+
+// O hash da URL é a rota do site: um <a href="#id"> comum levaria à tela inicial.
+export function jumpTo(id) {
+  return (event) => {
+    event.preventDefault();
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+}

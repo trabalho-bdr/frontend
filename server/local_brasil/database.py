@@ -1,7 +1,9 @@
 """Conexão somente leitura com o arquivo DuckDB nacional e cache em memória.
 
-O caminho vem de LOCAL_DUCKDB_PATH (server/.env). A base é independente da
-conexão MotherDuck v4 usada pelo restante do portal.
+A base vem de LOCAL_DUCKDB_PATH (arquivo .duckdb local) ou, na falta dele, do
+compartilhamento nacional MotherDuck em MOTHERDUCK_SHARE_URL (com MOTHERDUCK_TOKEN),
+ambos em server/.env. É independente da conexão MotherDuck v4 usada pelo restante
+do portal.
 """
 
 import os
@@ -17,25 +19,37 @@ from fastapi import HTTPException
 _lock = threading.Lock()
 _cache_lock = threading.Lock()
 _con = None
+_catalog = None  # catálogo do compartilhamento; cada cursor precisa de "USE" próprio
 _cache = {}
 CACHE_TTL = 900
 CACHE_SIZE = 128
 
 
 def _open():
-    global _con
+    global _con, _catalog
     if _con is not None:
         return _con
-    path = os.getenv("LOCAL_DUCKDB_PATH", "").strip()
-    if not path or not Path(path).is_file():
-        raise HTTPException(
-            503,
-            "Base nacional local não encontrada. Defina LOCAL_DUCKDB_PATH em server/.env.",
-        )
     import duckdb
 
-    _con = duckdb.connect(path, read_only=True)
-    return _con
+    path = os.getenv("LOCAL_DUCKDB_PATH", "").strip()
+    if path and Path(path).is_file():
+        _con = duckdb.connect(path, read_only=True)
+        return _con
+    share = os.getenv("MOTHERDUCK_SHARE_URL", "").strip()
+    token = os.getenv("MOTHERDUCK_TOKEN", "").strip()
+    if not share or not token:
+        raise HTTPException(
+            503,
+            "Base nacional não encontrada. Defina LOCAL_DUCKDB_PATH ou "
+            "MOTHERDUCK_SHARE_URL (com MOTHERDUCK_TOKEN) em server/.env.",
+        )
+    # A extensão MotherDuck lê o token em minúsculas.
+    os.environ["motherduck_token"] = token
+    con = duckdb.connect(":memory:")
+    con.execute("ATTACH '" + share.replace("'", "''") + "' AS brasil (READ_ONLY)")
+    _catalog = "brasil"
+    _con = con
+    return con
 
 
 def _clean(value):
@@ -57,6 +71,8 @@ def rows(sql, params=None):
     with _lock:
         cur = _open().cursor()
         try:
+            if _catalog:
+                cur.execute("USE " + _catalog)
             result = cur.execute(sql, params)
             cols = [c[0] for c in result.description]
             data = [dict(zip(cols, map(_clean, r))) for r in result.fetchall()]

@@ -1,30 +1,205 @@
-.q2-section { border-top: 1px solid #c9beaa; padding: 2rem 0; }
-.q2-kicker { font-size: .74rem; letter-spacing: .18em; text-transform: uppercase; color: #70634e; }
-.q2-section h2 { font: 600 clamp(1.8rem, 4vw, 3.2rem) / 1.15 Georgia, serif; color: #284b3c; max-width: 28ch; margin: .6rem 0; }
-.q2-section h3, .q2-section h4 { font: 600 1.15rem Georgia, serif; margin: 0 0 .5rem; }
-.q2-guide { max-width: 56ch; line-height: 1.5; margin: 0 0 1rem; }
-.q2-feedback button { margin-left: .5rem; padding: .4rem .8rem; border: 1px solid #713d32; color: #713d32; background: transparent; cursor: pointer; }
-.q2-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1rem; margin: 1rem 0; }
-.q2-metrics > div { padding: 1rem; background: #f3efe6; border: 1px solid #d8ceba; }
-.q2-metrics dt { font-size: .78rem; color: #70634e; }
-.q2-metrics dd { margin: .3rem 0; font: 600 2rem Georgia, serif; color: #173e78; }
-.q2-metrics small { color: #5c5443; }
-.q2-discovery, .q2-rigor { margin: 1.25rem 0; padding: 1rem 1.25rem; border-left: 3px solid #a4967c; background: #f5f1e9; }
-.q2-rigor { border-left-color: #a63c30; }
-.q2-discovery ul, .q2-rigor ul { margin: 0; padding-left: 1.1rem; display: grid; gap: .6rem; line-height: 1.5; max-width: 70ch; }
-.q2-talk, .q2-table { margin-top: 1rem; }
-.q2-table > div { overflow-x: auto; }
-.q2-table table { border-collapse: collapse; font-size: .85rem; min-width: 420px; }
-.q2-table th, .q2-table td { padding: .35rem .7rem; border-bottom: 1px solid #d8ceba; text-align: right; }
-.q2-table th:first-child, .q2-table td:first-child { text-align: left; }
-.q2-chart { margin: 1.5rem 0; }
-.q2-chart figcaption { font-weight: 600; margin-bottom: .5rem; }
-.q2-compare-controls { display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem; }
-.q2-compare-controls label { display: grid; gap: .3rem; font-size: .82rem; min-width: 150px; }
-.q2-compare-controls select { padding: .6rem; border: 1px solid #a9a08e; background: #fffdf8; color: #2b2924; }
-.q2-compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; }
-.q2-compare-side { padding: 1rem; background: #f3efe6; border: 1px solid #d8ceba; }
-.q2-compare-side dl { margin: 0; display: grid; gap: .5rem; }
-.q2-compare-side dt { font-size: .78rem; color: #70634e; }
-.q2-compare-side dd { margin: 0; font: 600 1.5rem Georgia, serif; color: #173e78; }
-.q2-explore { border-top: 1px solid #c9beaa; padding: 2rem 0; }
+/* Q2 — acréscimos sobre a linguagem visual da Q5 (legenda-relato.css, classes vj-*). */
+
+.vj-page .wj-filters {
+  margin-top: 22px;
+  padding: 18px 20px;
+  background: var(--vj-sheet);
+  border: 1px solid var(--vj-rule);
+  border-radius: 14px;
+  box-shadow: 0 4px 14px rgba(23, 43, 42, 0.05);
+}
+
+.vj-page .wj-filters .vj-filter-row {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.vj-page .wj-filter-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--vj-muted);
+}
+
+.vj-page .wj-toggle {
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--vj-rule);
+  background: var(--vj-sheet);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.vj-page .wj-toggle[aria-pressed='true'] {
+  background: var(--vj-gold);
+  border-color: var(--vj-ink);
+}
+
+.vj-page .wj-money {
+  font-size: 26px;
+}
+
+.vj-page .wj-board {
+  min-width: 0;
+  background:
+    radial-gradient(circle, rgba(23, 43, 42, 0.06) 1px, transparent 1.5px) 0 0 / 16px 16px,
+    var(--vj-board);
+}
+
+.vj-page .wj-list {
+  margin-top: 8px;
+  font-size: 13.5px;
+}
+
+.vj-page .wj-list summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--vj-green);
+}
+
+.vj-page .wj-list ul {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.vj-page .wj-list li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 6px 0;
+  border-top: 1px dashed rgba(23, 43, 42, 0.18);
+}
+
+.vj-page .wj-side-title {
+  margin: 4px 0 8px;
+  font-size: 32px;
+  font-weight: 800;
+}
+
+.vj-page .wj-side-title em {
+  font-style: normal;
+  color: var(--vj-blue);
+}
+
+.vj-page .wj-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.vj-page .wj-stats > div {
+  padding: 12px;
+  background: var(--vj-cream);
+  border-radius: 10px;
+}
+
+.vj-page .wj-stats dt {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--vj-muted);
+}
+
+.vj-page .wj-stats dd {
+  margin: 2px 0;
+  font-family: var(--vj-display);
+  font-size: 38px;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--vj-blue);
+}
+
+.vj-page .wj-stats small {
+  font-size: 12px;
+  color: var(--vj-muted);
+}
+
+.vj-page .wj-gain-bar {
+  display: flex;
+  height: 30px;
+  margin-bottom: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  border: 1.5px solid var(--vj-ink);
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.vj-page .wj-gain-bar span {
+  display: grid;
+  place-items: center;
+  background: var(--vj-gold);
+}
+
+.vj-page .wj-gain-bar span.is-rest {
+  flex: 1;
+  background: #dfd3b8;
+}
+
+.vj-page .wj-talk {
+  margin-top: auto;
+  padding-top: 14px;
+  font-size: 14px;
+}
+
+.vj-page .wj-talk summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--vj-green);
+}
+
+.vj-page .wj-talk p {
+  margin-top: 8px;
+  line-height: 1.55;
+}
+
+.vj-page .wj-sticker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 22px;
+}
+
+.vj-page .wj-sticker-grid .vj-sticker-sheet {
+  justify-content: flex-start;
+  gap: 4px;
+}
+
+.vj-page .wj-sticker-big {
+  font-family: var(--vj-display);
+  font-size: 30px;
+  font-weight: 800;
+  color: var(--vj-blue);
+}
+
+.vj-page .wj-method {
+  margin-top: 18px;
+}
+
+.vj-page .wj-note {
+  margin-bottom: 12px;
+}
+
+.vj-page .wj-against {
+  align-items: center;
+  margin-bottom: 18px;
+}
+
+.vj-page .wj-pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.vj-page .wj-pair + .vj-status {
+  margin-top: 18px;
+}
+
+@media (max-width: 720px) {
+  .vj-page .wj-pair {
+    grid-template-columns: 1fr;
+  }
+}

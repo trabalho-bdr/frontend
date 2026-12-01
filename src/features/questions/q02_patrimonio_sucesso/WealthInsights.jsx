@@ -1,43 +1,48 @@
-
-import { oneIn, buildTalk, fmt } from './wealthInsights.js';
+import { oneIn, fmt } from './wealthInsights.js';
 
 export default function WealthInsights({ ins }) {
   const { risk, poorest, richest, medians, notElected, gain } = ins;
   if (!risk) return null;
-  const talk = buildTalk(ins);
   return (
-    <aside className="q2-discovery" aria-label="O que os dados revelam">
-      <h3>O que os dados revelam</h3>
-      <ul>
-        <li>
-          O grupo mais rico se elege <strong>{fmt(risk.ratio)} vezes mais</strong> (
-          {fmt(risk.percentMore, 0)}% a mais), com intervalo de {fmt(risk.low)} a {fmt(risk.high)}:
-          1 em cada {oneIn(poorest)} no mais pobre contra 1 em cada {oneIn(richest)} no mais rico.
-        </li>
+    <aside className="vj-side-card" aria-label="O que os dados revelam">
+      <span className="vj-kicker">O que os dados revelam</span>
+      <h4 className="wj-side-title">
+        O mais rico se elege <em>{fmt(risk.ratio)} vezes mais</em>
+      </h4>
+      <p className="vj-hint">
+        {fmt(risk.percentMore, 0)}% a mais · intervalo de {fmt(risk.low)}× a {fmt(risk.high)}× · 1
+        em cada {oneIn(poorest)} contra 1 em cada {oneIn(richest)}.
+      </p>
+      <dl className="wj-stats">
         {medians && (
-          <li>
-            O patrimônio mediano é cerca de {fmt(medians, 0)} vezes maior, mas a chance sobe só{' '}
-            {fmt(risk.ratio)} vez: a escala da riqueza é enorme e o efeito na chance é modesto.
-          </li>
+          <div>
+            <dt>Patrimônio</dt>
+            <dd>{fmt(medians, 0)}×</dd>
+            <small>maior, para uma chance só {fmt(risk.ratio)}× maior</small>
+          </div>
         )}
-        <li>
-          Mesmo no topo, {fmt(notElected.richest, 0)}% das candidaturas não se elegem (
-          {fmt(notElected.poorest, 0)}% no grupo mais pobre). A riqueza ajuda, mas não garante a
-          vaga.
-        </li>
-        {gain && gain.firstShare != null && (
-          <li>
-            {fmt(gain.firstShare, 0)}% do ganho total já aparece até o meio da escala: do 1º ao 5º
-            decil a taxa sobe {fmt(gain.first)} pontos ({fmt(gain.perFirst)} por decil); do 5º ao 10º,{' '}
-            {fmt(gain.second)} ({fmt(gain.perSecond)} por decil).
-          </li>
-        )}
-      </ul>
-      {talk && (
-        <details className="q2-talk">
-          <summary>Fala sugerida (cerca de 75 segundos)</summary>
-          <p>{talk}</p>
-        </details>
+        <div>
+          <dt>No topo</dt>
+          <dd>{fmt(notElected.richest, 0)}%</dd>
+          <small>não se elegem ({fmt(notElected.poorest, 0)}% entre os mais pobres)</small>
+        </div>
+      </dl>
+      {gain && gain.firstShare != null && (
+        <div className="wj-gain">
+          <p className="vj-box-title">Onde a chance mais cresce</p>
+          <div
+            className="wj-gain-bar"
+            role="img"
+            aria-label={`${fmt(gain.firstShare, 0)}% do ganho até o meio da escala`}
+          >
+            <span style={{ width: gain.firstShare + '%' }}>{fmt(gain.firstShare, 0)}%</span>
+            <span className="is-rest">{fmt(100 - gain.firstShare, 0)}%</span>
+          </div>
+          <small className="vj-hint">
+            Do 1º ao 5º decil a taxa sobe {fmt(gain.first)} pontos ({fmt(gain.perFirst)} por decil);
+            do 5º ao 10º, {fmt(gain.second)} ({fmt(gain.perSecond)} por decil).
+          </small>
+        </div>
       )}
     </aside>
   );
