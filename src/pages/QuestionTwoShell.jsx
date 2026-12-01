@@ -4,13 +4,17 @@ import useMotionPreference from '../hooks/useMotionPreference.js';
 import useWealthRates, {
   useWealthOptions,
 } from '../features/questions/q02_patrimonio_sucesso/useWealthRates.js';
+import SearchSelect from '../catalog/SearchSelect.jsx';
+import { useTowns } from '../features/questions/q02_patrimonio_sucesso/useWealthRanking.js';
 import { jumpTo } from '../features/questions/q02_patrimonio_sucesso/wealthInsights.js';
 import {
   CARGO_ID,
   CARGO_LABEL,
   cargoName,
+  isMunicipal,
   normalizeScope,
 } from '../features/questions/q02_patrimonio_sucesso/wealthScope.js';
+import WealthRanking from '../features/questions/q02_patrimonio_sucesso/WealthRanking.jsx';
 import WealthPanorama from '../features/questions/q02_patrimonio_sucesso/WealthPanorama.jsx';
 import WealthRateInvestigation from '../features/questions/q02_patrimonio_sucesso/WealthRateInvestigation.jsx';
 import WealthRigor from '../features/questions/q02_patrimonio_sucesso/WealthRigor.jsx';
@@ -25,12 +29,15 @@ function initialScope() {
     ano: Number(saved.ano) || 2024,
     cargo: CARGO_ID[saved.cargo] || 13,
     uf: saved.uf || '',
+    municipio: saved.municipioId || '',
     excluirZero: false,
   };
 }
 
 function Filters({ scope, change, options }) {
   const ufs = options.ufs(scope.ano, scope.cargo);
+  const municipal = isMunicipal(scope.cargo);
+  const towns = useTowns(scope.uf, municipal && ufs.length > 0);
   return (
     <section className="wj-filters" aria-label="Recorte da investigação">
       <div className="vj-filter-row">
@@ -91,6 +98,33 @@ function Filters({ scope, change, options }) {
           </div>
         </div>
       )}
+      {ufs.length > 0 && (
+        <div className="vj-filter-row" style={{ marginTop: 12 }}>
+          <span className="wj-filter-label">Município</span>
+          {municipal && scope.uf ? (
+            <div className="wj-town">
+              <SearchSelect
+                label=""
+                value={scope.municipio}
+                placeholder="Todos os municípios"
+                options={[
+                  { value: '', label: 'Todos os municípios' },
+                  ...(towns.rows || []).map((town) => ({ value: town.id, label: town.nome })),
+                ]}
+                onChange={(municipio) => change({ municipio })}
+                showResultCount
+              />
+              {towns.error && <small className="vj-hint">Não foi possível carregar os municípios.</small>}
+            </div>
+          ) : (
+            <small className="vj-hint">
+              {municipal
+                ? 'Escolha um estado para filtrar por município.'
+                : 'Para este cargo o local é o estado: deputados, senadores, governadores e presidente não disputam por município.'}
+            </small>
+          )}
+        </div>
+      )}
     </section>
   );
 }
@@ -127,11 +161,17 @@ export default function QuestionTwoShell() {
       cargo: cargoName(scope.cargo),
       uf: scope.uf,
       partido: '',
-      municipioId: '',
+      municipioId: scope.municipio,
     });
-  }, [scope.ano, scope.cargo, scope.uf]);
+  }, [scope.ano, scope.cargo, scope.uf, scope.municipio]);
+  // Trocar ano, cargo ou UF invalida o município escolhido.
   const change = (patch) =>
-    setScope((current) => normalizeScope({ ...current, ...patch }, options));
+    setScope((current) =>
+      normalizeScope(
+        { ...current, ...('municipio' in patch || 'excluirZero' in patch ? {} : { municipio: '' }), ...patch },
+        options,
+      ),
+    );
   const ready = state.status === 'ready';
 
   return (
@@ -144,6 +184,9 @@ export default function QuestionTwoShell() {
           </h2>
         </div>
         <nav className="vj-nav" aria-label="Seções">
+          <a href="#wj-ranking" onClick={jumpTo('wj-ranking')}>
+            Ranking
+          </a>
           <a href="#wj-decis" onClick={jumpTo('wj-decis')}>
             Gráfico
           </a>
@@ -163,6 +206,8 @@ export default function QuestionTwoShell() {
         </Status>
       )}
       {ready0 && <Filters scope={scope} change={change} options={options} />}
+
+      {ready0 && <WealthRanking scope={scope} enabled={ready0} />}
 
       {ready0 && state.status === 'loading' && (
         <Status>Carregando as faixas de patrimônio…</Status>

@@ -20,6 +20,9 @@ export const CARGO_ID = {
 };
 const CARGO_NAME = Object.fromEntries(Object.entries(CARGO_ID).map(([name, id]) => [id, name]));
 export const cargoName = (id) => CARGO_NAME[Number(id)] || '';
+// Só prefeito e vereador têm município na base; para os demais cargos o local é a UF.
+export const MUNICIPAL_CARGOS = [11, 13];
+export const isMunicipal = (cargo) => MUNICIPAL_CARGOS.includes(Number(cargo));
 
 // A UF "BR" guarda o presidente; ela não é uma opção de filtro.
 const isState = (uf) => uf && uf !== 'BR';
@@ -53,6 +56,7 @@ export function normalizeScope(input = {}, options) {
       ano: Number(input.ano) || fallback.ano,
       cargo: Number(input.cargo) || fallback.cargo,
       uf: input.uf || '',
+      municipio: '',
     };
   }
   const wantedCargo = Number(input.cargo) || fallback.cargo;
@@ -61,10 +65,13 @@ export function normalizeScope(input = {}, options) {
   const cargos = options.cargos(ano);
   const cargo = cargos.includes(wantedCargo) ? wantedCargo : cargos[0];
   const ufs = options.ufs(ano, cargo);
+  const uf = ufs.includes(input.uf) ? input.uf : '';
   return {
     ano,
     cargo,
-    uf: ufs.includes(input.uf) ? input.uf : '',
+    uf,
+    // O município só vale para cargo municipal e com a UF escolhida.
+    municipio: uf && isMunicipal(cargo) && input.municipio ? String(input.municipio) : '',
     excluirZero: Boolean(input.excluirZero),
   };
 }
@@ -75,7 +82,23 @@ export function wealthQuery(scope) {
     ano: String(scope.ano),
     cargo: String(scope.cargo),
     uf: scope.uf || '',
+    municipio: scope.municipio || '',
     excluir_zero: scope.excluirZero ? '1' : '0',
+  }).toString();
+}
+
+// Consulta do ranking: o mesmo recorte, mais busca, ordem e paginação.
+export function rankingQuery(scope, { busca = '', soEleitos = false, ordem = 'patrimonio_desc' } = {}, offset = 0, limit = 30) {
+  return new URLSearchParams({
+    ano: String(scope.ano),
+    cargo: String(scope.cargo),
+    uf: scope.uf || '',
+    municipio: scope.municipio || '',
+    busca,
+    so_eleitos: soEleitos ? '1' : '0',
+    ordem,
+    limite: String(limit),
+    deslocamento: String(offset),
   }).toString();
 }
 

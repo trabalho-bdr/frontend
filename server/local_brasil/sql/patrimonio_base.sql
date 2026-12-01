@@ -14,6 +14,7 @@ WITH scoped AS (
     AND e.tipo_eleicao ILIKE '%ordin%'
     AND e.tipo_eleicao NOT ILIKE '%extraordin%'
     AND ($uf = '' OR c.uf = $uf)
+    AND ($municipio = '' OR c.id_municipio = $municipio)
 ),
 people AS (
   SELECT id_candidato, sequencial,

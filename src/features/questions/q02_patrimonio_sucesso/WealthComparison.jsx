@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { request } from '../../../data/client.js';
 import { wealthInsights, rate, fmt, oneIn } from './wealthInsights.js';
-import { CARGO_LABEL, axisChoices, wealthQuery } from './wealthScope.js';
+import { CARGO_LABEL, axisChoices, isMunicipal, wealthQuery } from './wealthScope.js';
 
 const AXES = {
   ano: { label: 'Ano', note: 'Se o padrão se repete em outras eleições, a mensagem ganha força.' },
@@ -94,8 +94,11 @@ export default function WealthComparison({ scope, base, options }) {
   const against2 = against === undefined ? null : axis === 'uf' ? against : Number(against);
   // O recorte atual já foi carregado; só o outro lado é buscado, e só sob pedido.
   const a = base ? { status: 'ready', insights: base } : { status: 'loading' };
+  // Outra UF ou outro cargo não preservam o município escolhido.
+  const sideScope = { ...scope, [axis]: against2 === null ? scope[axis] : against2 };
+  if (axis === 'uf' || (axis === 'cargo' && !isMunicipal(sideScope.cargo))) sideScope.municipio = '';
   const b = useSide(
-    { ...scope, [axis]: against2 === null ? scope[axis] : against2 },
+    sideScope,
     load && Boolean(base) && against2 !== null,
   );
   const ratioA = a.insights?.risk?.ratio;
