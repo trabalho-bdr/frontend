@@ -1,6 +1,6 @@
 from core.sql import query_sql
 from core.config import DB
-from catalogo import TRAJECTORY_BASE, where
+from catalogo import trajectory_base, where
 from questions.shared.statistics import percent
 from .patterns import PATTERNS, pattern_sql
 
@@ -11,7 +11,7 @@ def calculate(f, context):
 
     cohort = {**f, "ano": None}
     condition, params = where(cohort)
-    base = TRAJECTORY_BASE + ", scoped AS (SELECT * FROM b WHERE " + condition + ") "
+    base = trajectory_base() + ", scoped AS (SELECT * FROM b WHERE " + condition + ") "
     mapping = (
         "CASE WHEN partido='PL' AND ano<2006 THEN 'PL-HISTORICO' WHEN partido='PR' THEN 'PL' WHEN partido='PSD' AND ano<2011 THEN 'PSD-HISTORICO' "
         + " ".join(

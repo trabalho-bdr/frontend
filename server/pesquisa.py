@@ -30,6 +30,9 @@ def _warm_q1_base():
             from questions.q01_custo_cadeira.service import story_base
 
             story_base()
+            from catalogo import trajectory_base
+
+            trajectory_base()  # Q10
         except Exception:
             pass  # a primeira consulta tenta de novo e mostra o erro real
 

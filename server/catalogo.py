@@ -85,6 +85,15 @@ BASE = catalog_base()
 TRAJECTORY_BASE = catalog_base(last_year=2026, longitudinal=True)
 
 
+def trajectory_base():
+    """Base longitudinal (Q10). No banco local é calculada uma vez e guardada em
+    memória; sem isso, cada consulta recalcula todas as candidaturas do Brasil."""
+    from core.database import materialize
+
+    table = materialize("_q10_trajectory_base", TRAJECTORY_BASE + " SELECT * FROM b")
+    return f"WITH b AS (SELECT * FROM {table})" if table else TRAJECTORY_BASE
+
+
 def catalog_options_base(last_year, *, longitudinal=False):
     return query_sql(
         "catalog/sql/catalogo_options_base.sql",
@@ -385,7 +394,7 @@ def people_search(
     if trajetoria and trajetoria not in PATTERNS:
         raise HTTPException(422, "Tipo de trajetória inválido.")
     prefix = (
-        (TRAJECTORY_BASE if longitudinal else BASE)
+        (trajectory_base() if longitudinal else BASE)
         + f""", safe_people AS (
       SELECT id_candidato FROM {DB}.main.Candidato GROUP BY 1
       HAVING COUNT(DISTINCT NULLIF(TRIM(titulo_eleitoral),''))<=1 AND COUNT(DISTINCT dt_nascimento)<=1
@@ -606,7 +615,7 @@ def person_profile(person_id, selected=""):
     territory = "municipio_id=?" if current["cargo"] in MUNICIPAIS else "uf=?"
     territory_value = current["municipio_id"] if current["cargo"] in MUNICIPAIS else current["uf"]
     comparison = read(
-        TRAJECTORY_BASE + query_sql("catalog/sql/catalogo_person_profile_04.sql", fragment_0=territory),
+        trajectory_base() + query_sql("catalog/sql/catalogo_person_profile_04.sql", fragment_0=territory),
         [current["ano"], current["cargo"], current["uf"], territory_value],
     )[0]
     first_win = next((r for r in rows if r["situacao"] == "ELEITO"), None)
