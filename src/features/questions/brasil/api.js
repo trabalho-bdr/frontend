@@ -14,7 +14,10 @@ export const loadOrientation = (key, options) => request(key, { ...options, time
 export const loadFinancing = (key, options) => request(key, { ...options, timeout: 30000 });
 
 export const orientationKey = (scope) => query('/brasil/orientacao', scope);
-export const biasMapKey = ({ cargo, ano }) => query('/brasil/orientacao/mapa', { cargo, ano });
+export const biasMapKey = ({ cargo, ano, porte }) =>
+  query('/brasil/orientacao/mapa', { cargo, ano, porte });
+export const sizeBiasKey = ({ cargo, regiao, uf }) =>
+  query('/brasil/orientacao/porte', { cargo, regiao, uf });
 
 // Malhas do IBGE (municípios e UFs), carregadas uma vez por sessão.
 let meshes;
@@ -33,5 +36,7 @@ export function loadMeshes() {
   return meshes;
 }
 export const financingKey = (scope) => query('/brasil/financiamento', scope);
-export const financingSeriesKey = ({ cargo, uf }) =>
-  query('/brasil/financiamento/serie', { cargo, uf });
+export const financingSeriesKey = ({ cargo, uf, partido }) =>
+  query('/brasil/financiamento/serie', { cargo, uf, partido });
+export const partyFinancingKey = ({ ano, cargo, uf }) =>
+  query('/brasil/financiamento/partidos', { ano, cargo, uf });

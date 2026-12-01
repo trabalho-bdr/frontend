@@ -706,3 +706,308 @@
   font-weight: 500;
   color: var(--qb-ink);
 }
+
+/* Explorador do viés político: mapa + painel lateral */
+.qb-explorer {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+  margin: 0 0 1rem;
+}
+.qb-explorer-map {
+  display: grid;
+  gap: 0.75rem;
+}
+.qb-explorer-panel {
+  display: grid;
+  gap: 1rem;
+  position: sticky;
+  top: 1rem;
+}
+.qb-crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem;
+  font-size: 0.95rem;
+}
+.qb-crumbs strong {
+  font: 400 1.3rem Georgia, serif;
+}
+.qb-crumbs small {
+  margin-left: auto;
+  color: var(--qb-muted);
+  font-size: 0.8rem;
+}
+.qb-crumbs button,
+.qb-link {
+  border: 1px solid var(--qb-accent);
+  background: transparent;
+  color: var(--qb-accent);
+  padding: 0.35rem 0.7rem;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.85rem;
+}
+.qb-crumbs button:hover,
+.qb-link:hover {
+  background: var(--qb-accent);
+  color: var(--qb-paper);
+}
+.qb-state-shape,
+.qb-town-shape {
+  cursor: pointer;
+  transition: opacity 0.12s;
+}
+.qb-state-shape:hover,
+.qb-state-shape:focus-visible {
+  stroke: var(--qb-ink);
+  stroke-width: 2.2;
+  outline: none;
+}
+.qb-town-shape:hover {
+  stroke: var(--qb-ink);
+  stroke-width: 1.4;
+}
+.qb-state-label {
+  font-size: 13px;
+  font-weight: 600;
+  text-anchor: middle;
+  dominant-baseline: middle;
+  fill: var(--qb-ink);
+  paint-order: stroke;
+  stroke: rgba(255, 253, 248, 0.85);
+  stroke-width: 3px;
+}
+.qb-panel-card {
+  background: var(--qb-paper);
+  border: 1px solid var(--qb-line);
+  padding: 1rem 1.1rem 1.1rem;
+}
+.qb-panel-card > header {
+  display: grid;
+  gap: 0.15rem;
+  margin-bottom: 0.8rem;
+}
+.qb-panel-card > header small {
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--qb-muted);
+}
+.qb-panel-card h2 {
+  font: 400 1.5rem Georgia, serif;
+  margin: 0;
+}
+.qb-panel-card > header .qb-link {
+  justify-self: start;
+  margin-top: 0.4rem;
+}
+.qb-panel-card h3 {
+  font-size: 0.78rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--qb-muted);
+  font-weight: 600;
+  margin: 1.1rem 0 0.5rem;
+}
+.qb-panel-card .qb-legend {
+  margin-top: 0.5rem;
+  font-size: 0.78rem;
+}
+.qb-index {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+.qb-index strong {
+  font: 400 2.6rem Georgia, serif;
+  font-variant-numeric: tabular-nums;
+}
+.qb-index span {
+  font-size: 1rem;
+}
+.qb-index small {
+  color: var(--qb-muted);
+}
+.qb-index-scale {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  padding-top: 18px;
+  font-size: 0.72rem;
+  color: var(--qb-muted);
+  margin-top: 0.4rem;
+}
+.qb-index-scale i {
+  position: absolute;
+  inset: 4px 0 auto;
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #9f2f27, #ece6da 50%, #284f91);
+}
+.qb-index-scale b {
+  position: absolute;
+  top: 0;
+  width: 4px;
+  height: 16px;
+  margin-left: -2px;
+  background: var(--qb-ink);
+  border: 1px solid var(--qb-paper);
+}
+.qb-spark {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.qb-rank {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+  max-height: 420px;
+  overflow: auto;
+}
+.qb-rank button {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(70px, 1fr) 3.2rem;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.35rem 0.4rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.85rem;
+  text-align: left;
+  cursor: pointer;
+}
+.qb-rank button > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.qb-rank button:hover,
+.qb-rank li.is-active button {
+  background: var(--qb-panel);
+}
+.qb-rank em {
+  font-style: normal;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.qb-rank-track {
+  position: relative;
+  height: 14px;
+}
+.qb-rank-track i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 6px;
+  height: 2px;
+  background: var(--qb-line);
+}
+.qb-rank-track i::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -4px;
+  width: 1px;
+  height: 10px;
+  background: var(--qb-rule);
+}
+.qb-rank-track b {
+  position: absolute;
+  top: 1px;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  border-radius: 50%;
+  border: 2px solid var(--qb-paper);
+  box-shadow: 0 0 0 1px var(--qb-rule);
+}
+@media (max-width: 860px) {
+  .qb-explorer {
+    grid-template-columns: 1fr;
+  }
+  .qb-explorer-panel {
+    position: static;
+  }
+}
+
+/* Câmaras sem vereadora: lista do estado e explicação */
+.qb-town-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 440px;
+  overflow: auto;
+  border-top: 1px solid var(--qb-line);
+}
+.qb-town-list button {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.4rem 0.3rem;
+  border: 0;
+  border-bottom: 1px solid var(--qb-line);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.86rem;
+  text-align: left;
+  cursor: pointer;
+}
+.qb-town-list button:hover,
+.qb-town-list li.is-active button {
+  background: var(--qb-panel);
+}
+.qb-town-list small {
+  color: var(--qb-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.qb-nodata {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.82rem;
+  display: grid;
+  gap: 0.35rem;
+}
+.qb-share-track {
+  position: relative;
+  height: 10px;
+  background: var(--qb-panel);
+}
+.qb-share-track i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: #8c3b5e;
+  border-radius: 0 3px 3px 0;
+}
+.qb-why {
+  margin-top: 1.25rem;
+  padding: 1rem 1.2rem;
+  background: var(--qb-panel);
+  border: 1px solid var(--qb-line);
+  font-size: 0.92rem;
+}
+.qb-why summary {
+  cursor: pointer;
+  font: 400 1.15rem Georgia, serif;
+}
+.qb-why ul {
+  margin: 0.4rem 0;
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 0.35rem;
+}
+.qb-rank em {
+  color: var(--qb-ink);
+}

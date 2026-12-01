@@ -341,28 +341,98 @@ function Pairs({ data }) {
   );
 }
 
-/* 3 — Câmaras sem vereadora */
+/* 3 — Câmaras sem vereadora (mapa interativo: Brasil → estado) */
+const NO_DATA_REASON = {
+  df: 'O Distrito Federal não tem câmara de vereadores: elege deputados distritais.',
+  distrito: 'Fernando de Noronha é distrito estadual de Pernambuco e não tem eleição municipal.',
+  sem_resultado:
+    'Há candidaturas registradas, mas a base não traz o resultado (eleito ou não eleito) desta eleição.',
+  sem_eleicao: 'Não houve eleição de vereador aqui neste ano: o município foi criado depois.',
+};
+
 function Councils() {
   const [ano, setAno] = useState(2024);
+  const [uf, setUf] = useState('');
+  const [picked, setPicked] = useState('');
   const result = useQuery(load, '/brasil/mulheres/camaras?ano=' + ano);
-  const { shapes, error } = useMunicipalShapes(null);
-  const [hover, setHover] = useState(null);
   const data = result.data;
-  const index = useMemo(() => {
-    const map = new Map();
-    data?.ids.forEach((id, i) => map.set(id, i));
-    return map;
+  const [hover, setHover] = useState(null);
+
+  // Índices por município, código IBGE da UF e totais por estado.
+  const view = useMemo(() => {
+    if (!data) return null;
+    const index = new Map();
+    const codeByUf = {};
+    const states = {};
+    data.ids.forEach((id, i) => {
+      index.set(id, i);
+      const s = (states[data.ufs[i]] ||= { uf: data.ufs[i], total: 0, sem: 0 });
+      s.total += 1;
+      if (data.eleitas[i] === 0) s.sem += 1;
+      codeByUf[data.ufs[i]] ||= id.slice(0, 2);
+    });
+    const missing = new Map(data.sem_dado.map((m) => [m.id, m]));
+    const ranking = Object.values(states).sort((a, b) => b.sem / b.total - a.sem / a.total);
+    return { index, codeByUf, missing, ranking };
   }, [data]);
+
+  const visible = useMemo(
+    () => (uf && view ? new Set([view.codeByUf[uf]]) : null),
+    [uf, view],
+  );
+  const { shapes, error } = useMunicipalShapes(visible);
   const current = data?.serie.find((s) => s.ano === ano);
   const first = data?.serie[0];
   const maxSerie = Math.max(...(data?.serie.map((s) => s.sem_vereadora) || [1]));
-  const hovered = hover && index.has(hover.id) ? index.get(hover.id) : null;
+
+  const ufTowns = useMemo(() => {
+    if (!uf || !data) return null;
+    const towns = data.ids
+      .map((id, i) => ({ id, nome: data.nomes[i], uf: data.ufs[i], eleitas: data.eleitas[i], eleitos: data.eleitos[i] }))
+      .filter((t) => t.uf === uf);
+    return {
+      total: towns.length,
+      sem: towns.filter((t) => t.eleitas === 0).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')),
+      semDado: data.sem_dado.filter((m) => m.uf === uf),
+    };
+  }, [uf, data]);
+
+  const reasons = useMemo(() => {
+    const count = {};
+    for (const m of data?.sem_dado || []) count[m.motivo] = (count[m.motivo] || 0) + 1;
+    return count;
+  }, [data]);
+
+  const hoverInfo = (() => {
+    if (!hover || !view) return null;
+    const i = view.index.get(hover.id);
+    if (i != null)
+      return {
+        title: `${data.nomes[i]} (${data.ufs[i]})`,
+        text:
+          (data.eleitas[i] === 0
+            ? 'Nenhuma vereadora'
+            : `${data.eleitas[i]} vereadora${data.eleitas[i] > 1 ? 's' : ''}`) +
+          ` de ${data.eleitos[i]} cadeiras.`,
+        hint: uf ? null : 'Clique para abrir o estado.',
+      };
+    const m = view.missing.get(hover.id);
+    return m
+      ? { title: `${m.nome} (${m.uf})`, text: 'Sem dado: ' + NO_DATA_REASON[m.motivo], hint: null }
+      : { title: 'Sem dado', text: 'Município fora da base nesta eleição.', hint: null };
+  })();
+
+  const stateName = (sigla) => sigla;
+  const openState = (sigla) => {
+    setUf(sigla);
+    setPicked('');
+  };
 
   return (
     <Block
       kicker="Câmaras municipais"
       title="Câmaras sem vereadora"
-      lead="Em cada município, a câmara eleita teve ao menos uma mulher ou só homens?"
+      lead="Em cada município, a câmara eleita teve ao menos uma mulher ou só homens? Clique em um estado para ver a lista de municípios sem nenhuma vereadora eleita."
     >
       {current && (
         <section className="qb-answer" aria-label="Câmaras sem vereadora">
@@ -371,7 +441,7 @@ function Councils() {
             <strong>{num(current.sem_vereadora)}</strong>
             <p>
               {pct(current.sem_vereadora / current.municipios)} dos {num(current.municipios)}{' '}
-              municípios.
+              municípios com resultado.
             </p>
           </article>
           <article className="qb-mini-series">
@@ -400,6 +470,18 @@ function Councils() {
             ))}
           </select>
         </label>
+        <label>
+          Estado
+          <select value={uf} onChange={(e) => openState(e.target.value)}>
+            <option value="">Brasil inteiro</option>
+            {(view?.ranking || [])
+              .map((s) => s.uf)
+              .sort()
+              .map((s) => (
+                <option key={s}>{s}</option>
+              ))}
+          </select>
+        </label>
         <ul className="qb-legend">
           <li>
             <i className="qb-swatch" style={{ background: SEM_VEREADORA }} /> Nenhuma vereadora
@@ -412,58 +494,178 @@ function Councils() {
           </li>
         </ul>
       </div>
-      {error || result.error ? (
-        <p className="qb-state">
-          Não foi possível carregar o mapa.{' '}
-          {result.error && (
-            <button type="button" onClick={result.retry}>
-              Tentar novamente
-            </button>
-          )}
-        </p>
-      ) : (
-        <div className="qb-map-frame" aria-busy={!shapes || !data}>
-          {(!shapes || !data) && <p className="qb-map-loading">Desenhando municípios…</p>}
-          {shapes && (
-            <svg
-              viewBox={`0 0 ${MAP_W} ${MAP_H}`}
-              role="img"
-              aria-label={`Mapa dos municípios sem vereadora eleita em ${ano}`}
-              onMouseLeave={() => setHover(null)}
-              onMouseMove={(e) => {
-                const id = e.target.dataset?.id;
-                if (!id) return setHover(null);
-                const box = e.currentTarget.getBoundingClientRect();
-                setHover({ id, x: e.clientX - box.left, y: e.clientY - box.top, w: box.width });
-              }}
-            >
-              <CouncilShapes shapes={shapes.municipios} data={data} index={index} />
-              <path
-                d={shapes.borders}
-                fill="none"
-                stroke="#fffdf8"
-                strokeWidth="1.2"
-                pointerEvents="none"
-              />
-            </svg>
-          )}
-          {hovered != null && (
-            <div
-              className="qb-tooltip qb-map-tip"
-              style={{ left: Math.min(hover.x + 14, hover.w - 230), top: hover.y + 14 }}
-            >
-              <strong>
-                {data.nomes[hovered]} ({data.ufs[hovered]})
-              </strong>
-              <p>
-                {data.eleitas[hovered] === 0
-                  ? 'Nenhuma vereadora'
-                  : `${data.eleitas[hovered]} vereadora${data.eleitas[hovered] > 1 ? 's' : ''}`}{' '}
-                de {data.eleitos[hovered]} cadeiras.
-              </p>
+
+      <section className="qb-explorer" aria-label="Mapa das câmaras sem vereadora">
+        <div className="qb-explorer-map">
+          <nav className="qb-crumbs" aria-label="Nível do mapa">
+            {uf ? (
+              <>
+                <button type="button" onClick={() => openState('')}>
+                  ← Brasil
+                </button>
+                <span>›</span>
+                <strong>{stateName(uf)}</strong>
+              </>
+            ) : (
+              <strong>Brasil · clique em um estado</strong>
+            )}
+            <small>Vereadores · {ano}</small>
+          </nav>
+          {error || result.error ? (
+            <p className="qb-state">
+              Não foi possível carregar o mapa.{' '}
+              {result.error && (
+                <button type="button" onClick={result.retry}>
+                  Tentar novamente
+                </button>
+              )}
+            </p>
+          ) : (
+            <div className="qb-map-frame" aria-busy={!shapes || !data}>
+              {(!shapes || !data) && <p className="qb-map-loading">Desenhando municípios…</p>}
+              {shapes && (
+                <svg
+                  viewBox={`0 0 ${MAP_W} ${MAP_H}`}
+                  role="img"
+                  aria-label={`Mapa dos municípios sem vereadora eleita em ${ano}${uf ? ', ' + uf : ''}`}
+                  onMouseLeave={() => setHover(null)}
+                  onMouseMove={(e) => {
+                    const id = e.target.dataset?.id;
+                    if (!id) return setHover(null);
+                    const box = e.currentTarget.getBoundingClientRect();
+                    setHover({ id, x: e.clientX - box.left, y: e.clientY - box.top, w: box.width });
+                  }}
+                  onClick={(e) => {
+                    const id = e.target.dataset?.id;
+                    if (!id || !view) return;
+                    const i = view.index.get(id);
+                    const sigla = i != null ? data.ufs[i] : view.missing.get(id)?.uf;
+                    if (!uf && sigla) openState(sigla);
+                    else if (uf && i != null) setPicked(id === picked ? '' : id);
+                  }}
+                >
+                  <CouncilShapes shapes={shapes.municipios} data={data} index={view?.index} />
+                  <path
+                    d={shapes.borders}
+                    fill="none"
+                    stroke="#fffdf8"
+                    strokeWidth={uf ? 1.2 : 1.4}
+                    pointerEvents="none"
+                  />
+                  {picked && (
+                    <path
+                      d={shapes.municipios.find((m) => m.id === picked)?.d}
+                      fill="none"
+                      stroke="#2b2924"
+                      strokeWidth="2.5"
+                      pointerEvents="none"
+                    />
+                  )}
+                </svg>
+              )}
+              {hoverInfo && (
+                <div
+                  className="qb-tooltip qb-map-tip"
+                  style={{ left: Math.min(hover.x + 14, hover.w - 250), top: hover.y + 14 }}
+                >
+                  <strong>{hoverInfo.title}</strong>
+                  <p>{hoverInfo.text}</p>
+                  {hoverInfo.hint && <small>{hoverInfo.hint}</small>}
+                </div>
+              )}
             </div>
           )}
         </div>
+
+        <aside className="qb-explorer-panel" aria-live="polite">
+          {uf && ufTowns ? (
+            <section className="qb-panel-card">
+              <header>
+                <small>
+                  {uf} · {ano}
+                </small>
+                <h2>
+                  {num(ufTowns.sem.length)} de {num(ufTowns.total)} sem vereadora
+                </h2>
+                <p className="qb-note">
+                  {pct(ufTowns.sem.length / (ufTowns.total || 1))} das câmaras do estado elegeram só
+                  homens.
+                </p>
+              </header>
+              {ufTowns.sem.length ? (
+                <ol className="qb-town-list">
+                  {ufTowns.sem.map((t) => (
+                    <li key={t.id} className={t.id === picked ? 'is-active' : ''}>
+                      <button type="button" onClick={() => setPicked(t.id === picked ? '' : t.id)}>
+                        <span>{t.nome}</span>
+                        <small>0 de {t.eleitos}</small>
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p className="qb-note">Todas as câmaras do estado elegeram ao menos uma mulher.</p>
+              )}
+              {ufTowns.semDado.length > 0 && (
+                <>
+                  <h3>Sem dado neste estado</h3>
+                  <ul className="qb-nodata">
+                    {ufTowns.semDado.map((m) => (
+                      <li key={m.id}>
+                        <b>{m.nome}</b> — {NO_DATA_REASON[m.motivo]}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </section>
+          ) : (
+            <section className="qb-panel-card">
+              <header>
+                <small>Parcela de câmaras só com homens · {ano}</small>
+                <h2>Estados</h2>
+              </header>
+              <ol className="qb-rank">
+                {(view?.ranking || []).map((s) => (
+                  <li key={s.uf}>
+                    <button type="button" onClick={() => openState(s.uf)}>
+                      <span>{s.uf}</span>
+                      <span className="qb-share-track" aria-hidden="true">
+                        <i style={{ width: (s.sem / s.total) * 100 + '%' }} />
+                      </span>
+                      <em>{pct(s.sem / s.total)}</em>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
+        </aside>
+      </section>
+
+      {data && (
+        <details className="qb-why" open>
+          <summary>Por que alguns municípios aparecem sem dado?</summary>
+          <p>
+            Em {ano}, {num(data.sem_dado.length)} municípios ficaram hachurados no mapa. Os motivos:
+          </p>
+          <ul>
+            {Object.entries(NO_DATA_REASON).map(([key, text]) =>
+              reasons[key] ? (
+                <li key={key}>
+                  <b>
+                    {num(reasons[key])} município{reasons[key] > 1 ? 's' : ''}
+                  </b>{' '}
+                  — {text}
+                </li>
+              ) : null,
+            )}
+          </ul>
+          <p className="qb-note">
+            Passe o mouse sobre uma área hachurada para ver o motivo daquele município. A ausência de
+            dado não significa câmara sem mulher: esses municípios ficam fora das contas.
+          </p>
+        </details>
       )}
     </Block>
   );
@@ -473,7 +675,7 @@ const CouncilShapes = memo(function CouncilShapes({ shapes, data, index }) {
   return (
     <g>
       {shapes.map(({ id, d }) => {
-        const i = index.get(id);
+        const i = index?.get(id);
         const fill = !data
           ? '#e4dccd'
           : i == null
@@ -481,7 +683,17 @@ const CouncilShapes = memo(function CouncilShapes({ shapes, data, index }) {
             : data.eleitas[i] === 0
               ? SEM_VEREADORA
               : COM_VEREADORA;
-        return <path key={id} data-id={id} d={d} fill={fill} stroke={fill} strokeWidth="0.3" />;
+        return (
+          <path
+            key={id}
+            data-id={id}
+            d={d}
+            fill={fill}
+            stroke={fill}
+            strokeWidth="0.3"
+            className="qb-town-shape"
+          />
+        );
       })}
     </g>
   );

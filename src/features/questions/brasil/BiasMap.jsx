@@ -34,7 +34,7 @@ export default function BiasMap({ cargo, anos, scope, estados, onSelect }) {
   useEffect(() => {
     if (!anos.includes(ano)) setAno(anos[anos.length - 1]);
   }, [anos.join(','), ano]);
-  const result = useQuery(loadOrientation, biasMapKey({ cargo, ano }));
+  const result = useQuery(loadOrientation, biasMapKey({ cargo, ano, porte: scope.porte }));
   const [hover, setHover] = useState(null);
 
   // Códigos IBGE das UFs visíveis no recorte (os dois primeiros dígitos do município).
@@ -81,7 +81,7 @@ export default function BiasMap({ cargo, anos, scope, estados, onSelect }) {
             ))}
           </select>
         </label>
-        <BiasLegend />
+        <BiasLegend filtered={Boolean(scope.porte)} />
       </div>
       {geoError ? (
         <p className="qb-state">Não foi possível carregar a malha municipal do IBGE.</p>
@@ -113,7 +113,11 @@ export default function BiasMap({ cargo, anos, scope, estados, onSelect }) {
                 if (d) onSelect({ uf: d.uf, municipio: id });
               }}
             >
-              <Municipalities shapes={shapes.municipios} values={values} />
+              <Municipalities
+                shapes={shapes.municipios}
+                values={values}
+                filtered={Boolean(scope.porte)}
+              />
               <path
                 d={shapes.borders}
                 fill="none"
@@ -171,21 +175,28 @@ export default function BiasMap({ cargo, anos, scope, estados, onSelect }) {
 }
 
 // Memorizado: o hover não redesenha os 5.570 caminhos.
-const Municipalities = memo(function Municipalities({ shapes, values }) {
+const OUTSIDE = '#efe9dd';
+const Municipalities = memo(function Municipalities({ shapes, values, filtered }) {
   return (
     <g>
       {shapes.map(({ id, d }) => {
         const i = values?.index.get(id);
         const data = values?.data;
         const ok = i != null && data.cobertura[i] >= MIN_COVERAGE && data.indice[i] != null;
-        const fill = !values ? '#e4dccd' : ok ? biasColor(data.indice[i]) : 'url(#qb-hatch)';
+        const fill = !values
+          ? '#e4dccd'
+          : ok
+            ? biasColor(data.indice[i])
+            : i == null && filtered
+              ? OUTSIDE
+              : 'url(#qb-hatch)';
         return <path key={id} data-id={id} d={d} fill={fill} stroke={fill} strokeWidth="0.3" />;
       })}
     </g>
   );
 });
 
-export function BiasLegend() {
+export function BiasLegend({ filtered = false }) {
   return (
     <div className="qb-bias-legend" aria-label="Escala: vermelho é esquerda, azul é direita">
       <div className="qb-bias-ramp" />
@@ -197,6 +208,11 @@ export function BiasLegend() {
       <span className="qb-bias-na">
         <i className="qb-swatch is-hatch" /> Menos de 50% dos votos em partidos classificados
       </span>
+      {filtered && (
+        <span className="qb-bias-na">
+          <i className="qb-swatch" style={{ background: OUTSIDE }} /> Fora do porte escolhido
+        </span>
+      )}
     </div>
   );
 }

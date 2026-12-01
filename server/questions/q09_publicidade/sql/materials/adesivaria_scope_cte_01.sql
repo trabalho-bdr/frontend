@@ -6,7 +6,7 @@ WITH scoped AS (
       FROM __SQL_fragment_0__.main.Candidatura c JOIN __SQL_fragment_1__.main.Eleicao e USING(id_eleicao)
       LEFT JOIN __SQL_fragment_2__.main.Partido pt USING(id_partido) LEFT JOIN __SQL_fragment_3__.main.Municipio m USING(id_municipio)
       WHERE e.ano=? AND UPPER(e.cargo)=? AND e.turno=1 AND e.tipo_eleicao NOT ILIKE '%SUPLEMENTAR%'
-       AND c.uf IN ('CE','MA','MS','RJ','RN','RS') AND (?='' OR c.uf=?)
+       AND c.uf IN ('CE','MA','MS','RJ','RN','RS','BR') AND (?='' OR c.uf=?)
        AND (?='' OR UPPER(pt.sigla)=UPPER(?)) AND (?='' OR CAST(c.id_municipio AS VARCHAR)=?)
     ), raw AS (
       SELECT d.id_despesa,d.id_candidatura id,d.categoria,d.valor,__SQL_fragment_4__ tipo

@@ -2,7 +2,7 @@
 -- Público/privado segue Receita_Candidatura.tipo_financiamento, sem reclassificar.
 -- Eleito considera também o 2º turno da mesma candidatura.
 WITH cand AS (
-  SELECT c.id_candidatura, c.id_candidato, c.sequencial, e.ano, e.cd_eleicao
+  SELECT c.id_candidatura, c.id_candidato, c.sequencial, c.id_partido, e.ano, e.cd_eleicao
   FROM Candidatura c
   JOIN Eleicao e USING (id_eleicao)
   WHERE e.turno = 1
@@ -10,6 +10,7 @@ WITH cand AS (
     AND c.id_cargo = $cargo
     AND ($uf = '' OR c.uf = $uf)
     AND ($ano = 0 OR e.ano = $ano)
+    AND ($partido = '' OR c.id_partido = $partido)
 ),
 fin AS (
   SELECT
@@ -34,6 +35,7 @@ eleito AS (
 base AS (
   SELECT
     cand.ano,
+    cand.id_partido,
     COALESCE(el.eleito, FALSE) AS eleito,
     r.votos,
     COALESCE(fin.pub, 0) AS pub,

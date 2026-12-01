@@ -3,11 +3,14 @@ import {
   ResponsiveContainer,
   BarChart,
   Bar,
+  LineChart,
+  Line,
   XAxis,
   YAxis,
   CartesianGrid,
   Tooltip,
   LabelList,
+  ReferenceLine,
 } from 'recharts';
 import SearchSelect from '../catalog/SearchSelect.jsx';
 import { readContext } from '../data/investigationContext.js';
@@ -16,6 +19,7 @@ import {
   loadTowns,
   loadOrientation,
   orientationKey,
+  sizeBiasKey,
 } from '../features/questions/brasil/api.js';
 import useQuery from '../features/questions/brasil/useQuery.js';
 import { AXES, axisOf, pct, num } from '../features/questions/brasil/format.js';
@@ -35,29 +39,46 @@ import './question-brasil.css';
 function initialScope() {
   const ctx = readContext();
   const cargo = CARGO_IDS[String(ctx.cargo || '').toUpperCase()] || 13;
-  return { cargo, regiao: '', uf: '', municipio: '' };
+  return { cargo, regiao: '', uf: '', municipio: '', porte: '' };
 }
 
-export default function QuestionSevenShell() {
+// Porte em ordem crescente: rampa de um tom, do claro (pequeno) ao escuro (metrópole).
+const SIZE_COLORS = {
+  pequeno: '#c99a3e',
+  medio: '#b0602f',
+  grande: '#7d2f3c',
+  metropole: '#2e2a4a',
+};
+
+export default function QuestionSevenShell({ standalone = false }) {
   const [scope, setScope] = useState(initialScope);
   const options = useQuery(loadOptions, 'opcoes');
   const towns = useQuery(loadTowns, scope.uf);
   const result = useQuery(loadOrientation, orientationKey(scope));
-  const change = (patch) => setScope((s) => ({ ...s, ...patch }));
+  const sizes = useQuery(loadOrientation, scope.municipio ? '' : sizeBiasKey(scope));
+  // Escolher um município específico desliga o filtro de porte.
+  const change = (patch) =>
+    setScope((s) => ({ ...s, ...patch, ...(patch.municipio ? { porte: '' } : {}) }));
   const estados = (options.data?.estados || []).filter(
     (e) => !scope.regiao || e.regiao === scope.regiao,
   );
-  const placeName = scope.municipio
+  const portes = options.data?.portes || [];
+  const porteName = portes.find((p) => p.id === scope.porte)?.nome;
+  const baseName = scope.municipio
     ? towns.data?.find((t) => t.id === scope.municipio)?.nome
     : scope.uf
       ? options.data?.estados.find((e) => e.uf === scope.uf)?.nome
       : scope.regiao || 'Brasil';
+  const placeName =
+    porteName && !scope.municipio ? `${baseName} (${porteName.toLowerCase()})` : baseName;
 
   return (
     <div className="qb-shell">
       <HatchDefs />
       <header className="qb-head">
-        <span>ARQUIVO DA DEMOCRACIA / INVESTIGAÇÃO 07</span>
+        <span>
+          {standalone ? 'ARQUIVO DA DEMOCRACIA / VIÉS POLÍTICO' : 'ARQUIVO DA DEMOCRACIA / INVESTIGAÇÃO 07'}
+        </span>
         <h1>Viés político</h1>
         <p>
           Como a orientação político-partidária dos municípios e regiões varia ou se mantém ao longo
@@ -120,6 +141,21 @@ export default function QuestionSevenShell() {
               />
             </div>
           )}
+          <label>
+            Porte do município
+            <select
+              value={scope.porte}
+              disabled={Boolean(scope.municipio)}
+              onChange={(e) => change({ porte: e.target.value })}
+            >
+              <option value="">Todos os portes</option>
+              {portes.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.nome}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
       </section>
 
@@ -135,7 +171,118 @@ export default function QuestionSevenShell() {
           />
         )}
       </Status>
+
+      {!scope.municipio && (
+        <Block
+          kicker={`${options.data?.cargos?.find((c) => c.id === scope.cargo)?.nome || ''} · ${baseName} · por porte`}
+          title="Cidades pequenas e grandes votam diferente?"
+          lead="Índice de viés médio dos votos em cada porte de município, eleição a eleição. Mais para baixo, mais votos em partidos de esquerda; mais para cima, em partidos de direita."
+        >
+          <Status result={sizes} label="o viés por porte">
+            {(data) => <SizeBias data={data} />}
+          </Status>
+        </Block>
+      )}
     </div>
+  );
+}
+
+export function SizeBias({ data }) {
+  const anos = [...new Set(data.linhas.map((l) => l.ano))].sort((a, b) => a - b);
+  if (!anos.length) return <p className="qb-state">Sem votos classificados neste recorte.</p>;
+  const portes = data.portes.filter((p) => data.linhas.some((l) => l.porte === p.id));
+  const rows = anos.map((ano) => ({
+    ano,
+    ...Object.fromEntries(
+      data.linhas.filter((l) => l.ano === ano).map((l) => [l.porte, l.indice]),
+    ),
+  }));
+  const values = data.linhas.map((l) => l.indice).filter((v) => v != null);
+  const lo = Math.max(-1, Math.floor((Math.min(...values) - 0.1) * 10) / 10);
+  const hi = Math.min(1, Math.ceil((Math.max(...values, 0) + 0.1) * 10) / 10);
+  const first = rows[0],
+    last = rows[rows.length - 1];
+  const moved = portes
+    .map((p) => ({ p, d: (last[p.id] ?? 0) - (first[p.id] ?? 0) }))
+    .sort((a, b) => Math.abs(b.d) - Math.abs(a.d))[0];
+  const signed = (v) =>
+    v == null
+      ? '—'
+      : (v > 0 ? '+' : v < 0 ? '−' : '') +
+        Math.abs(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const endLabel = (p) => (props) =>
+    props.index === rows.length - 1 && props.value != null ? (
+      <text x={props.x + 8} y={props.y + 4} fill="#2b2924" fontSize={12}>
+        {p.nome.replace(' habitantes', '')}
+      </text>
+    ) : null;
+
+  return (
+    <>
+      <ul className="qb-legend">
+        {portes.map((p) => (
+          <li key={p.id}>
+            <i className="qb-swatch" style={{ background: SIZE_COLORS[p.id] }} /> {p.nome}
+          </li>
+        ))}
+      </ul>
+      <div
+        className="qb-chart"
+        role="img"
+        aria-label={`Índice de viés por porte de município, de ${first.ano} a ${last.ano}`}
+      >
+        <ResponsiveContainer width="100%" height={320}>
+          <LineChart data={rows} margin={{ top: 12, right: 150, left: -4, bottom: 0 }}>
+            <CartesianGrid vertical={false} stroke="#e4dccd" />
+            <XAxis
+              dataKey="ano"
+              tickLine={false}
+              axisLine={{ stroke: '#988e7b' }}
+              tick={{ fill: '#4d463b', fontSize: 12 }}
+            />
+            <YAxis
+              domain={[lo, hi]}
+              tickFormatter={signed}
+              tickLine={false}
+              axisLine={false}
+              tick={{ fill: '#70634e', fontSize: 12 }}
+              width={52}
+            />
+            {lo < 0 && hi > 0 && <ReferenceLine y={0} stroke="#988e7b" strokeDasharray="3 3" />}
+            <Tooltip
+              formatter={(v, k) => [signed(v), portes.find((p) => p.id === k)?.nome || k]}
+              labelFormatter={(l) => 'Eleição de ' + l}
+              contentStyle={{ background: '#fffdf8', border: '1px solid #d8ceba', fontSize: 13 }}
+            />
+            {portes.map((p) => (
+              <Line
+                key={p.id}
+                dataKey={p.id}
+                stroke={SIZE_COLORS[p.id]}
+                strokeWidth={2}
+                dot={{ r: 4, fill: SIZE_COLORS[p.id], stroke: '#fffdf8', strokeWidth: 2 }}
+                connectNulls
+                isAnimationActive={false}
+              >
+                <LabelList content={endLabel(p)} />
+              </Line>
+            ))}
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+      {moved && (
+        <p className="qb-note">
+          Maior mudança: <b>{moved.p.nome.toLowerCase()}</b>, de {signed(first[moved.p.id])} em{' '}
+          {first.ano} para {signed(last[moved.p.id])} em {last.ano} (
+          {moved.d > 0 ? 'para a direita' : 'para a esquerda'}).
+        </p>
+      )}
+      <DataTable
+        caption="Índice de viés por porte"
+        head={['Ano', ...portes.map((p) => p.nome)]}
+        rows={rows.map((r) => [r.ano, ...portes.map((p) => signed(r[p.id]))])}
+      />
+    </>
   );
 }
 

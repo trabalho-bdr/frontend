@@ -71,6 +71,31 @@ def _municipio(value):
     return value or ""
 
 
+PORTES = (
+    ("pequeno", "Até 20 mil habitantes"),
+    ("medio", "20 mil a 100 mil"),
+    ("grande", "100 mil a 500 mil"),
+    ("metropole", "Mais de 500 mil"),
+)
+
+
+def _porte(value):
+    if value and value not in dict(PORTES):
+        raise HTTPException(400, "Porte inválido")
+    return value or ""
+
+
+@lru_cache(maxsize=1)
+def _partidos():
+    return {r["id_partido"]: r["sigla"] for r in rows("SELECT id_partido, sigla FROM Partido")}
+
+
+def _partido(value):
+    if value and value not in _partidos():
+        raise HTTPException(400, "Partido inválido")
+    return value or ""
+
+
 # ---------- opções ----------
 @router.get("/opcoes")
 def opcoes():
@@ -96,7 +121,12 @@ def opcoes():
         {"id": k, "nome": v, "anos_orientacao": o.get(k, []), "anos_financiamento": f.get(k, [])}
         for k, v in CARGOS.items()
     ]
-    return {"regioes": list(REGIOES), "estados": estados, "cargos": cargos}
+    return {
+        "regioes": list(REGIOES),
+        "estados": estados,
+        "cargos": cargos,
+        "portes": [{"id": k, "nome": v} for k, v in PORTES],
+    }
 
 
 @router.get("/municipios")
@@ -140,8 +170,11 @@ def _lider(shares):
 
 
 @router.get("/orientacao")
-def orientacao(cargo: int = 13, regiao: str = "", uf: str = "", municipio: str = ""):
+def orientacao(
+    cargo: int = 13, regiao: str = "", uf: str = "", municipio: str = "", porte: str = ""
+):
     cargo, regiao, uf, municipio = _cargo(cargo), _regiao(regiao), _uf(uf), _municipio(municipio)
+    porte = "" if municipio else _porte(porte)
     ids, eixos, herdados = _mapa_eixos()
     p = {
         "ids": ids,
@@ -150,6 +183,7 @@ def orientacao(cargo: int = 13, regiao: str = "", uf: str = "", municipio: str =
         "regiao": regiao,
         "uf": uf,
         "municipio": municipio,
+        "porte": porte,
     }
 
     serie_rows = rows(
@@ -232,6 +266,7 @@ def orientacao(cargo: int = 13, regiao: str = "", uf: str = "", municipio: str =
             "regiao": regiao,
             "uf": uf,
             "municipio": municipio,
+            "porte": porte,
         },
         "eixos": [*EIXOS, SEM],
         "serie": serie,
@@ -250,10 +285,59 @@ PESO_EIXO = """CASE eixo WHEN 'ESQUERDA' THEN -1 WHEN 'CENTRO-ESQUERDA' THEN -0.
   WHEN 'CENTRO' THEN 0 WHEN 'CENTRO-DIREITA' THEN 0.5 WHEN 'DIREITA' THEN 1 END"""
 
 
+INDICE_SQL = f"""ROUND(SUM(votos * {PESO_EIXO})
+  / NULLIF(SUM(votos) FILTER (WHERE eixo <> '{SEM}'), 0), 3)"""
+
+
+@router.get("/orientacao/porte")
+def orientacao_porte(cargo: int = 13, regiao: str = "", uf: str = ""):
+    """Índice de viés (−1 … +1) por porte do município em cada eleição."""
+    cargo, regiao, uf = _cargo(cargo), _regiao(regiao), _uf(uf)
+    ids, eixos, _ = _mapa_eixos()
+    data = rows(
+        query_sql(
+            ORIENT,
+            consulta=f"""SELECT ano, porte, {INDICE_SQL} AS indice,
+              COUNT(DISTINCT id_municipio) AS municipios, SUM(votos)::BIGINT AS votos
+              FROM base WHERE porte IS NOT NULL GROUP BY ALL ORDER BY ano""",
+        ),
+        {"ids": ids, "eixos": eixos, "cargo": cargo, "regiao": regiao, "uf": uf,
+         "municipio": "", "porte": ""},
+    )
+    return {"portes": [{"id": k, "nome": v} for k, v in PORTES], "linhas": data}
+
+
+@router.get("/orientacao/estados")
+def orientacao_estados(cargo: int = 13, ano: int = 2024, porte: str = ""):
+    """Índice de viés e divisão dos votos por eixo em cada UF, numa eleição."""
+    cargo, porte = _cargo(cargo), _porte(porte)
+    if not 2000 <= ano <= 2030:
+        raise HTTPException(400, "Ano inválido")
+    ids, eixos, _ = _mapa_eixos()
+    shares = ", ".join(
+        f"ROUND(SUM(votos) FILTER (WHERE eixo = '{e}') / SUM(votos), 3) AS \"{e}\""
+        for e in [*EIXOS, SEM]
+    )
+    data = rows(
+        query_sql(
+            ORIENT,
+            consulta=f"""SELECT uf, {INDICE_SQL} AS indice,
+              ROUND(SUM(votos) FILTER (WHERE eixo <> '{SEM}') / SUM(votos), 3) AS cobertura,
+              COUNT(DISTINCT id_municipio) AS municipios, SUM(votos)::BIGINT AS votos, {shares}
+              FROM base WHERE ano = $ano GROUP BY 1 ORDER BY indice""",
+        ),
+        {"ids": ids, "eixos": eixos, "cargo": cargo, "regiao": "", "uf": "",
+         "municipio": "", "porte": porte, "ano": ano},
+    )
+    for r in data:
+        r["participacao"] = {e: r.pop(e) or 0 for e in [*EIXOS, SEM]}
+    return {"ano": ano, "cargo": CARGOS[cargo], "estados": data}
+
+
 @router.get("/orientacao/mapa")
-def orientacao_mapa(cargo: int = 13, ano: int = 2024):
+def orientacao_mapa(cargo: int = 13, ano: int = 2024, porte: str = ""):
     """Índice de viés por município (−1 esquerda … +1 direita) entre votos classificados."""
-    cargo = _cargo(cargo)
+    cargo, porte = _cargo(cargo), _porte(porte)
     if not 2000 <= ano <= 2030:
         raise HTTPException(400, "Ano inválido")
     ids, eixos, _ = _mapa_eixos()
@@ -278,6 +362,7 @@ def orientacao_mapa(cargo: int = 13, ano: int = 2024):
             "regiao": "",
             "uf": "",
             "municipio": "",
+            "porte": porte,
             "ano": ano,
         },
     )
@@ -348,10 +433,13 @@ def mulheres_camaras(ano: int = 2024):
             CAND_F,
             consulta="""SELECT ano, id_municipio AS id, SUM(eleito::INT) AS eleitos,
               SUM((eleito AND mulher)::INT) AS eleitas
-              FROM base GROUP BY ALL HAVING SUM(eleito::INT) > 0""",
+              FROM base GROUP BY ALL""",
         ),
         {"cargo": 13, "ano": 0},
     )
+    # Candidaturas registradas, mas nenhum resultado (eleito/não eleito) na base.
+    sem_resultado = [r["id"] for r in por_mun if r["ano"] == ano and not r["eleitos"]]
+    por_mun = [r for r in por_mun if r["eleitos"]]
     anos = sorted({r["ano"] for r in por_mun})
     if ano not in anos:
         raise HTTPException(400, "Ano sem eleição municipal")
@@ -368,6 +456,22 @@ def mulheres_camaras(ano: int = 2024):
         r["id"]: r
         for r in rows("SELECT id_municipio AS id, nome, uf FROM Municipio")
     }
+    # Por que um município fica sem dado neste ano.
+    com_dado = {r["id"] for r in atual}
+    faltantes = set(sem_resultado)
+
+    def motivo(mid):
+        if mid == "5300108":
+            return "df"
+        if mid == "2605459":
+            return "distrito"
+        return "sem_resultado" if mid in faltantes else "sem_eleicao"
+
+    sem_dado = [
+        {"id": mid, "nome": n["nome"], "uf": n["uf"], "motivo": motivo(mid)}
+        for mid, n in sorted(nomes.items())
+        if mid not in com_dado
+    ]
     return {
         "ano": ano,
         "serie": serie,
@@ -376,6 +480,7 @@ def mulheres_camaras(ano: int = 2024):
         "ufs": [nomes.get(r["id"], {}).get("uf") for r in atual],
         "eleitas": [r["eleitas"] for r in atual],
         "eleitos": [r["eleitos"] for r in atual],
+        "sem_dado": sem_dado,
     }
 
 
@@ -421,11 +526,11 @@ FAIXA_SQL = """CASE
 
 
 @router.get("/financiamento")
-def financiamento(ano: int = 2024, cargo: int = 13, uf: str = ""):
-    cargo, uf = _cargo(cargo), _uf(uf)
+def financiamento(ano: int = 2024, cargo: int = 13, uf: str = "", partido: str = ""):
+    cargo, uf, partido = _cargo(cargo), _uf(uf), _partido(partido)
     if not 2000 <= ano <= 2030:
         raise HTTPException(400, "Ano inválido")
-    p = {"cargo": cargo, "uf": uf, "ano": ano}
+    p = {"cargo": cargo, "uf": uf, "ano": ano, "partido": partido}
 
     faixa_rows = rows(
         query_sql(
@@ -470,7 +575,12 @@ def financiamento(ano: int = 2024, cargo: int = 13, uf: str = ""):
     total = sum(f["candidaturas"] for f in faixas)
     eleitos = sum(f["eleitos"] for f in faixas)
     return {
-        "escopo": {"ano": ano, "cargo": CARGOS[cargo], "uf": uf},
+        "escopo": {
+            "ano": ano,
+            "cargo": CARGOS[cargo],
+            "uf": uf,
+            "partido": _partidos().get(partido, ""),
+        },
         "resumo": {
             "candidaturas": total,
             "eleitos": eleitos,
@@ -487,14 +597,38 @@ def financiamento(ano: int = 2024, cargo: int = 13, uf: str = ""):
 
 
 @router.get("/financiamento/serie")
-def financiamento_serie(cargo: int = 13, uf: str = ""):
+def financiamento_serie(cargo: int = 13, uf: str = "", partido: str = ""):
     """Parcela pública do dinheiro de eleitos e não eleitos em todas as eleições do cargo."""
-    cargo, uf = _cargo(cargo), _uf(uf)
+    cargo, uf, partido = _cargo(cargo), _uf(uf), _partido(partido)
     return rows(
         query_sql(
             FIN,
             consulta="""SELECT ano, eleito, SUM(pub) AS publico, SUM(pri) AS privado,
               SUM(ni) AS nao_informado FROM base GROUP BY ALL ORDER BY ano, eleito DESC""",
         ),
-        {"cargo": cargo, "uf": uf, "ano": 0},
+        {"cargo": cargo, "uf": uf, "ano": 0, "partido": partido},
     )
+
+
+@router.get("/financiamento/partidos")
+def financiamento_partidos(ano: int = 2024, cargo: int = 13, uf: str = ""):
+    """Por partido: parcela pública do dinheiro declarado e taxa de eleição."""
+    cargo, uf = _cargo(cargo), _uf(uf)
+    if not 2000 <= ano <= 2030:
+        raise HTTPException(400, "Ano inválido")
+    data = rows(
+        query_sql(
+            FIN,
+            consulta="""SELECT id_partido, COUNT(*) AS candidaturas, SUM(eleito::INT) AS eleitos,
+              SUM(pub) AS publico, SUM(pri) AS privado
+              FROM base GROUP BY 1 ORDER BY candidaturas DESC""",
+        ),
+        {"cargo": cargo, "uf": uf, "ano": ano, "partido": ""},
+    )
+    siglas = _partidos()
+    for r in data:
+        r["sigla"] = siglas.get(r["id_partido"], r["id_partido"])
+        dinheiro = (r["publico"] or 0) + (r["privado"] or 0)
+        r["parcela_publica"] = (r["publico"] or 0) / dinheiro if dinheiro else None
+        r["taxa_eleicao"] = r["eleitos"] / r["candidaturas"] if r["candidaturas"] else None
+    return {"ano": ano, "cargo": CARGOS[cargo], "partidos": data}

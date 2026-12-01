@@ -41,7 +41,7 @@ def _fontes(consultar):
 
 
 def _filtros_candidaturas(ano, cargo, uf, id_candidatura=None, id_municipio=None):
-    where = "e.ano=? AND upper(strip_accents(trim(e.cargo)))=? AND c.uf IN ('CE','MA','MS','RJ','RN','RS')"
+    where = "e.ano=? AND upper(strip_accents(trim(e.cargo)))=? AND c.uf IN ('CE','MA','MS','RJ','RN','RS','BR')"
     params = [ano, _codigo(cargo)]
     if uf:
         where += " AND c.uf=?"

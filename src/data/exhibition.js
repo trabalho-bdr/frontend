@@ -35,6 +35,13 @@ export const themes = [
     places: [['arquivo', 'Fichário']],
   },
   {
+    id: 'vies',
+    title: 'Viés político',
+    description: 'Esquerda e direita nos estados e municípios ao longo do tempo.',
+    page: 'vies',
+    places: [['vies', 'Viés político']],
+  },
+  {
     id: 'mulheres',
     title: 'Mulheres',
     description: 'Eleitorado feminino ao longo das eleições.',
