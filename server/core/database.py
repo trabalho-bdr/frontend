@@ -29,9 +29,15 @@ def _open():
 
         # Start locally, then attach only the verified v4 database read-only.
         # Workspace auto-attachment can fail on unrelated/stale database aliases.
-        target = os.getenv("MOTHERDUCK_DATABASE", "md:pipeline_bdr_der_completo_v4")
-        if target != "md:pipeline_bdr_der_completo_v4":
-            raise RuntimeError("MOTHERDUCK_DATABASE deve apontar para pipeline_bdr_der_completo_v4")
+        target = os.getenv("MOTHERDUCK_SHARE_URL") or os.getenv(
+            "MOTHERDUCK_DATABASE", "md:pipeline_bdr_der_completo_v4"
+        )
+        allowed = {
+            "md:pipeline_bdr_der_completo_v4",
+            "md:_share/pipeline_bdr_der_completo_v4/bf65c39e-2763-44aa-9158-e5fa3556c9b2",
+        }
+        if target not in allowed:
+            raise RuntimeError("A origem MotherDuck deve ser o banco v4 configurado")
         con = duckdb.connect(target + "?attach_mode=single", read_only=True)
         _con = con
         return con

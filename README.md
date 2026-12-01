@@ -20,7 +20,7 @@ npm run dev
 
 Abra http://127.0.0.1:5173. O Vite encaminha `/api` para `127.0.0.1:8000`.
 
-Configure `server/.env` a partir de `server/.env.example`: `MOTHERDUCK_TOKEN` e, opcionalmente, `MOTHERDUCK_DATABASE=md:pipeline_bdr_der_completo_v4`. Credenciais ficam somente no servidor. A conexão abre exclusivamente a v4 em modo somente leitura. Não há substituição silenciosa de resultados por amostras quando a API falha.
+Configure `server/.env` a partir de `server/.env.example`: `MOTHERDUCK_TOKEN` e `MOTHERDUCK_SHARE_URL` para o compartilhamento v4. A URL do compartilhamento tem prioridade sobre `MOTHERDUCK_DATABASE`. Credenciais ficam somente no servidor. A conexão abre exclusivamente a v4 em modo somente leitura. Não há substituição silenciosa de resultados por amostras quando a API falha.
 
 ## Organização
 
