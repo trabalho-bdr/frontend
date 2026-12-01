@@ -13,6 +13,7 @@ WITH scoped AS (
     AND e.ano = $ano
     AND e.tipo_eleicao ILIKE '%ordin%'
     AND ($uf = '' OR c.uf = $uf)
+    AND ($municipio = '' OR c.id_municipio = $municipio)
 ),
 people AS (
   SELECT id_candidato, sequencial,

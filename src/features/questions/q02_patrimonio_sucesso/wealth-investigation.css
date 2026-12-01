@@ -203,3 +203,234 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ── Ranking de candidatos ── */
+
+.vj-page .wj-rank-cards {
+  margin-bottom: 18px;
+}
+
+.vj-page .wj-cases {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+
+.vj-page .wj-cases li {
+  display: grid;
+  gap: 2px;
+}
+
+.vj-page .wj-cases small {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--vj-muted);
+}
+
+.vj-page .wj-cases strong {
+  font-family: var(--vj-display);
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.vj-page .wj-cases span {
+  font-size: 13.5px;
+  color: var(--vj-muted);
+}
+
+.vj-page .wj-rank-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--vj-rule);
+}
+
+.vj-page .wj-search {
+  display: grid;
+  gap: 4px;
+  flex: 1 1 240px;
+}
+
+.vj-page .wj-search input {
+  padding: 9px 12px;
+  border: 1px solid var(--vj-rule);
+  border-radius: 8px;
+  background: var(--vj-cream);
+  font: inherit;
+}
+
+.vj-page .wj-rank-count {
+  margin: 12px 0;
+}
+
+.vj-page .wj-rank-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.vj-page .wj-rank-row {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1.3fr) minmax(170px, 1.2fr) 220px;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 10px 14px;
+  background: var(--vj-sheet);
+  border: 1px solid var(--vj-rule);
+  border-left: 5px solid #d8cdb2;
+  border-radius: 10px;
+}
+
+.vj-page .wj-rank-row.is-won {
+  background: #fdf6dc;
+  border-left-color: var(--vj-gold);
+}
+
+.vj-page .wj-rank-pos {
+  font-family: var(--vj-display);
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--vj-blue);
+}
+
+.vj-page .wj-rank-who {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.vj-page .wj-rank-who strong {
+  font-family: var(--vj-display);
+  font-size: 20px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.vj-page .wj-rank-who > span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--vj-muted);
+}
+
+.vj-page .wj-rank-wealth {
+  display: grid;
+  gap: 4px;
+}
+
+.vj-page .wj-rank-wealth b {
+  font-size: 15px;
+}
+
+.vj-page .wj-rank-wealth em {
+  font-size: 13px;
+  color: var(--vj-muted);
+}
+
+.vj-page .wj-rank-bar {
+  display: block;
+  height: 8px;
+  border-radius: 999px;
+  background: #e8dfc8;
+  overflow: hidden;
+}
+
+.vj-page .wj-rank-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--vj-blue);
+}
+
+.vj-page .wj-rank-row.is-won .wj-rank-bar i {
+  background: var(--vj-green);
+}
+
+.vj-page .wj-rank-result {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+}
+
+.vj-page .wj-rank-result small {
+  font-size: 12px;
+  color: var(--vj-muted);
+}
+
+.vj-page .wj-chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  background: #ece5d2;
+  color: var(--vj-muted);
+}
+
+.vj-page .wj-chip.is-won {
+  background: var(--vj-green);
+  color: #fff;
+}
+
+.vj-page .wj-chip.is-alt {
+  background: #f6e7b0;
+  color: #6b5200;
+}
+
+.vj-page .wj-rank-list.is-loading {
+  opacity: 0.55;
+  transition: opacity 0.15s ease;
+}
+
+.vj-page .wj-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--vj-rule);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.vj-page .wj-pager button {
+  padding: 9px 16px;
+  border: 1px solid var(--vj-rule);
+  border-radius: 999px;
+  background: var(--vj-sheet);
+  font-weight: 700;
+}
+
+.vj-page .wj-pager button:not(:disabled):hover {
+  background: var(--vj-gold);
+  border-color: var(--vj-ink);
+}
+
+.vj-page .wj-pager button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.vj-page .wj-town {
+  min-width: min(100%, 260px);
+}
+
+@media (max-width: 720px) {
+  .vj-page .wj-rank-row {
+    grid-template-columns: 44px minmax(0, 1fr);
+  }
+
+  .vj-page .wj-rank-wealth,
+  .vj-page .wj-rank-result {
+    grid-column: 2;
+  }
+}
