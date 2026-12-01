@@ -39,10 +39,14 @@ def calculate(f, context, excluir_zero=False):
     # consulta seguinte com um erro de sintaxe. Sem cortes, toda candidatura
     # positiva (nenhuma, neste caso) cai na última faixa por padrão.
     if n_positivos:
+        quantis = "[" + ", ".join(repr(i / bins) for i in range(1, bins)) + "]"
         corte_sql = base + query_sql(
-            "questions/q02_patrimonio_sucesso/sql/service_calculate_corte.sql"
+            "questions/q02_patrimonio_sucesso/sql/service_calculate_corte.sql",
+            fragment_0=quantis,
         )
-        cortes = [read(corte_sql, params + [i / bins])[0]["corte"] for i in range(1, bins)]
+        # Uma única consulta devolve todos os cortes (antes eram bins-1 consultas
+        # em série, cada uma relendo a base).
+        cortes = read(corte_sql, params)[0]["cortes"]
     else:
         cortes = []
 

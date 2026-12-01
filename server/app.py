@@ -557,3 +557,7 @@ app.include_router(pesquisa_router)
 from local_brasil.router import router as local_brasil_router
 
 app.include_router(local_brasil_router)
+
+from local_brasil.patrimonio import router as patrimonio_router
+
+app.include_router(patrimonio_router)

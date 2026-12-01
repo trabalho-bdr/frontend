@@ -42,6 +42,7 @@ import {
 } from '../components/exhibition/Story.jsx';
 import QuestionOneShell from './QuestionOneShell.jsx';
 import QuestionNineShell from './QuestionNineShell.jsx';
+import QuestionTwoShell from './QuestionTwoShell.jsx';
 import QuestionSevenShell from './QuestionSevenShell.jsx';
 import QuestionEightShell from './QuestionEightShell.jsx';
 import ElectoralHero from '../features/questions/q10_trajetorias/ElectoralHero.jsx';
@@ -118,7 +119,7 @@ export default function ResearchPage({ question, onGo, embedded = false }) {
       </section>
     );
   if (q === 5) return <VotosLegenda onGo={onGo} embedded={embedded} />;
-  if (q === 7 || q === 8)
+  if (q === 2 || q === 7 || q === 8)
     return (
       <section className="research-detail">
         {!embedded && (
@@ -126,7 +127,13 @@ export default function ResearchPage({ question, onGo, embedded = false }) {
             ← As dez perguntas
           </button>
         )}
-        {q === 7 ? <QuestionSevenShell /> : <QuestionEightShell />}
+        {q === 2 ? (
+          <QuestionTwoShell onGo={onGo} />
+        ) : q === 7 ? (
+          <QuestionSevenShell />
+        ) : (
+          <QuestionEightShell />
+        )}
       </section>
     );
   return <Question key={q} q={q} definition={definition} onGo={onGo} embedded={embedded} />;
