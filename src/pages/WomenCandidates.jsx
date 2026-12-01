@@ -3,6 +3,8 @@ import {
   ResponsiveContainer,
   LineChart,
   Line,
+  BarChart,
+  Bar,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -10,7 +12,11 @@ import {
   ReferenceLine,
 } from 'recharts';
 import { request } from '../data/client.js';
+import { scaleLinear } from 'd3-scale';
 import useQuery from '../features/questions/brasil/useQuery.js';
+import useStateShapes from '../features/questions/brasil/useStateShapes.js';
+import { loadOptions } from '../features/questions/brasil/api.js';
+import { yearsOf, cargosOf, fitYearCargo } from '../features/questions/brasil/scope.js';
 import useMunicipalShapes, {
   MAP_W,
   MAP_H,
@@ -37,6 +43,7 @@ const CARGOS = [
   { id: 6, nome: 'Deputado Federal', proporcional: true },
   { id: 5, nome: 'Senador' },
   { id: 3, nome: 'Governador' },
+  { id: 1, nome: 'Presidente' },
 ];
 const load = (key, options) => request(key, { ...options, timeout: 30000 });
 const axisTick = { fill: '#70634e', fontSize: 12 };
@@ -44,6 +51,34 @@ const tooltipStyle = { background: '#fffdf8', border: '1px solid #d8ceba', fontS
 
 export default function WomenCandidates() {
   const [cargo, setCargo] = useState(13);
+  const [ano, setAno] = useState(2024);
+  const options = useQuery(loadOptions, 'opcoes');
+  // Ordem eleição → cargo: o cargo só oferece o que foi disputado no ano escolhido.
+  const cargos = useMemo(
+    () =>
+      CARGOS.map((c) => ({
+        ...c,
+        anos: options.data?.cargos.find((o) => o.id === c.id)?.anos_orientacao || [],
+      })).filter((c) => c.anos.length),
+    [options.data],
+  );
+  const anos = yearsOf(cargos, 'anos');
+  const cargosAno = cargosOf(cargos, 'anos', ano);
+  const fitted = cargos.length ? fitYearCargo(cargos, 'anos', ano, cargo) : { ano, cargo };
+  useEffect(() => {
+    if (fitted.ano !== ano) setAno(fitted.ano);
+    if (fitted.cargo !== cargo) setCargo(fitted.cargo);
+  }, [fitted.ano, fitted.cargo, ano, cargo]);
+  const pickYear = (value) => {
+    const next = fitYearCargo(cargos, 'anos', value, cargo);
+    setAno(next.ano);
+    setCargo(next.cargo);
+  };
+  const reset = () => {
+    const next = fitYearCargo(cargos, 'anos', 2024, 13);
+    setAno(next.ano);
+    setCargo(next.cargo);
+  };
   const rep = useQuery(load, '/brasil/mulheres/representacao?cargo=' + cargo);
   const info = CARGOS.find((c) => c.id === cargo);
 
@@ -51,12 +86,26 @@ export default function WomenCandidates() {
     <>
       <HatchDefs />
       <h2 className="qb-section">Candidatas e eleitas</h2>
-      <section className="qb-filters" aria-label="Cargo">
+      <section className="qb-filters" aria-label="Eleição e cargo">
+        <div className="qb-filters-head">
+          <h2>Filtros</h2>
+          <button type="button" className="qb-link" onClick={reset}>
+            Limpar filtros
+          </button>
+        </div>
         <div>
+          <label>
+            Eleição
+            <select value={ano} onChange={(e) => pickYear(Number(e.target.value))}>
+              {(anos.length ? anos : [ano]).map((a) => (
+                <option key={a}>{a}</option>
+              ))}
+            </select>
+          </label>
           <label>
             Cargo
             <select value={cargo} onChange={(e) => setCargo(Number(e.target.value))}>
-              {CARGOS.map((c) => (
+              {(cargosAno.length ? cargosAno : CARGOS.filter((c) => c.id === cargo)).map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.nome}
                 </option>
@@ -68,7 +117,7 @@ export default function WomenCandidates() {
       <Status result={rep} label="as candidaturas">
         {(data) => (
           <>
-            <Representation data={data} cargo={info} />
+            <Representation data={data} cargo={info} ano={ano} />
             <Campaign cargo={cargo} anos={data.anos.map((r) => r.ano)} />
           </>
         )}
@@ -79,8 +128,7 @@ export default function WomenCandidates() {
           'Gênero declarado no registro da candidatura (Candidato.genero). Candidaturas sem gênero informado ficam de fora.',
           'Candidaturas do 1º turno de eleições ordinárias com resultado registrado; eleita inclui quem venceu no 2º turno.',
           'A cota exige ao menos 30% de candidaturas de cada gênero nas eleições proporcionais (vereador e deputados); ela não vale para prefeito, senador e governador.',
-          'Candidaturas com até 10 votos são um padrão estudado em pesquisas sobre candidaturas fictícias, mas o dado sozinho não prova nenhum caso.',
-          'Financiamento: valores nominais declarados; parte pública segundo Receita_Candidatura.tipo_financiamento.',
+          'Financiamento: soma de todo o dinheiro declarado pelas candidaturas (Receita_Candidatura), em valores nominais. “Proporcional” compara a parcela das candidaturas que são de mulheres com a parcela do dinheiro que elas receberam.',
         ]}
       />
     </>
@@ -88,15 +136,19 @@ export default function WomenCandidates() {
 }
 
 /* 1 e 2 — Eleitorado, candidatas e eleitas */
-function Representation({ data, cargo }) {
+function Representation({ data, cargo, ano }) {
   const rows = data.anos.map((r) => ({
     ...r,
     pEleitorado: r.eleitoras * 100,
     pCandidatas: (r.candidatas / r.candidaturas) * 100,
-    pEleitas: (r.eleitas / (r.eleitos || 1)) * 100,
+    // Sem eleito registrado (ex.: presidente 2006) → sem ponto no gráfico.
+    pEleitas: r.eleitos ? (r.eleitas / r.eleitos) * 100 : null,
   }));
-  const last = rows[rows.length - 1];
+  if (!rows.length) return <p className="qb-state">Sem candidaturas registradas para este cargo.</p>;
+  // Os números do topo mostram a eleição escolhida; o gráfico mostra a série inteira.
+  const last = rows.find((r) => r.ano === ano) || rows[rows.length - 1];
   const first = rows[0];
+  const end = rows[rows.length - 1];
   const plural = cargo.id === 13 ? 'vereadoras' : 'eleitas';
 
   return (
@@ -118,15 +170,24 @@ function Representation({ data, cargo }) {
         </article>
         <article>
           <small>Eleitos em {last.ano}</small>
-          <strong>{pct(last.eleitas / last.eleitos, 0)}</strong>
-          <p>
-            são mulheres ({num(last.eleitas)} {plural} de {num(last.eleitos)}).
-          </p>
+          {last.eleitos ? (
+            <>
+              <strong>{pct(last.eleitas / last.eleitos, 0)}</strong>
+              <p>
+                são mulheres ({num(last.eleitas)} {plural} de {num(last.eleitos)}).
+              </p>
+            </>
+          ) : (
+            <>
+              <strong>—</strong>
+              <p>A base não registra quem foi eleito nesta eleição.</p>
+            </>
+          )}
         </article>
       </section>
 
       <Block
-        kicker={`${cargo.nome} · ${first.ano}–${last.ano}`}
+        kicker={`${cargo.nome} · ${first.ano}–${end.ano}`}
         title="Mulheres no eleitorado, nas candidaturas e entre eleitos"
         lead={
           cargo.proporcional
@@ -151,7 +212,7 @@ function Representation({ data, cargo }) {
           aria-label={`Em ${last.ano}: mulheres eram ${pct(last.eleitoras)} do eleitorado, ${pct(last.candidatas / last.candidaturas)} das candidaturas e ${pct(last.eleitas / last.eleitos)} dos eleitos`}
         >
           <ResponsiveContainer width="100%" height={340}>
-            <LineChart data={rows} margin={{ top: 12, right: 132, left: -12, bottom: 0 }}>
+            <LineChart data={rows} margin={{ top: 24, right: 132, left: -12, bottom: 0 }}>
               <CartesianGrid vertical={false} stroke="#e4dccd" />
               <XAxis
                 dataKey="ano"
@@ -166,6 +227,12 @@ function Representation({ data, cargo }) {
                 tickLine={false}
                 axisLine={false}
                 tick={axisTick}
+              />
+              <ReferenceLine
+                x={last.ano}
+                stroke="#2b2924"
+                strokeOpacity={0.35}
+                label={{ value: String(last.ano), position: 'top', fill: '#2b2924', fontSize: 11 }}
               />
               {cargo.proporcional && (
                 <ReferenceLine
@@ -221,7 +288,7 @@ function Representation({ data, cargo }) {
             r.ano,
             pct(r.eleitoras, 1),
             pct(r.candidatas / r.candidaturas, 1),
-            pct(r.eleitas / r.eleitos, 1),
+            r.eleitos ? pct(r.eleitas / r.eleitos, 1) : 'sem dado',
             num(r.candidatas),
             num(r.eleitas),
           ])}
@@ -232,24 +299,40 @@ function Representation({ data, cargo }) {
 }
 
 /* 6 — Votos e dinheiro */
-function Campaign({ cargo, anos }) {
-  const [ano, setAno] = useState(anos[anos.length - 1]);
-  useEffect(() => {
-    if (!anos.includes(ano)) setAno(anos[anos.length - 1]);
-  }, [anos.join(','), ano]);
-  const result = useQuery(load, `/brasil/mulheres/campanha?cargo=${cargo}&ano=${ano}`);
+function Campaign({ cargo }) {
   return (
     <Block
-      kicker="Votos e dinheiro"
-      title="Votos e financiamento de mulheres e homens"
-      lead="Cada par compara o valor típico de mulheres e de homens na mesma eleição."
+      kicker="Dinheiro de campanha"
+      title="Financiamento de mulheres e homens"
+      lead="Quanto dinheiro de campanha foi para candidaturas de mulheres e de homens em cada eleição, e quanto isso representa diante do número de candidaturas de cada grupo."
     >
+      <FundingGap initialCargo={cargo} />
+    </Block>
+  );
+}
+
+/* Diferença de financiamento entre mulheres e homens ao longo das eleições */
+const moneyAxis = (v) =>
+  v >= 1e6
+    ? 'R$ ' + (v / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mi'
+    : v >= 1e3
+      ? 'R$ ' + Math.round(v / 1e3).toLocaleString('pt-BR') + ' mil'
+      : 'R$ ' + Math.round(v).toLocaleString('pt-BR');
+
+function FundingGap({ initialCargo }) {
+  const [cargo, setCargo] = useState(initialCargo);
+  useEffect(() => setCargo(initialCargo), [initialCargo]);
+  const result = useQuery(load, '/brasil/mulheres/financiamento?cargo=' + cargo);
+  return (
+    <section aria-label="Financiamento por eleição">
       <div className="qb-map-bar">
         <label>
-          Eleição
-          <select value={ano} onChange={(e) => setAno(Number(e.target.value))}>
-            {[...anos].reverse().map((a) => (
-              <option key={a}>{a}</option>
+          Cargo
+          <select value={cargo} onChange={(e) => setCargo(Number(e.target.value))}>
+            {CARGOS.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.nome}
+              </option>
             ))}
           </select>
         </label>
@@ -262,99 +345,246 @@ function Campaign({ cargo, anos }) {
           </li>
         </ul>
       </div>
-      <Status result={result} label="votos e financiamento">
-        {(data) => <Pairs data={data} />}
+      <Status result={result} label="o financiamento por eleição">
+        {(data) =>
+          data.anos.length ? (
+            <>
+              <div
+                className="qb-chart"
+                role="img"
+                aria-label={`Dinheiro total recebido por mulheres e homens para ${data.cargo}, por eleição`}
+              >
+                <ResponsiveContainer width="100%" height={320}>
+                  <BarChart
+                    data={data.anos}
+                    margin={{ top: 8, right: 8, left: 8, bottom: 0 }}
+                    barGap={2}
+                    barCategoryGap="24%"
+                  >
+                    <CartesianGrid vertical={false} stroke="#e4dccd" />
+                    <XAxis
+                      dataKey="ano"
+                      tickLine={false}
+                      axisLine={{ stroke: '#988e7b' }}
+                      tick={{ ...axisTick, fill: '#4d463b' }}
+                    />
+                    <YAxis
+                      tickFormatter={moneyAxis}
+                      tickLine={false}
+                      axisLine={false}
+                      tick={axisTick}
+                      width={84}
+                    />
+                    <Tooltip
+                      content={<FundingTip />}
+                      cursor={{ fill: 'rgba(112, 99, 78, .08)' }}
+                    />
+                    <Bar
+                      dataKey="total_mulheres"
+                      fill={MULHERES}
+                      radius={[4, 4, 0, 0]}
+                      isAnimationActive={false}
+                    />
+                    <Bar
+                      dataKey="total_homens"
+                      fill={HOMENS}
+                      radius={[4, 4, 0, 0]}
+                      isAnimationActive={false}
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+              <h3 className="qb-prop-title">Proporcional às candidaturas</h3>
+              <ol className="qb-prop" aria-label="Parcela das candidaturas e parcela do dinheiro das mulheres">
+                {data.anos.map((r) => {
+                  const falta = r.parcela_candidaturas - (r.parcela_dinheiro || 0);
+                  return (
+                    <li key={r.ano}>
+                      <b>{r.ano}</b>
+                      <div className="qb-prop-bars" aria-hidden="true">
+                        <span>
+                          <i
+                            className="is-cand"
+                            style={{ width: r.parcela_candidaturas * 100 + '%' }}
+                          />
+                        </span>
+                        <span>
+                          <i style={{ width: (r.parcela_dinheiro || 0) * 100 + '%' }} />
+                        </span>
+                      </div>
+                      <p>
+                        Eram <b>{pct(r.parcela_candidaturas)}</b> das candidaturas e receberam{' '}
+                        <b>{pct(r.parcela_dinheiro)}</b> do dinheiro
+                        {Math.abs(falta) >= 0.01 && (
+                          <em>
+                            {` — ${Math.round(Math.abs(falta) * 100)} ponto${Math.round(Math.abs(falta) * 100) > 1 ? 's' : ''} percentua${Math.round(Math.abs(falta) * 100) > 1 ? 'is' : 'l'} ${falta > 0 ? 'abaixo' : 'acima'} do proporcional`}
+                          </em>
+                        )}
+                        .
+                      </p>
+                    </li>
+                  );
+                })}
+              </ol>
+              <ul className="qb-legend">
+                <li>
+                  <i className="qb-swatch" style={{ background: '#d9b9c7' }} /> Parcela das
+                  candidaturas que são de mulheres
+                </li>
+                <li>
+                  <i className="qb-swatch" style={{ background: MULHERES }} /> Parcela do dinheiro
+                  que foi para mulheres
+                </li>
+              </ul>
+              <p className="qb-note">
+                Barras: soma de todo o dinheiro declarado pelas candidaturas de cada grupo. Valores
+                nominais, sem correção pela inflação.
+              </p>
+            </>
+          ) : (
+            <p className="qb-state">Sem financiamento declarado para este cargo.</p>
+          )
+        }
       </Status>
-    </Block>
+    </section>
   );
 }
 
-function Pairs({ data }) {
-  const m = data.grupos.find((g) => g.mulher),
-    h = data.grupos.find((g) => !g.mulher);
-  if (!m || !h) return <p className="qb-state">Sem candidaturas suficientes nesta eleição.</p>;
-  const totalPub = (m.publico || 0) + (h.publico || 0);
-  const totalCand = m.candidaturas + h.candidaturas;
-  const metrics = [
-    {
-      label: 'Chance de ser eleita(o)',
-      m: m.eleitos / m.candidaturas,
-      h: h.eleitos / h.candidaturas,
-      fmt: (v) => pct(v, 1),
-    },
-    {
-      label: 'Votos de uma candidatura típica (mediana)',
-      m: m.mediana_votos,
-      h: h.mediana_votos,
-      fmt: num,
-    },
-    {
-      label: 'Financiamento de uma candidatura típica (mediana)',
-      m: m.mediana_financiamento,
-      h: h.mediana_financiamento,
-      fmt: money,
-    },
-    {
-      label: 'Candidaturas com até 10 votos',
-      m: m.ate_10_votos / m.candidaturas,
-      h: h.ate_10_votos / h.candidaturas,
-      fmt: (v) => pct(v, 1),
-    },
-  ];
-  const fundShare = totalPub ? (m.publico || 0) / totalPub : null;
+function FundingTip({ active, payload, label }) {
+  if (!active || !payload?.length) return null;
+  const r = payload[0].payload;
   return (
-    <>
-      <ol className="qb-pairs">
-        {metrics.map((x) => {
-          const max = Math.max(x.m || 0, x.h || 0) || 1;
-          return (
-            <li key={x.label}>
-              <span>{x.label}</span>
-              <div>
-                <i style={{ width: ((x.m || 0) / max) * 100 + '%', background: MULHERES }} />
-                <b>{x.fmt(x.m)}</b>
-              </div>
-              <div>
-                <i style={{ width: ((x.h || 0) / max) * 100 + '%', background: HOMENS }} />
-                <b>{x.fmt(x.h)}</b>
-              </div>
-            </li>
-          );
-        })}
-      </ol>
-      {fundShare != null && (
-        <div className="qb-fund">
-          <p>
-            <strong>{pct(fundShare)}</strong> do dinheiro público (fundos eleitoral e partidário)
-            foi para candidatas, que eram <strong>{pct(m.candidaturas / totalCand)}</strong> das
-            candidaturas.
-          </p>
-          <div className="qb-stack" aria-hidden="true">
-            <i style={{ width: fundShare * 100 + '%', background: MULHERES }}>{pct(fundShare)}</i>
-            <i style={{ width: (1 - fundShare) * 100 + '%', background: HOMENS }}>
-              {pct(1 - fundShare)}
-            </i>
-          </div>
-        </div>
-      )}
-    </>
+    <div className="qb-tooltip">
+      <strong>Eleição de {label}</strong>
+      <ul>
+        <li>
+          <i className="qb-swatch" style={{ background: MULHERES }} /> Mulheres
+          <b>{money(r.total_mulheres)}</b>
+        </li>
+        <li>
+          <i className="qb-swatch" style={{ background: HOMENS }} /> Homens
+          <b>{money(r.total_homens)}</b>
+        </li>
+      </ul>
+      <small>
+        {num(r.candidatas)} candidatas ({pct(r.parcela_candidaturas)}) receberam{' '}
+        {pct(r.parcela_dinheiro)} do dinheiro.
+        <br />
+        {num(r.candidatos)} candidatos receberam {pct(1 - (r.parcela_dinheiro || 0))}.
+      </small>
+    </div>
   );
 }
 
 /* 3 — Câmaras sem vereadora (mapa interativo: Brasil → estado) */
 const NO_DATA_REASON = {
-  df: 'O Distrito Federal não tem câmara de vereadores: elege deputados distritais.',
+  df: 'O Distrito Federal não tem prefeito nem câmara de vereadores.',
   distrito: 'Fernando de Noronha é distrito estadual de Pernambuco e não tem eleição municipal.',
   sem_resultado:
-    'Há candidaturas registradas, mas a base não traz o resultado (eleito ou não eleito) desta eleição.',
-  sem_eleicao: 'Não houve eleição de vereador aqui neste ano: o município foi criado depois.',
+    'Os votos de cada candidato não foram carregados na base para este município, então não há como saber quem se elegeu.',
+  sem_eleicao: 'Não houve eleição municipal aqui neste ano: o município foi criado depois.',
+};
+const NO_STATES = new Set();
+const MAP_CARGOS = [
+  { id: 13, nome: 'Vereador', municipal: true },
+  { id: 11, nome: 'Prefeito', municipal: true },
+  { id: 7, nome: 'Deputado Estadual' },
+  { id: 6, nome: 'Deputado Federal' },
+  { id: 5, nome: 'Senador' },
+  { id: 3, nome: 'Governador' },
+];
+const MUNICIPAL_TEXT = {
+  13: {
+    kicker: 'Câmaras municipais',
+    title: 'Câmaras sem vereadora',
+    lead: 'Em cada município, a câmara eleita teve ao menos uma mulher ou só homens? Clique em um estado para ver a lista de municípios sem nenhuma vereadora eleita.',
+    total: 'Câmaras só com homens',
+    none: 'Nenhuma vereadora',
+    some: 'Ao menos uma',
+    list: 'sem vereadora',
+    share: 'Parcela de câmaras só com homens',
+    hover: (eleitas, eleitos) =>
+      (eleitas === 0 ? 'Nenhuma vereadora' : `${eleitas} vereadora${eleitas > 1 ? 's' : ''}`) +
+      ` de ${eleitos} cadeiras.`,
+    count: (eleitas, eleitos) => `0 de ${eleitos}`,
+  },
+  11: {
+    kicker: 'Prefeituras',
+    title: 'Municípios sem prefeita',
+    lead: 'Em cada município, quem se elegeu para a prefeitura foi uma mulher ou um homem? Clique em um estado para ver os municípios.',
+    total: 'Municípios com prefeito homem',
+    none: 'Prefeito homem',
+    some: 'Prefeita eleita',
+    list: 'com prefeito homem',
+    share: 'Parcela de municípios com prefeito homem',
+    hover: (eleitas) => (eleitas === 0 ? 'Elegeu um prefeito homem.' : 'Elegeu uma prefeita.'),
+    count: () => '',
+  },
 };
 
-function Councils() {
+export function Councils() {
+  const [cargo, setCargo] = useState(13);
   const [ano, setAno] = useState(2024);
+  const options = useQuery(loadOptions, 'opcoes');
+  // Anos e cargos que existem na base (só os cargos do mapa), na ordem eleição → cargo.
+  const cargos = useMemo(
+    () =>
+      MAP_CARGOS.map((c) => ({
+        ...c,
+        anos: options.data?.cargos.find((o) => o.id === c.id)?.anos_orientacao || [],
+      })).filter((c) => c.anos.length),
+    [options.data],
+  );
+  const anos = yearsOf(cargos, 'anos');
+  const cargosAno = cargosOf(cargos, 'anos', ano);
+  const fitted = cargos.length ? fitYearCargo(cargos, 'anos', ano, cargo) : { ano, cargo };
+  const ready = !options.data || (fitted.ano === ano && fitted.cargo === cargo);
+  useEffect(() => {
+    if (ready) return;
+    setAno(fitted.ano);
+    setCargo(fitted.cargo);
+  }, [ready, fitted.ano, fitted.cargo]);
+  const pickYear = (value) => {
+    const next = fitYearCargo(cargos, 'anos', value, cargo);
+    setAno(next.ano);
+    setCargo(next.cargo);
+  };
+  const municipal = MAP_CARGOS.find((c) => c.id === cargo)?.municipal;
+  const controls = (
+    <>
+      <label>
+        Eleição
+        <select value={ano} onChange={(e) => pickYear(Number(e.target.value))}>
+          {(anos.length ? anos : [ano]).map((a) => (
+            <option key={a}>{a}</option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Cargo
+        <select value={cargo} onChange={(e) => setCargo(Number(e.target.value))}>
+          {(cargosAno.length ? cargosAno : MAP_CARGOS.filter((c) => c.id === cargo)).map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.nome}
+            </option>
+          ))}
+        </select>
+      </label>
+    </>
+  );
+  if (!ready) return null;
+  return municipal ? (
+    <MunicipalWomen cargo={cargo} ano={ano} controls={controls} />
+  ) : (
+    <StateWomen cargo={cargo} ano={ano} controls={controls} />
+  );
+}
+
+function MunicipalWomen({ cargo, ano, controls }) {
+  const T = MUNICIPAL_TEXT[cargo];
   const [uf, setUf] = useState('');
   const [picked, setPicked] = useState('');
-  const result = useQuery(load, '/brasil/mulheres/camaras?ano=' + ano);
+  const result = useQuery(load, `/brasil/mulheres/camaras?ano=${ano}&cargo=${cargo}`);
   const data = result.data;
   const [hover, setHover] = useState(null);
 
@@ -373,12 +603,21 @@ function Councils() {
     });
     const missing = new Map(data.sem_dado.map((m) => [m.id, m]));
     const ranking = Object.values(states).sort((a, b) => b.sem / b.total - a.sem / a.total);
-    return { index, codeByUf, missing, ranking };
+    const shares = ranking.map((s) => s.sem / s.total);
+    const maxShare = Math.max(0, ...shares);
+    const minShare = shares.length ? Math.min(...shares) : 0;
+    return { index, codeByUf, missing, ranking, maxShare, minShare };
   }, [data]);
 
+  // Brasil: mapa por estado. Estado: municípios daquela UF.
   const visible = useMemo(
-    () => (uf && view ? new Set([view.codeByUf[uf]]) : null),
+    () => (uf && view ? new Set([view.codeByUf[uf]]) : NO_STATES),
     [uf, view],
+  );
+  const options = useQuery(loadOptions, 'opcoes');
+  const ufNames = useMemo(
+    () => Object.fromEntries((options.data?.estados || []).map((e) => [e.uf, e.nome])),
+    [options.data],
   );
   const { shapes, error } = useMunicipalShapes(visible);
   const current = data?.serie.find((s) => s.ano === ano);
@@ -393,7 +632,6 @@ function Councils() {
     return {
       total: towns.length,
       sem: towns.filter((t) => t.eleitas === 0).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')),
-      semDado: data.sem_dado.filter((m) => m.uf === uf),
     };
   }, [uf, data]);
 
@@ -409,35 +647,27 @@ function Councils() {
     if (i != null)
       return {
         title: `${data.nomes[i]} (${data.ufs[i]})`,
-        text:
-          (data.eleitas[i] === 0
-            ? 'Nenhuma vereadora'
-            : `${data.eleitas[i]} vereadora${data.eleitas[i] > 1 ? 's' : ''}`) +
-          ` de ${data.eleitos[i]} cadeiras.`,
+        text: T.hover(data.eleitas[i], data.eleitos[i]),
         hint: uf ? null : 'Clique para abrir o estado.',
       };
     const m = view.missing.get(hover.id);
-    return m
-      ? { title: `${m.nome} (${m.uf})`, text: 'Sem dado: ' + NO_DATA_REASON[m.motivo], hint: null }
-      : { title: 'Sem dado', text: 'Município fora da base nesta eleição.', hint: null };
+    return { title: m ? m.nome : 'Sem dado', text: 'Sem dado nesta eleição.', hint: null };
   })();
 
-  const stateName = (sigla) => sigla;
+  const stateName = (sigla) => ufNames[sigla] || sigla;
   const openState = (sigla) => {
     setUf(sigla);
     setPicked('');
   };
 
   return (
-    <Block
-      kicker="Câmaras municipais"
-      title="Câmaras sem vereadora"
-      lead="Em cada município, a câmara eleita teve ao menos uma mulher ou só homens? Clique em um estado para ver a lista de municípios sem nenhuma vereadora eleita."
-    >
+    <Block kicker={T.kicker} title={T.title} lead={T.lead}>
       {current && (
-        <section className="qb-answer" aria-label="Câmaras sem vereadora">
+        <section className="qb-answer" aria-label={T.title}>
           <article>
-            <small>Câmaras só com homens em {ano}</small>
+            <small>
+              {T.total} em {ano}
+            </small>
             <strong>{num(current.sem_vereadora)}</strong>
             <p>
               {pct(current.sem_vereadora / current.municipios)} dos {num(current.municipios)}{' '}
@@ -446,7 +676,7 @@ function Councils() {
           </article>
           <article className="qb-mini-series">
             <small>Ao longo do tempo</small>
-            <ol aria-label="Câmaras sem vereadora por eleição">
+            <ol aria-label={`${T.title} por eleição`}>
               {data.serie.map((s) => (
                 <li key={s.ano} className={s.ano === ano ? 'is-current' : ''}>
                   <i style={{ height: (s.sem_vereadora / maxSerie) * 100 + '%' }} />
@@ -462,40 +692,39 @@ function Councils() {
         </section>
       )}
       <div className="qb-map-bar">
-        <label>
-          Eleição
-          <select value={ano} onChange={(e) => setAno(Number(e.target.value))}>
-            {[2024, 2020, 2016, 2012, 2008, 2004].map((a) => (
-              <option key={a}>{a}</option>
-            ))}
-          </select>
-        </label>
+        {controls}
         <label>
           Estado
           <select value={uf} onChange={(e) => openState(e.target.value)}>
             <option value="">Brasil inteiro</option>
             {(view?.ranking || [])
               .map((s) => s.uf)
-              .sort()
+              .sort((a, b) => stateName(a).localeCompare(stateName(b), 'pt-BR'))
               .map((s) => (
-                <option key={s}>{s}</option>
+                <option key={s} value={s}>
+                  {stateName(s)}
+                </option>
               ))}
           </select>
         </label>
-        <ul className="qb-legend">
-          <li>
-            <i className="qb-swatch" style={{ background: SEM_VEREADORA }} /> Nenhuma vereadora
-          </li>
-          <li>
-            <i className="qb-swatch" style={{ background: COM_VEREADORA }} /> Ao menos uma
-          </li>
-          <li>
-            <i className="qb-swatch is-hatch" /> Sem dado
-          </li>
-        </ul>
+        {uf ? (
+          <ul className="qb-legend">
+            <li>
+              <i className="qb-swatch" style={{ background: SEM_VEREADORA }} /> {T.none}
+            </li>
+            <li>
+              <i className="qb-swatch" style={{ background: COM_VEREADORA }} /> {T.some}
+            </li>
+            <li>
+              <i className="qb-swatch is-hatch" /> Sem dado
+            </li>
+          </ul>
+        ) : (
+          <ShareLegend min={view?.minShare || 0} max={view?.maxShare || 0} label={T.total} />
+        )}
       </div>
 
-      <section className="qb-explorer" aria-label="Mapa das câmaras sem vereadora">
+      <section className="qb-explorer" aria-label={'Mapa: ' + T.title}>
         <div className="qb-explorer-map">
           <nav className="qb-crumbs" aria-label="Nível do mapa">
             {uf ? (
@@ -509,9 +738,23 @@ function Councils() {
             ) : (
               <strong>Brasil · clique em um estado</strong>
             )}
-            <small>Vereadores · {ano}</small>
+            <small>
+              {MAP_CARGOS.find((c) => c.id === cargo)?.nome} · {ano}
+            </small>
           </nav>
-          {error || result.error ? (
+          {!uf ? (
+            <StateCouncilMap
+              label={'— ' + T.total.toLowerCase()}
+              ranking={view?.ranking}
+              minShare={view?.minShare || 0}
+              maxShare={view?.maxShare || 0}
+              estados={options.data?.estados || []}
+              loading={!data}
+              failed={Boolean(result.error)}
+              onRetry={result.retry}
+              onSelect={openState}
+            />
+          ) : error || result.error ? (
             <p className="qb-state">
               Não foi possível carregar o mapa.{' '}
               {result.error && (
@@ -527,7 +770,7 @@ function Councils() {
                 <svg
                   viewBox={`0 0 ${MAP_W} ${MAP_H}`}
                   role="img"
-                  aria-label={`Mapa dos municípios sem vereadora eleita em ${ano}${uf ? ', ' + uf : ''}`}
+                  aria-label={`Mapa: ${T.title.toLowerCase()} em ${ano}${uf ? ', ' + uf : ''}`}
                   onMouseLeave={() => setHover(null)}
                   onMouseMove={(e) => {
                     const id = e.target.dataset?.id;
@@ -582,14 +825,14 @@ function Councils() {
             <section className="qb-panel-card">
               <header>
                 <small>
-                  {uf} · {ano}
+                  {stateName(uf)} · {ano}
                 </small>
                 <h2>
-                  {num(ufTowns.sem.length)} de {num(ufTowns.total)} sem vereadora
+                  {num(ufTowns.sem.length)} de {num(ufTowns.total)} {T.list}
                 </h2>
                 <p className="qb-note">
-                  {pct(ufTowns.sem.length / (ufTowns.total || 1))} das câmaras do estado elegeram só
-                  homens.
+                  {pct(ufTowns.sem.length / (ufTowns.total || 1))} dos municípios do estado não
+                  elegeram nenhuma mulher.
                 </p>
               </header>
               {ufTowns.sem.length ? (
@@ -598,38 +841,28 @@ function Councils() {
                     <li key={t.id} className={t.id === picked ? 'is-active' : ''}>
                       <button type="button" onClick={() => setPicked(t.id === picked ? '' : t.id)}>
                         <span>{t.nome}</span>
-                        <small>0 de {t.eleitos}</small>
+                        <small>{T.count(t.eleitas, t.eleitos)}</small>
                       </button>
                     </li>
                   ))}
                 </ol>
               ) : (
-                <p className="qb-note">Todas as câmaras do estado elegeram ao menos uma mulher.</p>
-              )}
-              {ufTowns.semDado.length > 0 && (
-                <>
-                  <h3>Sem dado neste estado</h3>
-                  <ul className="qb-nodata">
-                    {ufTowns.semDado.map((m) => (
-                      <li key={m.id}>
-                        <b>{m.nome}</b> — {NO_DATA_REASON[m.motivo]}
-                      </li>
-                    ))}
-                  </ul>
-                </>
+                <p className="qb-note">Todos os municípios do estado elegeram ao menos uma mulher.</p>
               )}
             </section>
           ) : (
             <section className="qb-panel-card">
               <header>
-                <small>Parcela de câmaras só com homens · {ano}</small>
+                <small>
+                  {T.share} · {ano}
+                </small>
                 <h2>Estados</h2>
               </header>
               <ol className="qb-rank">
                 {(view?.ranking || []).map((s) => (
                   <li key={s.uf}>
                     <button type="button" onClick={() => openState(s.uf)}>
-                      <span>{s.uf}</span>
+                      <span>{stateName(s.uf)}</span>
                       <span className="qb-share-track" aria-hidden="true">
                         <i style={{ width: (s.sem / s.total) * 100 + '%' }} />
                       </span>
@@ -644,7 +877,7 @@ function Councils() {
       </section>
 
       {data && (
-        <details className="qb-why" open>
+        <details className="qb-why">
           <summary>Por que alguns municípios aparecem sem dado?</summary>
           <p>
             Em {ano}, {num(data.sem_dado.length)} municípios ficaram hachurados no mapa. Os motivos:
@@ -662,8 +895,8 @@ function Councils() {
             )}
           </ul>
           <p className="qb-note">
-            Passe o mouse sobre uma área hachurada para ver o motivo daquele município. A ausência de
-            dado não significa câmara sem mulher: esses municípios ficam fora das contas.
+            A ausência de dado não significa que nenhuma mulher se elegeu: esses municípios ficam
+            fora das contas.
           </p>
         </details>
       )}
@@ -698,3 +931,308 @@ const CouncilShapes = memo(function CouncilShapes({ shapes, data, index }) {
     </g>
   );
 });
+/* Brasil por estado: parcela das câmaras que elegeram só homens */
+// Escala do menor ao maior valor observado, para as diferenças entre estados aparecerem.
+const shareColor = (min, max) =>
+  scaleLinear()
+    .domain(max > min ? [min, max] : [0, max || 1])
+    .range(['#f3e4ea', SEM_VEREADORA])
+    .clamp(true);
+
+function ShareLegend({ min = 0, max, label }) {
+  return (
+    <div className="qb-bias-legend" aria-label={`Escala: quanto mais escuro, maior a parcela (${label})`}>
+      <div
+        className="qb-bias-ramp"
+        style={{ background: `linear-gradient(90deg, #f3e4ea, ${SEM_VEREADORA})` }}
+      />
+      <div className="qb-bias-ticks">
+        <span>{pct(min)}</span>
+        <span>{label}</span>
+        <span>{pct(max)}</span>
+      </div>
+    </div>
+  );
+}
+
+// Valor e descrição de um estado: municipal (municípios sem eleita) ou estadual (parcela de eleitas).
+const municipalShare = (label) => ({
+  valueOf: (row) => (row?.total > 0 ? row.sem / row.total : null),
+  describe: (row) => (
+    <>
+      <b>{pct(row.sem / row.total)}</b> {label} ({num(row.sem)} de {num(row.total)}).
+    </>
+  ),
+});
+
+function StateCouncilMap({
+  ranking,
+  minShare = 0,
+  maxShare,
+  estados,
+  loading,
+  failed,
+  onRetry,
+  onSelect,
+  label = '',
+  measure = municipalShare(label),
+}) {
+  const { valueOf, describe } = measure;
+  const { shapes, error } = useStateShapes();
+  const [hover, setHover] = useState(null);
+  const color = useMemo(() => shareColor(minShare, maxShare), [minShare, maxShare]);
+  const byCode = useMemo(() => {
+    const map = new Map();
+    for (const e of estados) {
+      const row = ranking?.find((r) => r.uf === e.uf);
+      map.set(String(e.codigo_ibge), { uf: e.uf, nome: e.nome, ...row });
+    }
+    return map;
+  }, [ranking, estados]);
+
+  if (error || failed)
+    return (
+      <p className="qb-state">
+        Não foi possível carregar o mapa.{' '}
+        {failed && (
+          <button type="button" onClick={onRetry}>
+            Tentar novamente
+          </button>
+        )}
+      </p>
+    );
+  const info = hover && byCode.get(hover.code);
+  return (
+    <div className="qb-map-frame" aria-busy={!shapes || loading}>
+      {(!shapes || loading) && <p className="qb-map-loading">Desenhando estados…</p>}
+      {shapes && (
+        <svg
+          viewBox={`0 0 ${MAP_W} ${MAP_H}`}
+          role="img"
+          aria-label="Mapa por estado da parcela de câmaras sem vereadora. Clique em um estado para ver os municípios."
+          onMouseLeave={() => setHover(null)}
+        >
+          {shapes.map((s) => {
+            const row = byCode.get(s.code);
+            const v = valueOf(row);
+            const has = v != null;
+            const fill = loading ? '#e4dccd' : has ? color(v) : 'url(#qb-hatch)';
+            return (
+              <path
+                key={s.code}
+                d={s.d}
+                fill={fill}
+                stroke="#fffdf8"
+                strokeWidth="1.2"
+                className="qb-state-shape"
+                tabIndex={has ? 0 : -1}
+                role="button"
+                aria-label={`${row?.nome || s.code}: ${has ? pct(v) : 'sem dado'}`}
+                onMouseMove={(e) => {
+                  const box = e.currentTarget.ownerSVGElement.getBoundingClientRect();
+                  setHover({
+                    code: s.code,
+                    x: e.clientX - box.left,
+                    y: e.clientY - box.top,
+                    w: box.width,
+                  });
+                }}
+                onClick={() => has && onSelect(row.uf)}
+                onKeyDown={(e) => {
+                  if ((e.key === 'Enter' || e.key === ' ') && has) {
+                    e.preventDefault();
+                    onSelect(row.uf);
+                  }
+                }}
+              />
+            );
+          })}
+          {shapes.map((s) => {
+            const row = byCode.get(s.code);
+            return row ? (
+              <text
+                key={'t' + s.code}
+                x={s.center[0]}
+                y={s.center[1]}
+                className="qb-state-label"
+                pointerEvents="none"
+              >
+                {row.uf}
+              </text>
+            ) : null;
+          })}
+        </svg>
+      )}
+      {info && (
+        <div
+          className="qb-tooltip qb-map-tip"
+          style={{ left: Math.min(hover.x + 14, hover.w - 250), top: hover.y + 14 }}
+        >
+          <strong>{info.nome}</strong>
+          {valueOf(info) != null ? (
+            <>
+              <p>{describe(info)}</p>
+              <small>Clique para ver os detalhes.</small>
+            </>
+          ) : (
+            <p>Sem dado para este cargo.</p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+/* Cargos estaduais e federais: parcela de mulheres entre os eleitos de cada UF */
+const stateWomenMeasure = {
+  valueOf: (row) => (row?.eleitos > 0 ? row.eleitas / row.eleitos : null),
+  describe: (row) => (
+    <>
+      <b>{pct(row.eleitas / row.eleitos)}</b> dos eleitos são mulheres ({num(row.eleitas)} de{' '}
+      {num(row.eleitos)}).
+    </>
+  ),
+};
+
+function StateWomen({ cargo, ano, controls }) {
+  const [uf, setUf] = useState('');
+  const result = useQuery(load, `/brasil/mulheres/estados?cargo=${cargo}&ano=${ano}`);
+  const options = useQuery(loadOptions, 'opcoes');
+  const data = result.data;
+  const nomeCargo = MAP_CARGOS.find((c) => c.id === cargo)?.nome || '';
+  const ufNames = useMemo(
+    () => Object.fromEntries((options.data?.estados || []).map((e) => [e.uf, e.nome])),
+    [options.data],
+  );
+  const stateName = (sigla) => ufNames[sigla] || sigla;
+  const ranking = useMemo(
+    () =>
+      [...(data?.estados || [])].sort(
+        (a, b) => b.eleitas / b.eleitos - a.eleitas / a.eleitos || a.uf.localeCompare(b.uf),
+      ),
+    [data],
+  );
+  const maxShare = Math.max(0, ...ranking.map((s) => s.eleitas / s.eleitos));
+  const minShare = ranking.length ? Math.min(...ranking.map((s) => s.eleitas / s.eleitos)) : 0;
+  const current = data?.serie.find((s) => s.ano === ano);
+  const first = data?.serie[0];
+  const semMulher = ranking.filter((s) => s.eleitas === 0).length;
+  const selected = ranking.find((s) => s.uf === uf);
+
+  return (
+    <Block
+      kicker={nomeCargo + ' · estados'}
+      title={`Mulheres eleitas para ${nomeCargo.toLowerCase()}`}
+      lead="Em cada estado, quantos dos eleitos para o cargo são mulheres? Clique em um estado para ver quem são as eleitas."
+    >
+      {current && (
+        <section className="qb-answer" aria-label="Mulheres eleitas">
+          <article>
+            <small>Mulheres eleitas em {ano}</small>
+            <strong>
+              {num(current.eleitas)} de {num(current.eleitos)}
+            </strong>
+            <p>
+              {pct(current.eleitas / (current.eleitos || 1))} dos eleitos. Em {first.ano} eram{' '}
+              {pct(first.eleitas / (first.eleitos || 1))}.
+            </p>
+          </article>
+          <article>
+            <small>Estados sem nenhuma eleita</small>
+            <strong>{num(semMulher)}</strong>
+            <p>de {num(ranking.length)} estados com eleição para o cargo em {ano}.</p>
+          </article>
+        </section>
+      )}
+      <div className="qb-map-bar">
+        {controls}
+        <ShareLegend min={minShare} max={maxShare} label="Mulheres entre os eleitos" />
+      </div>
+
+      <section className="qb-explorer" aria-label={'Mapa: mulheres eleitas para ' + nomeCargo}>
+        <div className="qb-explorer-map">
+          <nav className="qb-crumbs" aria-label="Estado escolhido">
+            {uf ? (
+              <>
+                <button type="button" onClick={() => setUf('')}>
+                  ← Brasil
+                </button>
+                <span>›</span>
+                <strong>{stateName(uf)}</strong>
+              </>
+            ) : (
+              <strong>Brasil · clique em um estado</strong>
+            )}
+            <small>
+              {nomeCargo} · {ano}
+            </small>
+          </nav>
+          <StateCouncilMap
+            ranking={ranking}
+            minShare={minShare}
+            maxShare={maxShare}
+            estados={options.data?.estados || []}
+            loading={!data}
+            failed={Boolean(result.error)}
+            onRetry={result.retry}
+            onSelect={setUf}
+            measure={stateWomenMeasure}
+          />
+        </div>
+        <aside className="qb-explorer-panel" aria-live="polite">
+          {selected ? (
+            <section className="qb-panel-card">
+              <header>
+                <small>
+                  {stateName(uf)} · {ano}
+                </small>
+                <h2>
+                  {num(selected.eleitas)} de {num(selected.eleitos)} são mulheres
+                </h2>
+              </header>
+              {selected.nomes.length ? (
+                <ol className="qb-town-list">
+                  {selected.nomes.map((n, i) => (
+                    <li key={n.nome + i}>
+                      <button type="button" tabIndex={-1}>
+                        <span>{n.nome}</span>
+                        <small>{n.partido}</small>
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p className="qb-note">Nenhuma mulher se elegeu para o cargo neste estado.</p>
+              )}
+            </section>
+          ) : (
+            <section className="qb-panel-card">
+              <header>
+                <small>Mulheres entre os eleitos · {ano}</small>
+                <h2>Estados</h2>
+              </header>
+              <Status result={result} label="os estados">
+                {() => (
+                  <ol className="qb-rank">
+                    {ranking.map((s) => (
+                      <li key={s.uf}>
+                        <button type="button" onClick={() => setUf(s.uf)}>
+                          <span>{stateName(s.uf)}</span>
+                          <span className="qb-share-track" aria-hidden="true">
+                            <i style={{ width: (s.eleitas / s.eleitos) * 100 + '%' }} />
+                          </span>
+                          <em>
+                            {num(s.eleitas)}/{num(s.eleitos)}
+                          </em>
+                        </button>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </Status>
+            </section>
+          )}
+        </aside>
+      </section>
+    </Block>
+  );
+}

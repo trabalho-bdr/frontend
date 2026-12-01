@@ -1011,3 +1011,249 @@
 .qb-rank em {
   color: var(--qb-ink);
 }
+
+/* Sub-bloco dentro de um bloco (ex.: financiamento por eleição) */
+.qb-subblock {
+  margin-top: 2.25rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--qb-line);
+}
+.qb-subblock h3 {
+  font: 400 1.45rem Georgia, serif;
+  margin: 0 0 0.4rem;
+}
+
+/* Financiamento proporcional às candidaturas */
+.qb-prop-title {
+  font: 400 1.3rem Georgia, serif;
+  margin: 1.5rem 0 0.6rem;
+}
+.qb-prop {
+  list-style: none;
+  margin: 0 0 0.8rem;
+  padding: 0;
+  display: grid;
+  gap: 0.15rem;
+}
+.qb-prop li {
+  display: grid;
+  grid-template-columns: 3.2rem minmax(120px, 1fr) minmax(0, 2fr);
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid var(--qb-line);
+  font-size: 0.88rem;
+}
+.qb-prop-bars {
+  display: grid;
+  gap: 3px;
+}
+.qb-prop-bars span {
+  display: block;
+  height: 8px;
+  background: var(--qb-panel);
+}
+.qb-prop-bars i {
+  display: block;
+  height: 100%;
+  background: #8c3b5e;
+  border-radius: 0 3px 3px 0;
+}
+.qb-prop-bars i.is-cand {
+  background: #d9b9c7;
+}
+.qb-prop p {
+  margin: 0;
+}
+.qb-prop em {
+  font-style: normal;
+  color: var(--qb-accent);
+}
+@media (max-width: 640px) {
+  .qb-prop li {
+    grid-template-columns: 3rem 1fr;
+  }
+  .qb-prop p {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Financiamento: rankings de partidos e candidaturas */
+.qb-fund-list {
+  list-style: none;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  background: var(--qb-paper);
+  border: 1px solid var(--qb-line);
+}
+.qb-fund-list li {
+  display: grid;
+  grid-template-columns: 2rem minmax(150px, 1.3fr) minmax(120px, 2fr) 15.5rem;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.65rem 1rem;
+  border-bottom: 1px solid var(--qb-line);
+}
+.qb-fund-list li:last-child {
+  border-bottom: 0;
+}
+.qb-fund-pos {
+  font: 400 1.2rem Georgia, serif;
+  color: var(--qb-muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.qb-fund-name {
+  display: grid;
+  min-width: 0;
+}
+.qb-fund-name b {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.qb-fund-name small,
+.qb-fund-value small {
+  color: var(--qb-muted);
+  font-size: 0.78rem;
+}
+.qb-fund-bar {
+  display: flex;
+  gap: 2px;
+  height: 14px;
+}
+.qb-fund-bar i {
+  display: block;
+  height: 100%;
+}
+.qb-fund-bar i:last-child {
+  border-radius: 0 4px 4px 0;
+}
+.qb-fund-value {
+  display: grid;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.qb-badge {
+  display: inline-block;
+  margin-left: 0.45rem;
+  padding: 0.05rem 0.4rem;
+  font-style: normal;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--qb-paper);
+  background: var(--qb-accent);
+  vertical-align: 2px;
+}
+@media (max-width: 720px) {
+  .qb-fund-list li {
+    grid-template-columns: 1.6rem 1fr auto;
+  }
+  .qb-fund-bar {
+    grid-column: 2 / -1;
+    grid-row: 2;
+  }
+}
+
+/* Cabeçalho dos filtros com "Limpar filtros" */
+.qb-filters-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.qb-filters .qb-filters-head h2 {
+  margin: 0;
+}
+.qb-filters select:disabled {
+  color: var(--qb-muted);
+  background: var(--qb-panel);
+  cursor: not-allowed;
+}
+
+/* Viés político simplificado: painel com gráficos do estado */
+.qb-sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+.qb-sides div {
+  display: grid;
+  gap: 0.1rem;
+}
+.qb-sides strong {
+  font: 400 2.2rem Georgia, serif;
+  font-variant-numeric: tabular-nums;
+}
+.qb-sides span {
+  font-size: 0.82rem;
+  color: var(--qb-muted);
+}
+.qb-axis-bars {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+.qb-axis-bars li {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr 3rem;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+}
+.qb-axis-bars b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.qb-axis-track {
+  height: 12px;
+  background: var(--qb-panel);
+}
+.qb-axis-track i {
+  display: block;
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+}
+.qb-years {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.25rem;
+}
+.qb-years button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 2.6rem 1fr 6.2rem;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.2rem 0.3rem;
+  background: none;
+  border: 1px solid transparent;
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+  text-align: left;
+}
+.qb-years button:hover {
+  background: var(--qb-panel);
+}
+.qb-years li.is-active button {
+  border-color: var(--qb-ink);
+  font-weight: 600;
+}
+.qb-years .qb-stack {
+  height: 14px;
+}
+.qb-years em {
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  color: var(--qb-muted);
+  text-align: right;
+}

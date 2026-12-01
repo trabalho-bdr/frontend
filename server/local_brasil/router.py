@@ -8,7 +8,7 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException
 
 from core.sql import query_sql
-from local_brasil.database import rows
+from local_brasil.database import rows, ensure_table
 
 router = APIRouter(prefix="/api/brasil", tags=["brasil-local"])
 
@@ -105,14 +105,15 @@ def opcoes():
     orient = rows(
         """SELECT v.id_cargo, LIST(DISTINCT e.ano ORDER BY e.ano) AS anos
            FROM Votos_Partido_Municipio v JOIN Eleicao e USING (id_eleicao)
-           WHERE e.turno = 1 AND e.tipo_eleicao ILIKE '%ordin%' GROUP BY 1"""
+           WHERE e.turno = 1 AND e.tipo_eleicao ILIKE '%ordin%'
+             AND e.tipo_eleicao NOT ILIKE '%extraordin%' GROUP BY 1"""
     )
     fin = rows(
         """SELECT c.id_cargo, LIST(DISTINCT e.ano ORDER BY e.ano) AS anos
            FROM Receita_Candidatura r JOIN Candidatura c USING (id_candidatura)
            JOIN Eleicao e USING (id_eleicao)
            WHERE e.turno = 1 AND e.tipo_eleicao ILIKE '%ordin%'
-             AND r.tipo_financiamento IN ('PUBLICO', 'PRIVADO')
+             AND e.tipo_eleicao NOT ILIKE '%extraordin%'
            GROUP BY 1"""
     )
     by_id = lambda items: {r["id_cargo"]: r["anos"] for r in items}
@@ -315,14 +316,14 @@ def orientacao_estados(cargo: int = 13, ano: int = 2024, porte: str = ""):
         raise HTTPException(400, "Ano inválido")
     ids, eixos, _ = _mapa_eixos()
     shares = ", ".join(
-        f"ROUND(SUM(votos) FILTER (WHERE eixo = '{e}') / SUM(votos), 3) AS \"{e}\""
+        f"ROUND(SUM(votos) FILTER (WHERE eixo = '{e}') / NULLIF(SUM(votos), 0), 3) AS \"{e}\""
         for e in [*EIXOS, SEM]
     )
     data = rows(
         query_sql(
             ORIENT,
             consulta=f"""SELECT uf, {INDICE_SQL} AS indice,
-              ROUND(SUM(votos) FILTER (WHERE eixo <> '{SEM}') / SUM(votos), 3) AS cobertura,
+              ROUND(SUM(votos) FILTER (WHERE eixo <> '{SEM}') / NULLIF(SUM(votos), 0), 3) AS cobertura,
               COUNT(DISTINCT id_municipio) AS municipios, SUM(votos)::BIGINT AS votos, {shares}
               FROM base WHERE ano = $ano GROUP BY 1 ORDER BY indice""",
         ),
@@ -342,7 +343,7 @@ def orientacao_mapa(cargo: int = 13, ano: int = 2024, porte: str = ""):
         raise HTTPException(400, "Ano inválido")
     ids, eixos, _ = _mapa_eixos()
     shares = ", ".join(
-        f"ROUND(SUM(votos) FILTER (WHERE eixo = '{e}') / SUM(votos), 3) AS \"{e}\""
+        f"ROUND(SUM(votos) FILTER (WHERE eixo = '{e}') / NULLIF(SUM(votos), 0), 3) AS \"{e}\""
         for e in [*EIXOS, SEM]
     )
     data = rows(
@@ -351,7 +352,7 @@ def orientacao_mapa(cargo: int = 13, ano: int = 2024, porte: str = ""):
             consulta=f"""SELECT id_municipio AS id,
               ANY_VALUE(municipio_nome) AS nome, ANY_VALUE(uf) AS uf,
               ROUND(SUM(votos * {PESO_EIXO}) / NULLIF(SUM(votos) FILTER (WHERE eixo <> '{SEM}'), 0), 3) AS indice,
-              ROUND(SUM(votos) FILTER (WHERE eixo <> '{SEM}') / SUM(votos), 3) AS cobertura,
+              ROUND(SUM(votos) FILTER (WHERE eixo <> '{SEM}') / NULLIF(SUM(votos), 0), 3) AS cobertura,
               {shares}
               FROM base WHERE ano = $ano GROUP BY 1""",
         ),
@@ -425,9 +426,57 @@ def mulheres_representacao(cargo: int = 13):
     return {"cargo": CARGOS[cargo], "anos": cand}
 
 
+@router.get("/mulheres/estados")
+def mulheres_estados(cargo: int = 6, ano: int = 2022):
+    """Cargos estaduais e federais: mulheres entre os eleitos de cada UF e quem são elas."""
+    cargo = _cargo(cargo)
+    if cargo in (11, 13):
+        raise HTTPException(400, "Use /mulheres/camaras para cargos municipais")
+    data = rows(
+        query_sql(
+            CAND_F,
+            consulta="""SELECT ano, uf, mulher, nome_urna AS nome, partido
+              FROM base WHERE eleito""",
+        ),
+        {"cargo": cargo, "ano": 0},
+    )
+    anos = sorted({r["ano"] for r in data})
+    if ano not in anos:
+        raise HTTPException(400, "Ano sem eleição para este cargo")
+    serie = [
+        {
+            "ano": a,
+            "eleitos": sum(r["ano"] == a for r in data),
+            "eleitas": sum(r["ano"] == a and r["mulher"] for r in data),
+        }
+        for a in anos
+    ]
+    estados = {}
+    for r in data:
+        if r["ano"] != ano:
+            continue
+        e = estados.setdefault(r["uf"], {"uf": r["uf"], "eleitos": 0, "eleitas": 0, "nomes": []})
+        e["eleitos"] += 1
+        if r["mulher"]:
+            e["eleitas"] += 1
+            e["nomes"].append({"nome": r["nome"], "partido": r["partido"]})
+    for e in estados.values():
+        e["nomes"].sort(key=lambda n: n["nome"] or "")
+    return {
+        "cargo": CARGOS[cargo],
+        "ano": ano,
+        "anos": anos,
+        "serie": serie,
+        "estados": sorted(estados.values(), key=lambda e: e["uf"]),
+    }
+
+
 @router.get("/mulheres/camaras")
-def mulheres_camaras(ano: int = 2024):
-    """Vereadoras eleitas por município e total de câmaras sem nenhuma mulher por eleição."""
+def mulheres_camaras(ano: int = 2024, cargo: int = 13):
+    """Mulheres eleitas por município (vereador ou prefeito) e municípios sem nenhuma eleita."""
+    cargo = _cargo(cargo)
+    if cargo not in (11, 13):
+        raise HTTPException(400, "Cargo municipal inválido")
     por_mun = rows(
         query_sql(
             CAND_F,
@@ -435,7 +484,7 @@ def mulheres_camaras(ano: int = 2024):
               SUM((eleito AND mulher)::INT) AS eleitas
               FROM base GROUP BY ALL""",
         ),
-        {"cargo": 13, "ano": 0},
+        {"cargo": cargo, "ano": 0},
     )
     # Candidaturas registradas, mas nenhum resultado (eleito/não eleito) na base.
     sem_resultado = [r["id"] for r in por_mun if r["ano"] == ano and not r["eleitos"]]
@@ -474,6 +523,8 @@ def mulheres_camaras(ano: int = 2024):
     ]
     return {
         "ano": ano,
+        "cargo": CARGOS[cargo],
+        "anos": anos,
         "serie": serie,
         "ids": [r["id"] for r in atual],
         "nomes": [nomes.get(r["id"], {}).get("nome") for r in atual],
@@ -482,6 +533,49 @@ def mulheres_camaras(ano: int = 2024):
         "eleitos": [r["eleitos"] for r in atual],
         "sem_dado": sem_dado,
     }
+
+
+@router.get("/mulheres/financiamento")
+def mulheres_financiamento(cargo: int = 13):
+    """Financiamento médio e mediano por candidatura de mulheres e homens, em cada eleição."""
+    cargo = _cargo(cargo)
+    data = rows(
+        query_sql(
+            CAND_F,
+            consulta="""SELECT ano, mulher, COUNT(*) AS candidaturas,
+              SUM(f.total) AS total, MEDIAN(COALESCE(f.total, 0)) AS mediana
+              FROM base
+              LEFT JOIN (
+                SELECT id_candidatura, SUM(valor) AS total
+                FROM Receita_Candidatura SEMI JOIN base USING (id_candidatura) GROUP BY 1
+              ) f USING (id_candidatura)
+              GROUP BY ALL ORDER BY ano""",
+        ),
+        {"cargo": cargo, "ano": 0},
+    )
+    anos = []
+    for ano in sorted({r["ano"] for r in data}):
+        g = {r["mulher"]: r for r in data if r["ano"] == ano}
+        if True not in g or False not in g:
+            continue
+        media = lambda r: (r["total"] or 0) / r["candidaturas"] if r["candidaturas"] else None
+        total_m, total_h = g[True]["total"] or 0, g[False]["total"] or 0
+        cand_m, cand_h = g[True]["candidaturas"], g[False]["candidaturas"]
+        anos.append(
+            {
+                "ano": ano,
+                "total_mulheres": total_m,
+                "total_homens": total_h,
+                "media_mulheres": media(g[True]),
+                "media_homens": media(g[False]),
+                "candidatas": cand_m,
+                "candidatos": cand_h,
+                # Proporção: parcela das candidaturas x parcela do dinheiro.
+                "parcela_candidaturas": cand_m / (cand_m + cand_h),
+                "parcela_dinheiro": total_m / (total_m + total_h) if total_m + total_h else None,
+            }
+        )
+    return {"cargo": CARGOS[cargo], "anos": [a for a in anos if a["total_homens"]]}
 
 
 @router.get("/mulheres/campanha")
@@ -530,7 +624,7 @@ def financiamento(ano: int = 2024, cargo: int = 13, uf: str = "", partido: str =
     cargo, uf, partido = _cargo(cargo), _uf(uf), _partido(partido)
     if not 2000 <= ano <= 2030:
         raise HTTPException(400, "Ano inválido")
-    p = {"cargo": cargo, "uf": uf, "ano": ano, "partido": partido}
+    p = {"cargo": cargo, "uf": uf, "ano": ano, "partido": partido, "municipio": ""}
 
     faixa_rows = rows(
         query_sql(
@@ -606,29 +700,126 @@ def financiamento_serie(cargo: int = 13, uf: str = "", partido: str = ""):
             consulta="""SELECT ano, eleito, SUM(pub) AS publico, SUM(pri) AS privado,
               SUM(ni) AS nao_informado FROM base GROUP BY ALL ORDER BY ano, eleito DESC""",
         ),
-        {"cargo": cargo, "uf": uf, "ano": 0, "partido": partido},
+        {"cargo": cargo, "uf": uf, "ano": 0, "partido": partido, "municipio": ""},
     )
 
 
-@router.get("/financiamento/partidos")
-def financiamento_partidos(ano: int = 2024, cargo: int = 13, uf: str = ""):
-    """Por partido: parcela pública do dinheiro declarado e taxa de eleição."""
-    cargo, uf = _cargo(cargo), _uf(uf)
-    if not 2000 <= ano <= 2030:
+# "total" inclui o dinheiro de origem não informada (em 2002 é todo o dinheiro da base).
+TIPOS = {"publico": "pub", "privado": "pri", "total": "pub + pri + ni"}
+ORDEM_B = {"publico": "b.pub", "privado": "b.pri", "total": "b.pub + b.pri + b.ni"}
+
+
+def _fin_cand():
+    """Uma linha por candidatura (todas as eleições e cargos) com público/privado/não informado.
+
+    Montada uma vez (~5 s); depois cada combinação de filtros responde em milissegundos.
+    """
+    return ensure_table(
+        "fin_cand",
+        query_sql(FIN, consulta="SELECT * FROM base"),
+        {"cargo": 0, "uf": "", "ano": 0, "partido": "", "municipio": ""},
+    )
+
+
+def _aquecer_financiamento():
+    """Monta a tabela de financiamento em segundo plano ao iniciar o servidor."""
+    import os
+    import threading
+
+    if not os.getenv("LOCAL_DUCKDB_PATH"):
+        return
+
+    def run():
+        try:
+            _fin_cand()
+        except Exception:  # sem base ou falha: a primeira consulta tenta de novo
+            pass
+
+    threading.Thread(target=run, name="aquecer-financiamento", daemon=True).start()
+
+
+@router.on_event("startup")
+def _startup():
+    _aquecer_financiamento()
+
+
+FIN_WHERE = """($ano = 0 OR ano = $ano) AND ($cargo = 0 OR id_cargo = $cargo)
+  AND ($uf = '' OR uf = $uf) AND ($municipio = '' OR id_municipio = $municipio)"""
+
+
+def _recorte_fin(ano, cargo, uf, municipio, tipo):
+    """ano = 0 e cargo = 0 significam todas as eleições e todos os cargos."""
+    cargo = cargo if cargo == 0 else _cargo(cargo)
+    uf, municipio = _uf(uf), _municipio(municipio)
+    if ano != 0 and not 2000 <= ano <= 2030:
         raise HTTPException(400, "Ano inválido")
+    if tipo not in TIPOS:
+        raise HTTPException(400, "Tipo de financiamento inválido")
+    params = {"cargo": cargo, "uf": uf, "ano": ano, "municipio": municipio}
+    return cargo, params
+
+
+@router.get("/financiamento/partidos")
+def financiamento_partidos(
+    ano: int = 2024, cargo: int = 13, uf: str = "", municipio: str = "", tipo: str = "total"
+):
+    """Partidos ordenados pelo dinheiro público, privado ou total declarado no recorte."""
+    cargo, p = _recorte_fin(ano, cargo, uf, municipio, tipo)
     data = rows(
-        query_sql(
-            FIN,
-            consulta="""SELECT id_partido, COUNT(*) AS candidaturas, SUM(eleito::INT) AS eleitos,
-              SUM(pub) AS publico, SUM(pri) AS privado
-              FROM base GROUP BY 1 ORDER BY candidaturas DESC""",
-        ),
-        {"cargo": cargo, "uf": uf, "ano": ano, "partido": ""},
+        f"""SELECT id_partido, COUNT(*) AS candidaturas, SUM(eleito::INT) AS eleitos,
+          SUM(pub) AS publico, SUM(pri) AS privado, SUM(ni) AS nao_informado
+          FROM {_fin_cand()} WHERE {FIN_WHERE}
+          GROUP BY 1 HAVING SUM({TIPOS[tipo]}) > 0
+          ORDER BY SUM({TIPOS[tipo]}) DESC""",
+        p,
+        main=True,
     )
     siglas = _partidos()
     for r in data:
         r["sigla"] = siglas.get(r["id_partido"], r["id_partido"])
-        dinheiro = (r["publico"] or 0) + (r["privado"] or 0)
-        r["parcela_publica"] = (r["publico"] or 0) / dinheiro if dinheiro else None
-        r["taxa_eleicao"] = r["eleitos"] / r["candidaturas"] if r["candidaturas"] else None
-    return {"ano": ano, "cargo": CARGOS[cargo], "partidos": data}
+    return {"ano": ano, "cargo": CARGOS.get(cargo, "Todos os cargos"), "tipo": tipo, "partidos": data}
+
+
+@router.get("/financiamento/ranking")
+def financiamento_ranking(
+    ano: int = 2024,
+    cargo: int = 13,
+    uf: str = "",
+    municipio: str = "",
+    tipo: str = "total",
+    limite: int = 20,
+):
+    """Candidaturas que mais receberam dinheiro público, privado ou total no recorte."""
+    cargo, p = _recorte_fin(ano, cargo, uf, municipio, tipo)
+    limite = max(5, min(limite, 50))
+    table = _fin_cand()
+    data = rows(
+        f"""SELECT b.nome_urna AS nome, b.id_partido, b.uf, m.nome AS municipio,
+          b.ano, b.id_cargo, b.eleito, b.votos,
+          b.pub AS publico, b.pri AS privado, b.ni AS nao_informado
+          FROM (SELECT * FROM {table} WHERE {FIN_WHERE} AND {TIPOS[tipo]} > 0
+                ORDER BY {TIPOS[tipo]} DESC LIMIT {limite}) b
+          LEFT JOIN Municipio m USING (id_municipio)
+          ORDER BY {ORDEM_B[tipo]} DESC""",
+        p,
+        main=True,
+    )
+    resumo = rows(
+        f"""SELECT COUNT(*) AS candidaturas, SUM(pub) AS publico, SUM(pri) AS privado,
+          SUM(ni) AS nao_informado,
+          COUNT(*) FILTER (WHERE pub + pri + ni > 0) AS com_dinheiro
+          FROM {table} WHERE {FIN_WHERE}""",
+        p,
+        main=True,
+    )[0]
+    siglas = _partidos()
+    for r in data:
+        r["partido"] = siglas.get(r.pop("id_partido"), "")
+        r["cargo"] = CARGOS.get(r.pop("id_cargo"), "")
+    return {
+        "ano": ano,
+        "cargo": CARGOS.get(cargo, "Todos os cargos"),
+        "tipo": tipo,
+        "resumo": resumo,
+        "pessoas": data,
+    }

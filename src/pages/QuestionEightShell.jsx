@@ -1,92 +1,131 @@
 import { useEffect, useState } from 'react';
-import {
-  ResponsiveContainer,
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ReferenceLine,
-  LabelList,
-} from 'recharts';
+import SearchSelect from '../catalog/SearchSelect.jsx';
 import { readContext } from '../data/investigationContext.js';
 import {
   loadOptions,
+  loadTowns,
   loadFinancing,
-  financingKey,
-  financingSeriesKey,
+  partyFinancingKey,
+  fundingRankingKey,
 } from '../features/questions/brasil/api.js';
 import useQuery from '../features/questions/brasil/useQuery.js';
 import { FUNDING, pct, num, money, moneyShort } from '../features/questions/brasil/format.js';
+import { Status, Block, Method } from '../features/questions/brasil/Parts.jsx';
 import {
-  HatchDefs,
-  Legend,
-  Status,
-  Block,
-  DataTable,
-  Method,
-  fundingLegend,
-} from '../features/questions/brasil/Parts.jsx';
-import { CARGO_IDS } from '../features/questions/brasil/scope.js';
+  CARGO_IDS,
+  MUNICIPAL_CARGOS,
+  yearsOf,
+  cargosOf,
+  fitYearCargo,
+} from '../features/questions/brasil/scope.js';
 import './question-brasil.css';
 
-const ELEITOS = '#713d32',
-  NAO_ELEITOS = '#a69c88';
+const PUBLICO = FUNDING.publico.color,
+  PRIVADO = FUNDING.privado.color;
+const MUNICIPAIS = MUNICIPAL_CARGOS;
+const KEY = 'anos_financiamento';
+// 0 = todas as eleições / todos os cargos (filtro vazio).
+const DEFAULT = { ano: 0, cargo: 0, uf: '', municipio: '', tipo: 'total' };
+const SEM_ORIGEM = '#b9b0a0';
+const TIPOS = [
+  { id: 'total', nome: 'Público e privado' },
+  { id: 'publico', nome: 'Só dinheiro público' },
+  { id: 'privado', nome: 'Só dinheiro privado' },
+];
 
 function initialScope() {
   const ctx = readContext();
   return {
-    ano: Number(ctx.ano) || 2024,
-    cargo: CARGO_IDS[String(ctx.cargo || '').toUpperCase()] || 13,
-    uf: '',
+    ...DEFAULT,
+    ano: Number(ctx.ano) || 0,
+    cargo: CARGO_IDS[String(ctx.cargo || '').toUpperCase()] || 0,
   };
 }
 
-export default function QuestionEightShell() {
+export default function QuestionEightShell({ standalone = false }) {
   const [scope, setScope] = useState(initialScope);
   const options = useQuery(loadOptions, 'opcoes');
-  const cargos = (options.data?.cargos || []).filter((c) => c.anos_financiamento.length);
-  const anos = cargos.find((c) => c.id === scope.cargo)?.anos_financiamento || [];
-  // Ano incompatível com o cargo: usa a eleição mais recente disponível.
+  const cargos = (options.data?.cargos || []).filter((c) => c[KEY].length);
+  const anos = yearsOf(cargos, KEY);
+  const cargosAno = scope.ano ? cargosOf(cargos, KEY, scope.ano) : cargos;
+
+  // Ordem dos filtros: eleição → cargo → estado → município. Cada mudança ajusta os seguintes.
+  // Ano 0 e cargo 0 são "todas as eleições" e "todos os cargos".
+  const normalize = (s) => {
+    if (!cargos.length) return s;
+    let { ano, cargo } = s;
+    if (ano && !anos.includes(ano)) ano = 0;
+    if (cargo && !cargos.some((c) => c.id === cargo)) cargo = 0;
+    if (ano && cargo) ({ ano, cargo } = fitYearCargo(cargos, KEY, ano, cargo));
+    const uf = cargo === 1 ? '' : s.uf;
+    const municipio = MUNICIPAIS.includes(cargo) && uf ? s.municipio : '';
+    return { ...s, ano, cargo, uf, municipio };
+  };
+  const fitted = normalize(scope);
+  const ready = !options.data || (fitted.ano === scope.ano && fitted.cargo === scope.cargo);
   useEffect(() => {
-    if (anos.length && !anos.includes(scope.ano))
-      setScope((s) => ({ ...s, ano: anos[anos.length - 1] }));
-  }, [anos.join(','), scope.ano]);
-  const ready = !options.data || anos.includes(scope.ano);
-  const result = useQuery(loadFinancing, ready ? financingKey(scope) : '');
-  const series = useQuery(loadFinancing, financingSeriesKey(scope));
-  const change = (patch) => setScope((s) => ({ ...s, ...patch }));
-  const cargoName = cargos.find((c) => c.id === scope.cargo)?.nome || '';
-  const place = scope.uf ? options.data?.estados.find((e) => e.uf === scope.uf)?.nome : 'Brasil';
+    if (!ready) setScope(fitted);
+  }, [ready, fitted.ano, fitted.cargo]);
+  const change = (patch) => setScope((s) => normalize({ ...s, ...patch }));
+  const reset = () => setScope(normalize(DEFAULT));
+
+  const municipal = MUNICIPAIS.includes(scope.cargo);
+  const nacional = scope.cargo === 1;
+  const towns = useQuery(loadTowns, municipal ? scope.uf : '');
+  const parties = useQuery(loadFinancing, ready ? partyFinancingKey(scope) : '');
+  const ranking = useQuery(loadFinancing, ready ? fundingRankingKey(scope) : '');
+
+  const cargoName = scope.cargo
+    ? cargos.find((c) => c.id === scope.cargo)?.nome || ''
+    : 'Todos os cargos';
+  const anoLabel = scope.ano || 'Todas as eleições';
+  const ufName = options.data?.estados.find((e) => e.uf === scope.uf)?.nome;
+  const townName = towns.data?.find((t) => t.id === scope.municipio)?.nome;
+  const place = townName ? `${townName} (${scope.uf})` : ufName || 'Brasil';
+  const mixed = !scope.ano || !scope.cargo;
+  const tipoName = TIPOS.find((t) => t.id === scope.tipo)?.nome.toLowerCase();
 
   return (
     <div className="qb-shell">
-      <HatchDefs />
       <header className="qb-head">
-        <span>ARQUIVO DA DEMOCRACIA / INVESTIGAÇÃO 08</span>
+        <span>
+          {standalone ? 'ARQUIVO DA DEMOCRACIA / FINANCIAMENTO' : 'ARQUIVO DA DEMOCRACIA / INVESTIGAÇÃO 08'}
+        </span>
         <h1>Financiamento</h1>
         <p>
-          Como a composição do financiamento de campanha, entre recursos públicos e privados, se
-          relaciona com o resultado eleitoral dos candidatos?
+          De onde veio o dinheiro das campanhas: quanto foi dinheiro público (fundos eleitoral e
+          partidário) e quanto foi privado (doações e recursos próprios), quais partidos e quais
+          candidatos mais receberam.
         </p>
       </header>
 
-      <section className="qb-filters" aria-label="Recorte da investigação">
-        <h2>Recorte</h2>
+      <section className="qb-filters" aria-label="Filtros">
+        <div className="qb-filters-head">
+          <h2>Filtros</h2>
+          <button type="button" className="qb-link" onClick={reset}>
+            Limpar filtros
+          </button>
+        </div>
         <div>
           <label>
-            Ano eleitoral
+            Eleição
             <select value={scope.ano} onChange={(e) => change({ ano: Number(e.target.value) })}>
-              {(anos.length ? [...anos].reverse() : [scope.ano]).map((a) => (
-                <option key={a}>{a}</option>
+              <option value={0}>Todas as eleições</option>
+              {anos.map((a) => (
+                <option key={a} value={a}>
+                  {a}
+                </option>
               ))}
             </select>
           </label>
           <label>
             Cargo
-            <select value={scope.cargo} onChange={(e) => change({ cargo: Number(e.target.value) })}>
-              {(cargos.length ? cargos : [{ id: scope.cargo, nome: 'Carregando…' }]).map((c) => (
+            <select
+              value={scope.cargo}
+              onChange={(e) => change({ cargo: Number(e.target.value), municipio: '' })}
+            >
+              <option value={0}>Todos os cargos</option>
+              {cargosAno.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.nome}
                 </option>
@@ -95,8 +134,12 @@ export default function QuestionEightShell() {
           </label>
           <label>
             Estado
-            <select value={scope.uf} onChange={(e) => change({ uf: e.target.value })}>
-              <option value="">Todos os estados</option>
+            <select
+              value={scope.uf}
+              disabled={nacional}
+              onChange={(e) => change({ uf: e.target.value, municipio: '' })}
+            >
+              <option value="">{nacional ? 'Brasil (eleição nacional)' : 'Todos os estados'}</option>
               {(options.data?.estados || []).map((e) => (
                 <option key={e.uf} value={e.uf}>
                   {e.nome}
@@ -104,296 +147,225 @@ export default function QuestionEightShell() {
               ))}
             </select>
           </label>
+          {municipal && !scope.uf && (
+            <label>
+              Município
+              <select disabled value="">
+                <option value="">Escolha um estado primeiro</option>
+              </select>
+            </label>
+          )}
+          {municipal && scope.uf && (
+            <div className="qb-search">
+              <SearchSelect
+                label="Município"
+                value={scope.municipio}
+                options={[
+                  { value: '', label: 'Todos os municípios' },
+                  ...(towns.data || []).map((t) => ({ value: t.id, label: t.nome })),
+                ]}
+                onChange={(municipio) => change({ municipio })}
+                showResultCount
+              />
+            </div>
+          )}
+          <label>
+            Tipo de dinheiro
+            <select value={scope.tipo} onChange={(e) => change({ tipo: e.target.value })}>
+              {TIPOS.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.nome}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
       </section>
 
-      <Status result={result} label="o financiamento deste recorte">
-        {(data) => <FinancingStory data={data} place={place} cargo={cargoName} />}
+      <Status result={ranking} label="o financiamento deste recorte">
+        {(data) => <Summary resumo={data.resumo} place={place} cargo={cargoName} ano={anoLabel} />}
       </Status>
 
       <Block
-        kicker={`${cargoName} · ${place} · todas as eleições`}
-        title="A parcela pública ao longo do tempo"
-        lead="Quanto do dinheiro de campanha veio de fundos públicos, separando quem se elegeu de quem não se elegeu."
+        kicker={`${cargoName} · ${place} · ${anoLabel}`}
+        title="Partidos que mais receberam"
+        lead={`Partidos ordenados pelo dinheiro ${tipoName === 'público e privado' ? 'total' : tipoName.replace('só ', '')} que suas candidaturas declararam. Cada barra mostra a parte pública e a parte privada.`}
       >
-        <Status result={series} label="a série histórica">
-          {(rows) => <PublicShareSeries rows={rows} />}
+        <FundLegend />
+        <Status result={parties} label="os partidos">
+          {(data) => <PartyBars rows={data.partidos.slice(0, 12)} tipo={scope.tipo} />}
+        </Status>
+      </Block>
+
+      <Block
+        kicker={`${cargoName} · ${place} · ${anoLabel}`}
+        title="Quem mais recebeu"
+        lead=""
+      >
+        <FundLegend />
+        <Status result={ranking} label="o ranking">
+          {(data) => <PeopleRanking rows={data.pessoas} tipo={scope.tipo} mixed={mixed} />}
         </Status>
       </Block>
 
       <Method
         items={[
-          'Público e privado seguem a classificação da própria base (Receita_Candidatura.tipo_financiamento). Público reúne Fundo Especial (FEFC) e Fundo Partidário; privado reúne doações, recursos próprios e outros recursos.',
-          'Parcela pública = recursos públicos ÷ (públicos + privados) de cada candidatura. “Origem não informada” e “sem financiamento declarado” ficam em grupos próprios: ausência de registro não é zero.',
-          'Candidaturas do 1º turno de eleições ordinárias com resultado registrado. Eleito considera também o 2º turno. Valores nominais, sem correção pela inflação.',
-          'Repasses entre candidaturas podem aparecer como receita de mais de uma campanha.',
-          'Associação não é causa: partidos tendem a direcionar fundos públicos a candidaturas que já consideram competitivas, e o tamanho da campanha também pesa.',
+          'Dinheiro declarado pelas próprias candidaturas à Justiça Eleitoral (Receita_Candidatura). Público = Fundo Especial de Financiamento de Campanha e Fundo Partidário; privado = doações de pessoas, recursos próprios e outros.',
+          'Valores nominais, sem correção pela inflação. Repasses entre candidaturas podem aparecer em mais de uma campanha.',
+          '“Eleito” considera também o 2º turno. Receber mais dinheiro não garante a eleição, e o contrário também vale.',
         ]}
       />
     </div>
   );
 }
 
-function FinancingStory({ data, place, cargo }) {
-  const { resumo, faixas, composicao, escopo } = data;
+function FundLegend() {
+  return (
+    <ul className="qb-legend">
+      <li>
+        <i className="qb-swatch" style={{ background: PUBLICO }} /> Dinheiro público
+      </li>
+      <li>
+        <i className="qb-swatch" style={{ background: PRIVADO }} /> Dinheiro privado
+      </li>
+      <li>
+        <i className="qb-swatch" style={{ background: SEM_ORIGEM }} /> Origem não informada
+      </li>
+    </ul>
+  );
+}
+
+function Summary({ resumo, place, cargo, ano }) {
+  const ni = resumo.nao_informado || 0;
+  const total = (resumo.publico || 0) + (resumo.privado || 0) + ni;
   if (!resumo.candidaturas)
     return <p className="qb-state">Não há candidaturas com resultado neste recorte.</p>;
-  const comFin = faixas.filter(
-    (f) => !['sem', 'nao_informado'].includes(f.faixa) && f.candidaturas >= 30,
-  );
-  const best = comFin.reduce(
-    (a, b) => ((b.taxa_eleicao ?? -1) > (a?.taxa_eleicao ?? -1) ? b : a),
-    null,
-  );
-  const eleitos = composicao.find((c) => c.eleito),
-    nao = composicao.find((c) => !c.eleito);
-  const max = Math.max(...faixas.map((f) => f.taxa_eleicao || 0), resumo.taxa_geral || 0) || 1;
-
   return (
     <>
-      <section className="qb-answer" aria-label="Resposta em números">
+      <section className="qb-answer" aria-label="Resumo do financiamento">
         <article>
-          <small>Candidaturas no recorte</small>
-          <strong>{num(resumo.candidaturas)}</strong>
+          <small>Dinheiro público</small>
+          <strong>{moneyShort(resumo.publico)}</strong>
           <p>
-            {num(resumo.eleitos)} eleitas — {pct(resumo.taxa_geral, 1)} de taxa geral de eleição.
+            {pct(total ? resumo.publico / total : 0)} do dinheiro declarado · {cargo} · {place} ·{' '}
+            {ano}.
           </p>
         </article>
         <article>
-          <small>Parcela pública típica (mediana)</small>
-          <strong>
-            {pct(eleitos?.mediana_parcela_publica)} <em>vs</em> {pct(nao?.mediana_parcela_publica)}
-          </strong>
-          <p>Eleitos vs não eleitos, entre candidaturas com financiamento declarado.</p>
+          <small>Dinheiro privado</small>
+          <strong>{moneyShort(resumo.privado)}</strong>
+          <p>{pct(total ? resumo.privado / total : 0)} do total declarado.</p>
         </article>
-        {best && (
-          <article>
-            <small>Faixa com maior taxa de eleição</small>
-            <strong>{best.rotulo}</strong>
-            <p>
-              {pct(best.taxa_eleicao, 1)} se elegeram ({num(best.eleitos)} de{' '}
-              {num(best.candidaturas)}).
-            </p>
-          </article>
-        )}
+        <article>
+          <small>Candidaturas com dinheiro declarado</small>
+          <strong>{num(resumo.com_dinheiro)}</strong>
+          <p>de {num(resumo.candidaturas)} candidaturas no recorte.</p>
+        </article>
       </section>
-
-      <Block
-        kicker={`${cargo} · ${place} · ${escopo.ano}`}
-        title="Chance de eleição por composição do financiamento"
-        lead="As candidaturas foram agrupadas pela parcela pública do dinheiro que declararam. A barra mostra quantas, em cada grupo, se elegeram."
-      >
-        <ol className="qb-rates" aria-label="Taxa de eleição por faixa de parcela pública">
-          {faixas
-            .filter((f) => f.candidaturas > 0)
-            .map((f) => {
-              const muted = ['sem', 'nao_informado'].includes(f.faixa);
-              return (
-                <li key={f.faixa} className={muted ? 'is-muted' : ''}>
-                  <span>{f.rotulo}</span>
-                  <div
-                    className="qb-track"
-                    title={`${num(f.eleitos)} eleitos de ${num(f.candidaturas)} candidaturas`}
-                  >
-                    <i
-                      className={muted ? 'is-hatch' : ''}
-                      style={{ width: ((f.taxa_eleicao || 0) / max) * 100 + '%' }}
-                    />
-                    <em
-                      style={{ left: ((resumo.taxa_geral || 0) / max) * 100 + '%' }}
-                      aria-hidden="true"
-                    />
-                  </div>
-                  <b>{pct(f.taxa_eleicao, 1)}</b>
-                  <small>{num(f.candidaturas)} candidaturas</small>
-                </li>
-              );
-            })}
-        </ol>
+      {ni > 0 && (
         <p className="qb-note">
-          <i className="qb-rule-mark" aria-hidden="true" /> Linha vertical: taxa geral do recorte (
-          {pct(resumo.taxa_geral, 1)}). Grupos com poucas candidaturas variam muito.
+          {moneyShort(ni)} ({pct(ni / total)}) não têm origem informada na base — é o caso de todo
+          o dinheiro de 2002, quando o registro não separava público de privado.
         </p>
-        <DataTable
-          caption="Resultado por faixa de parcela pública"
-          head={[
-            'Faixa',
-            'Candidaturas',
-            'Eleitos',
-            'Taxa de eleição',
-            'Mediana de votos',
-            'Mediana do financiamento',
-          ]}
-          rows={faixas.map((f) => [
-            f.rotulo,
-            num(f.candidaturas),
-            num(f.eleitos),
-            pct(f.taxa_eleicao, 1),
-            num(f.mediana_votos),
-            money(f.mediana_financiamento),
-          ])}
-        />
-      </Block>
-
-      <Block
-        kicker="Quem venceu e quem perdeu"
-        title="De onde veio o dinheiro"
-        lead="Soma de todos os recursos declarados por eleitos e por não eleitos, dividida pela origem. A soma mostra onde está o volume de dinheiro; a mediana, acima, mostra a candidatura típica — as duas podem contar histórias diferentes, porque poucos candidatos concentram grande parte do fundo público."
-      >
-        <Legend items={fundingLegend} />
-        <div className="qb-split">
-          {[eleitos, nao].filter(Boolean).map((c) => {
-            const total = c.publico + c.privado + c.nao_informado || 1;
-            return (
-              <article key={String(c.eleito)}>
-                <h3>{c.eleito ? 'Eleitos' : 'Não eleitos'}</h3>
-                <div
-                  className="qb-stack"
-                  role="img"
-                  aria-label={`${c.eleito ? 'Eleitos' : 'Não eleitos'}: ${pct(c.publico / total)} público, ${pct(c.privado / total)} privado`}
-                >
-                  {Object.keys(FUNDING).map((k) =>
-                    c[k] > 0 ? (
-                      <i
-                        key={k}
-                        className={k === 'nao_informado' ? 'is-hatch' : ''}
-                        style={{
-                          width: (c[k] / total) * 100 + '%',
-                          background: k === 'nao_informado' ? undefined : FUNDING[k].color,
-                        }}
-                        title={`${FUNDING[k].label}: ${money(c[k])}`}
-                      >
-                        {c[k] / total >= 0.12 && pct(c[k] / total)}
-                      </i>
-                    ) : null,
-                  )}
-                </div>
-                <dl>
-                  <div>
-                    <dt>Total declarado</dt>
-                    <dd>{moneyShort(total)}</dd>
-                  </div>
-                  <div>
-                    <dt>Financiamento mediano</dt>
-                    <dd>{money(c.mediana_financiamento)}</dd>
-                  </div>
-                  <div>
-                    <dt>Com financiamento declarado</dt>
-                    <dd>
-                      {num(c.com_financiamento)} de {num(c.candidaturas)}
-                    </dd>
-                  </div>
-                </dl>
-              </article>
-            );
-          })}
-        </div>
-      </Block>
+      )}
     </>
   );
 }
 
-function PublicShareSeries({ rows }) {
-  const years = [...new Set(rows.map((r) => r.ano))];
-  const share = (r) =>
-    r && r.publico + r.privado > 0 ? (r.publico / (r.publico + r.privado)) * 100 : null;
-  const data = years.map((ano) => ({
-    ano,
-    eleitos: share(rows.find((r) => r.ano === ano && r.eleito)),
-    nao: share(rows.find((r) => r.ano === ano && !r.eleito)),
-  }));
-  if (!data.length) return <p className="qb-state">Sem financiamento declarado para este cargo.</p>;
-  const lastLabel = (key) => (props) =>
-    props.index === data.length - 1 && props.value != null ? (
-      <text x={props.x + 8} y={props.y + 4} fill="#2b2924" fontSize={12}>
-        {key === 'eleitos' ? 'Eleitos' : 'Não eleitos'} {Math.round(props.value)}%
-      </text>
-    ) : null;
+const valueOf = (r, tipo) =>
+  tipo === 'publico'
+    ? r.publico
+    : tipo === 'privado'
+      ? r.privado
+      : r.publico + r.privado + (r.nao_informado || 0);
+
+function MoneyBar({ publico, privado, nao_informado: ni = 0, max, tipo }) {
+  const show = (k) => tipo === 'total' || tipo === k;
   return (
-    <>
-      <ul className="qb-legend">
-        <li>
-          <i className="qb-swatch" style={{ background: ELEITOS }} /> Eleitos
-        </li>
-        <li>
-          <i className="qb-swatch" style={{ background: NAO_ELEITOS }} /> Não eleitos
-        </li>
-      </ul>
-      <div
-        className="qb-chart"
-        role="img"
-        aria-label="Parcela pública do financiamento por ano, eleitos e não eleitos"
-      >
-        <ResponsiveContainer width="100%" height={300}>
-          <LineChart data={data} margin={{ top: 12, right: 112, left: -12, bottom: 0 }}>
-            <CartesianGrid vertical={false} stroke="#e4dccd" />
-            <XAxis
-              dataKey="ano"
-              tickLine={false}
-              axisLine={{ stroke: '#988e7b' }}
-              tick={{ fill: '#4d463b', fontSize: 12 }}
-            />
-            <YAxis
-              domain={[0, 100]}
-              ticks={[0, 25, 50, 75, 100]}
-              tickFormatter={(v) => v + '%'}
-              tickLine={false}
-              axisLine={false}
-              tick={{ fill: '#70634e', fontSize: 12 }}
-            />
-            {years.includes(2018) && (
-              <ReferenceLine
-                x={2018}
-                stroke="#988e7b"
-                strokeDasharray="3 3"
-                label={{
-                  value: 'Fundo Especial (FEFC)',
-                  position: 'insideTopLeft',
-                  fill: '#70634e',
-                  fontSize: 11,
-                }}
-              />
+    <span className="qb-fund-bar" aria-hidden="true">
+      {show('publico') && publico > 0 && (
+        <i style={{ width: (publico / max) * 100 + '%', background: PUBLICO }} />
+      )}
+      {show('privado') && privado > 0 && (
+        <i style={{ width: (privado / max) * 100 + '%', background: PRIVADO }} />
+      )}
+      {tipo === 'total' && ni > 0 && (
+        <i style={{ width: (ni / max) * 100 + '%', background: SEM_ORIGEM }} />
+      )}
+    </span>
+  );
+}
+
+// Resumo de origem abaixo do valor: público/privado, ou "origem não informada".
+function originNote(r) {
+  const known = r.publico + r.privado;
+  if (!known) return 'origem não informada';
+  return `${moneyShort(r.publico)} público · ${moneyShort(r.privado)} privado`;
+}
+
+function PartyBars({ rows, tipo }) {
+  if (!rows.length) return <p className="qb-state">Nenhum partido declarou esse tipo de dinheiro.</p>;
+  const max = Math.max(...rows.map((r) => valueOf(r, tipo))) || 1;
+  return (
+    <ol className="qb-fund-list">
+      {rows.map((r, i) => (
+        <li key={r.id_partido}>
+          <span className="qb-fund-pos">{i + 1}</span>
+          <span className="qb-fund-name">
+            <b>{r.sigla}</b>
+            <small>
+              {num(r.candidaturas)} candidaturas · {num(r.eleitos)} eleitos
+            </small>
+          </span>
+          <MoneyBar {...r} max={max} tipo={tipo} />
+          <span className="qb-fund-value">
+            <b>{moneyShort(valueOf(r, tipo))}</b>
+            {tipo === 'total' && (
+              <small>
+                {r.publico + r.privado
+                  ? `${pct(r.publico / (r.publico + r.privado))} público`
+                  : 'origem não informada'}
+              </small>
             )}
-            <Tooltip
-              formatter={(v, k) => [
-                v == null ? '—' : v.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%',
-                k === 'eleitos' ? 'Eleitos' : 'Não eleitos',
-              ]}
-              labelFormatter={(l) => 'Eleição de ' + l}
-              contentStyle={{ background: '#fffdf8', border: '1px solid #d8ceba', fontSize: 13 }}
-            />
-            <Line
-              dataKey="eleitos"
-              stroke={ELEITOS}
-              strokeWidth={2}
-              dot={{ r: 4, fill: ELEITOS, stroke: '#fffdf8', strokeWidth: 2 }}
-              connectNulls
-              isAnimationActive={false}
-            >
-              <LabelList content={lastLabel('eleitos')} />
-            </Line>
-            <Line
-              dataKey="nao"
-              stroke={NAO_ELEITOS}
-              strokeWidth={2}
-              dot={{ r: 4, fill: NAO_ELEITOS, stroke: '#fffdf8', strokeWidth: 2 }}
-              connectNulls
-              isAnimationActive={false}
-            >
-              <LabelList content={lastLabel('nao')} />
-            </Line>
-          </LineChart>
-        </ResponsiveContainer>
-      </div>
-      <DataTable
-        caption="Parcela pública do financiamento por ano"
-        head={['Ano', 'Eleitos', 'Não eleitos']}
-        rows={data.map((d) => [
-          d.ano,
-          d.eleitos == null ? '—' : d.eleitos.toFixed(1) + '%',
-          d.nao == null ? '—' : d.nao.toFixed(1) + '%',
-        ])}
-      />
-    </>
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function PeopleRanking({ rows, tipo, mixed }) {
+  if (!rows.length)
+    return <p className="qb-state">Nenhuma candidatura declarou esse tipo de dinheiro.</p>;
+  const max = Math.max(...rows.map((r) => valueOf(r, tipo))) || 1;
+  return (
+    <ol className="qb-fund-list">
+      {rows.map((r, i) => (
+        <li key={r.nome + i}>
+          <span className="qb-fund-pos">{i + 1}</span>
+          <span className="qb-fund-name">
+            <b>
+              {r.nome}
+              {r.eleito && <em className="qb-badge">eleito</em>}
+            </b>
+            <small>
+              {[
+                mixed && `${r.cargo} ${r.ano}`,
+                r.partido,
+                r.municipio ? `${r.municipio} (${r.uf})` : r.uf === 'BR' ? 'Brasil' : r.uf,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+              {r.votos != null && ` · ${num(r.votos)} votos`}
+            </small>
+          </span>
+          <MoneyBar {...r} max={max} tipo={tipo} />
+          <span className="qb-fund-value">
+            <b>{money(valueOf(r, tipo))}</b>
+            {tipo === 'total' && <small>{originNote(r)}</small>}
+          </span>
+        </li>
+      ))}
+    </ol>
   );
 }

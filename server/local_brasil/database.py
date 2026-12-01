@@ -46,7 +46,26 @@ def _clean(value):
     return value
 
 
-def rows(sql, params=None):
+_built = set()
+
+
+def ensure_table(name, sql, params=None):
+    """Materializa uma vez a tabela temporária `name` na conexão principal.
+
+    Serve para agregados caros reutilizados por vários filtros; o arquivo .duckdb segue
+    somente leitura. Tabelas temporárias só existem nessa conexão: consulte-as com
+    rows(..., main=True).
+    """
+    if name in _built:
+        return name
+    with _lock:
+        if name not in _built:
+            _open().execute(f"CREATE OR REPLACE TEMP TABLE {name} AS {sql}", params or {})
+            _built.add(name)
+    return name
+
+
+def rows(sql, params=None, main=False):
     """Executa uma consulta com parâmetros nomeados ($nome) e devolve dicionários."""
     params = params or {}
     key = (sql, repr(sorted(params.items())))
@@ -55,13 +74,15 @@ def rows(sql, params=None):
         if hit and time.monotonic() - hit[0] < CACHE_TTL:
             return deepcopy(hit[1])
     with _lock:
-        cur = _open().cursor()
+        # main=True usa a conexão principal (onde ficam as tabelas temporárias).
+        cur = _open() if main else _open().cursor()
         try:
             result = cur.execute(sql, params)
             cols = [c[0] for c in result.description]
             data = [dict(zip(cols, map(_clean, r))) for r in result.fetchall()]
         finally:
-            cur.close()
+            if not main:
+                cur.close()
     with _cache_lock:
         if len(_cache) >= CACHE_SIZE:
             _cache.pop(next(iter(_cache)))

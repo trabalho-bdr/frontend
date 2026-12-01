@@ -38,5 +38,7 @@ export function loadMeshes() {
 export const financingKey = (scope) => query('/brasil/financiamento', scope);
 export const financingSeriesKey = ({ cargo, uf, partido }) =>
   query('/brasil/financiamento/serie', { cargo, uf, partido });
-export const partyFinancingKey = ({ ano, cargo, uf }) =>
-  query('/brasil/financiamento/partidos', { ano, cargo, uf });
+export const partyFinancingKey = ({ ano, cargo, uf, municipio, tipo }) =>
+  query('/brasil/financiamento/partidos', { ano, cargo, uf, municipio, tipo });
+export const fundingRankingKey = ({ ano, cargo, uf, municipio, tipo }) =>
+  query('/brasil/financiamento/ranking', { ano, cargo, uf, municipio, tipo });
