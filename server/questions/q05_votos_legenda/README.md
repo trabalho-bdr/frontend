@@ -10,6 +10,12 @@ Votos de legenda divididos por votos nominais mais votos de legenda, com contage
 
 ## Apresentação narrativa
 
+No modo local (`LOCAL_DUCKDB_PATH`), `LegendaLocal.jsx` consulta as rotas `/api/legenda-investigacao/local/*`. Os filtros de cargo, ano, UF, município da votação e partido vêm das tabelas originais do DuckDB, sem calendário fixo nem recorte de seis UFs. Todos os cargos cadastrados aparecem; cargos sem contagens próprias ficam desabilitados e identificados. Majoritários e cargos sem sistema proporcional exibem as contagens registradas com a indicação de que voto de legenda não é aplicável.
+
+O ano seleciona os totais, as distribuições e os eleitos; a série conserva o restante do recorte e mostra todos os anos disponíveis. Município delimita votos; cadeiras de deputados/senadores continuam estaduais e a eleição presidencial usa a chapa nacional BR no último turno observado. Para vereadores e prefeitos, é necessário escolher um município para consultar os eleitos. A consulta de eleitos é única, sem uma requisição por UF; o plenário admite a bancada nacional sem sobrepor os assentos. Fotos são lidas diretamente da tabela local e servidas pela rota própria.
+
+As somas são calculadas antes da divisão. Células incompletas não recebem percentual, ausência não é zero e suplementares/extraordinárias e segundo turno são excluídos dos totais de votos. Os identificadores originais de partido (por exemplo, `13-PT`) são parâmetros preparados. Reinicie a API após atualizar o arquivo para invalidar o cache. Sem configuração local, a página anterior é preservada.
+
 `LegendaStory.jsx` apresenta primeiro o panorama dos três cargos, sem UF pré-selecionada. A exploração usa `serie-local` para votos por partido no estado ou município, e `crescimento` para comparar a participação de uma mesma sigla entre eleições nos seis estados. Esta comparação permanece estadual quando um município está selecionado. A rota `disputa` continua estadual para deputados e exige município para vereador; as fotos reutilizam os retratos oficiais validados do catálogo. Nenhum snapshot do protótipo substitui consultas indisponíveis.
 
 Os pontos representam 1% dos votos válidos e admitem preenchimento parcial. A direção do gráfico estadual representa ganho ou perda de participação dentro do partido, não crescimento da votação total. Adesivos mostram até três eleitos do recorte e não atribuem causalidade individual aos votos de legenda.

@@ -24,6 +24,8 @@ Configure `server/.env` a partir de `server/.env.example`: `MOTHERDUCK_TOKEN` e,
 
 ## Organização
 
+A questão de votos de legenda usa a base nacional quando `LOCAL_DUCKDB_PATH=C:/Users/camil/pipeline_bdr_brasil.duckdb` está configurado em `server/.env`. Reinicie a API após alterar essa configuração. A página oferece filtros de cargo, ano, UF, município e partido com os dados existentes no arquivo, histórico completo, contagens por partido/território e eleitos. Cargos sem votação própria são identificados; contagens de cargos majoritários não são interpretadas como voto de legenda aplicável. O arquivo continua somente para leitura. Sem o caminho local, a página anterior usa a conexão já configurada.
+
 - `src/features/questions/q01_*` até `q10_*`: definição, interpretação, capacidades do mapa/Plenário e gráficos específicos.
 - `src/features/questions/shared/`: carregamento cancelável e interpretações comuns.
 - `src/pages/ResearchPage.jsx`: composição visual, filtros e estados da investigação.

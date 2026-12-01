@@ -400,7 +400,18 @@ export function hemicycleLayout(seats) {
   const n = list.length;
   if (!n) return { points: [], dotRadius: 8 };
 
-  const rows = n <= 6 ? 1 : n <= 16 ? 2 : n <= 44 ? 3 : n <= 90 ? 4 : n <= 165 ? 6 : 8;
+  const rows =
+    n <= 6
+      ? 1
+      : n <= 16
+        ? 2
+        : n <= 44
+          ? 3
+          : n <= 90
+            ? 4
+            : n <= 165
+              ? 6
+              : Math.max(8, Math.ceil(Math.sqrt(n) / 1.8));
   const cx = 300,
     cy = 288,
     rMin = rows === 1 ? 190 : 104,
@@ -435,7 +446,16 @@ export function hemicycleLayout(seats) {
   }
   slots.sort((a, b) => b.theta - a.theta || a.r - b.r);
 
-  const dotRadius = n <= 25 ? 12.5 : n <= 55 ? 9.8 : n <= 100 ? 8 : n <= 165 ? 6.8 : 5.3;
+  const dotRadius =
+    n <= 25
+      ? 12.5
+      : n <= 55
+        ? 9.8
+        : n <= 100
+          ? 8
+          : n <= 165
+            ? 6.8
+            : Math.min(5.3, ((rMax - rMin) / (rows - 1)) * 0.4);
   return {
     dotRadius,
     points: list.map((seat, i) => ({

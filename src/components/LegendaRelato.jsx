@@ -16,6 +16,7 @@ import {
 import { partyColors, partyStyle } from '../catalog/partyColors.js';
 import Portrait from '../catalog/Portrait.jsx';
 import './legenda-relato.css';
+import LegendaLocal from './LegendaLocal.jsx';
 
 const OFFICES = ['DEPUTADO FEDERAL', 'DEPUTADO ESTADUAL', 'VEREADOR'];
 const UFS = states.map((s) => s.uf);
@@ -957,7 +958,11 @@ function PlenaryExplorer({
 
 /* ───────────────────── COMPONENTE PRINCIPAL ───────────────────── */
 
-export default function LegendaRelato({ onGo, embedded = false }) {
+export default function LegendaRelato(props) {
+  return <LegendaLocal {...props} fallback={<LegacyLegendaRelato {...props} />} />;
+}
+
+function LegacyLegendaRelato({ onGo, embedded = false }) {
   const [revision, setRevision] = useState(0);
   const retry = () => setRevision((r) => r + 1);
 

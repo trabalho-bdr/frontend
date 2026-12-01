@@ -543,6 +543,9 @@ app.include_router(exhibition_router)
 from legenda_investigacao import router as legenda_investigacao_router
 
 app.include_router(legenda_investigacao_router)
+from legenda_local import router as legenda_local_router
+
+app.include_router(legenda_local_router)
 from contexto import router as contexto_router
 
 app.include_router(contexto_router)
