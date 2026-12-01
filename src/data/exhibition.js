@@ -31,6 +31,20 @@ export const themes = [
     page: 'arquivo',
     places: [['arquivo', 'Fichário']],
   },
+  {
+    id: 'vies',
+    title: 'Viés político',
+    description: 'Esquerda e direita nos estados e municípios ao longo do tempo.',
+    page: 'vies',
+    places: [['vies', 'Viés político']],
+  },
+  {
+    id: 'mulheres',
+    title: 'Mulheres',
+    description: 'Eleitorado feminino ao longo das eleições.',
+    page: 'mulheres',
+    places: [['mulheres', 'Mulheres']],
+  },
 ];
 export const questionDestinations = {
   1: ['campanhas', 'custo'],

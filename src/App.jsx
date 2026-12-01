@@ -29,6 +29,8 @@ const CandidateCatalog = lazy(() => import('./pages/CandidateCatalog.jsx'));
 const PersonProfile = lazy(() => import('./pages/PersonProfile.jsx'));
 const TerritoryCatalog = lazy(() => import('./pages/TerritoryCatalog.jsx'));
 const PrestacaoDeContas = lazy(() => import('./pages/PrestacaoDeContas.jsx'));
+const WomenPage = lazy(() => import('./pages/WomenPage.jsx'));
+const PoliticalBiasPage = lazy(() => import('./pages/PoliticalBiasPage.jsx'));
 function initialRoute() {
   return parseRoute(location.hash);
 }
@@ -56,8 +58,7 @@ export default function App() {
   const [mode, setMode] = useState('live'),
     [counts, setCounts] = useState({}),
     [mobileMenu, setMobileMenu] = useState(false),
-    [campaignCandidate, setCampaignCandidate] = useState(null),
-    [archiveCandidate, setArchiveCandidate] = useState(null);
+    [campaignCandidate, setCampaignCandidate] = useState(null);
   const [campaignLookupError, setCampaignLookupError] = useState(false),
     [campaignLookupRevision, setCampaignLookupRevision] = useState(0);
   const mainRef = useRef();
@@ -285,6 +286,8 @@ export default function App() {
           'perguntas',
           'metodologia',
           'investigacoes',
+          'mulheres',
+          'vies',
         ].includes(page) &&
           !(
             page === 'arquivo' &&
@@ -319,6 +322,8 @@ export default function App() {
             <CandidateCatalog onGo={go} onOpenPerson={openPerson} />
           )}
           {page === 'perguntas' && <ResearchPage question={story} onGo={go} />}
+          {page === 'mulheres' && <WomenPage />}
+          {page === 'vies' && <PoliticalBiasPage />}
           {page === 'legendas' && <PartyCatalog onGo={go} />}
           {page === 'territorios' && <TerritoryCatalog onGo={go} />}
           {['arquivo', 'candidatos'].includes(page) && story === 'perfil' && (
@@ -353,24 +358,29 @@ export default function App() {
             <ThemeSection
               topic="mapa"
               active={story === 'lideranca' ? 'lideranca' : 'territorio'}
+              compact={story !== 'lideranca'}
               onGo={go}
             >
               <ResearchPage question={story === 'lideranca' ? 7 : 3} onGo={go} embedded />
-              <Explore title="Atlas · explorar outros indicadores do território">
-                <Atlas
-                  mode={mode}
-                  onResearch={goResearch}
-                  onGo={go}
-                  initialUf={route.context?.q1_uf || ''}
-                  initialMunicipio={route.context?.q1_municipioId || ''}
-                  initialMunicipioNome={route.context?.q1_municipioNome || ''}
-                />
-              </Explore>
-              <div className="research-actions">
-                <button onClick={() => go('descobertas', '', 'mapa')}>
-                  Conferir rankings do acervo →
-                </button>
-              </div>
+              {story === 'lideranca' && (
+                <>
+                  <Explore title="Atlas · explorar outros indicadores do território">
+                    <Atlas
+                      mode={mode}
+                      onResearch={goResearch}
+                      onGo={go}
+                      initialUf={route.context?.q1_uf || ''}
+                      initialMunicipio={route.context?.q1_municipioId || ''}
+                      initialMunicipioNome={route.context?.q1_municipioNome || ''}
+                    />
+                  </Explore>
+                  <div className="research-actions">
+                    <button onClick={() => go('descobertas', '', 'mapa')}>
+                      Conferir rankings do acervo →
+                    </button>
+                  </div>
+                </>
+              )}
             </ThemeSection>
           )}
           {page === 'arquivo' && story === 'fichario' && (
@@ -411,17 +421,7 @@ export default function App() {
           {page === 'campanhas' && (
             <>
               {story !== 'candidatura' ? (
-                <MoneySection
-                  story={story}
-                  onGo={go}
-                  mode={mode}
-                  onResearch={goResearch}
-                  onOpenCandidate={openCampaign}
-                  onOpenRecord={(candidate) => {
-                    setArchiveCandidate(candidate);
-                    openPerson(candidate);
-                  }}
-                />
+                <MoneySection story={story} onGo={go} />
               ) : (
                 <>
                   <button

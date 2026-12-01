@@ -1,0 +1,1633 @@
+/* ==========================================================================
+   Territórios e Eleições (Q3) — Grade 10×10, Pódios, Matriz, Setas, Fluxo e Ranking
+   ========================================================================== */
+
+.theme-section-story > .money-threads {
+  max-width: 1140px;
+  margin: 0 auto 14px;
+  gap: 8px;
+}
+
+.theme-section-story > .money-threads button {
+  min-height: 44px;
+  padding: 10px 14px;
+  box-shadow: none;
+  border-width: 1px;
+  border-radius: 4px;
+}
+
+.theme-section-story > .money-threads strong {
+  font-size: 13px;
+}
+
+.tr-page {
+  --tr-paper: var(--br-paper, #f3e5c8);
+  --tr-sheet: var(--br-white, #fffcf5);
+  --tr-tint: #f6eedc;
+  --tr-track: #e4dac4;
+  --tr-ink: #172b2a;
+  --tr-muted: #536664;
+  --tr-rule: #c9bba0;
+  --tr-rule-strong: #172b2a;
+  --tr-green: var(--br-green, #176b50);
+  --tr-voted: #bfd9ce;
+  --tr-blue: var(--br-blue, #174a8b);
+  --tr-gold: #e4b429;
+  --tr-terracotta: #c85a32;
+  --tr-red: var(--br-red, #b8422f);
+  --tr-heat-bg-1: rgba(200, 90, 50, 0.08);
+  --tr-heat-bg-2: rgba(200, 90, 50, 0.17);
+  --tr-heat-bg-3: rgba(200, 90, 50, 0.27);
+  --tr-heat-bg-4: rgba(200, 90, 50, 0.38);
+  --tr-display: var(--br-display, 'Barlow Condensed', Impact, sans-serif);
+  --tr-body: var(--br-body, 'DM Sans', system-ui, sans-serif);
+
+  max-width: 1140px;
+  margin: 0 auto;
+  padding: 8px 0 48px;
+  color: var(--tr-ink);
+  font: 16px/1.5 var(--tr-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.tr-page *,
+.tr-page *::before,
+.tr-page *::after {
+  box-sizing: border-box;
+}
+
+.tr-page :is(h1, h2, h3) {
+  font-family: var(--tr-display);
+  font-weight: 800;
+  margin: 0;
+  line-height: 1.04;
+  color: var(--tr-ink);
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+
+.tr-page p {
+  margin: 0;
+}
+
+.tr-page :is(button, select, input) {
+  font: inherit;
+  color: inherit;
+}
+
+.tr-page button {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.tr-page :is(button, a, select, input, summary):focus-visible {
+  outline: 3px solid var(--tr-red);
+  outline-offset: 2px;
+}
+
+/* ── Status ── */
+
+.tr-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 16px 0;
+  padding: 12px 16px;
+  background: var(--tr-sheet);
+  border: 1px solid var(--tr-rule);
+  border-radius: 4px;
+  font-size: 14px;
+  color: var(--tr-muted);
+}
+
+.tr-status.is-error {
+  color: var(--tr-red);
+  border-color: var(--tr-red);
+}
+
+.tr-status button {
+  padding: 6px 12px;
+  border-radius: 4px;
+  border: 1px solid currentColor;
+  background: var(--tr-sheet);
+  font-weight: 600;
+}
+
+/* ── Cabeçalho Editorial ── */
+
+.tr-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px 24px;
+  padding: 14px 0 22px;
+  border-bottom: 2px solid var(--tr-rule-strong);
+}
+
+.tr-title-block h1 {
+  font-size: clamp(36px, 4.6vw, 54px);
+  max-width: 27ch;
+}
+
+.tr-subhead {
+  margin-top: 6px;
+  font-size: 15px;
+  color: var(--tr-muted);
+}
+
+.tr-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tr-nav a, .tr-nav button {
+  padding: 7px 13px;
+  border-radius: 4px;
+  background: var(--tr-sheet);
+  border: 1px solid var(--tr-rule);
+  color: var(--tr-ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.tr-nav a:hover, .tr-nav button:hover {
+  background: var(--tr-gold);
+  border-color: var(--tr-rule-strong);
+}
+
+/* ── Controles Segmentados e Seletores ── */
+
+.tr-seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px;
+  background: var(--tr-track);
+  border-radius: 4px;
+}
+
+.tr-seg button {
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--tr-ink);
+}
+
+.tr-seg button[aria-selected='true'] {
+  background: var(--tr-ink);
+  color: var(--tr-sheet);
+}
+
+.tr-select,
+.tr-search-input {
+  min-height: 36px;
+  padding: 6px 11px;
+  border-radius: 4px;
+  border: 1px solid var(--tr-rule);
+  background: var(--tr-sheet);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.tr-uf-bar {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.tr-uf-bar button {
+  padding: 6px 10px;
+  border-radius: 4px;
+  border: 1px solid var(--tr-rule);
+  background: var(--tr-sheet);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.tr-uf-bar button[aria-checked='true'] {
+  background: var(--tr-green);
+  border-color: var(--tr-green);
+  color: var(--tr-sheet);
+}
+
+/* ── 1. Grade de 100 Eleitores (Waffle 10×10) + Pódio de Colunas ── */
+
+.tr-overview {
+  padding: 20px 0 6px;
+}
+
+.tr-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px 18px;
+  margin-bottom: 16px;
+}
+
+.tr-toolbar-left {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.tr-waffle-key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  font-size: 12.5px;
+  color: var(--tr-muted);
+}
+
+.tr-waffle-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tr-waffle-key i {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+}
+
+.tr-waffle-key i.is-absent {
+  background: var(--tr-terracotta);
+}
+
+.tr-waffle-key i.is-voted {
+  background: var(--tr-voted);
+}
+
+.tr-columns-three {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: var(--tr-sheet);
+  border-top: 2px solid var(--tr-rule-strong);
+  border-bottom: 1px solid var(--tr-rule);
+}
+
+.tr-band-col {
+  display: flex;
+  flex-direction: column;
+  padding: 20px 22px;
+}
+
+.tr-band-col + .tr-band-col {
+  border-left: 1px solid var(--tr-rule);
+}
+
+.tr-band-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.tr-band-head h2 {
+  font-size: 27px;
+}
+
+.tr-band-head p {
+  font-size: 13.5px;
+  color: var(--tr-muted);
+  margin-top: 2px;
+}
+
+.tr-count {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--tr-muted);
+  white-space: nowrap;
+}
+
+/* Waffle 10x10 */
+.tr-waffle-wrap {
+  display: grid;
+  grid-template-columns: 118px minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.tr-waffle-svg {
+  display: block;
+  width: 118px;
+  height: 118px;
+}
+
+.tr-wf-absent {
+  fill: var(--tr-terracotta);
+}
+
+.tr-wf-voted {
+  fill: var(--tr-voted);
+}
+
+.tr-waffle-copy {
+  display: flex;
+  flex-direction: column;
+}
+
+.tr-waffle-copy strong {
+  font-family: var(--tr-display);
+  font-size: 46px;
+  font-weight: 800;
+  line-height: 0.92;
+  color: var(--tr-terracotta);
+}
+
+.tr-waffle-copy span {
+  margin-top: 4px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--tr-ink);
+}
+
+.tr-waffle-copy small {
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: var(--tr-muted);
+}
+
+/* Pódio Vertical de 3 Colunas */
+.tr-podium-block {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--tr-rule);
+}
+
+.tr-caption {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--tr-muted);
+  margin-bottom: 10px;
+}
+
+.tr-podium-cols {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 10px;
+}
+
+.tr-podium-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 2px 0;
+  border: 0;
+  background: transparent;
+  transition: transform 0.15s ease;
+}
+
+.tr-podium-btn:hover {
+  transform: translateY(-2px);
+}
+
+.tr-pod-val {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--tr-ink);
+}
+
+.tr-pod-pillar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px 4px 0 0;
+  background: var(--party-color, var(--tr-blue));
+  color: var(--party-ink, #fffcf5);
+}
+
+.tr-pod-pillar b {
+  font-family: var(--tr-display);
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.tr-pod-rank {
+  font-size: 11.5px;
+  color: var(--tr-muted);
+}
+
+.tr-summary-line {
+  margin-top: 14px;
+  padding: 10px 14px;
+  background: var(--tr-sheet);
+  border-left: 3px solid var(--tr-green);
+  font-size: 14.5px;
+}
+
+/* ── Estrutura das Seções Seguintes ── */
+
+.tr-section {
+  margin-top: 40px;
+  padding-top: 24px;
+  border-top: 2px solid var(--tr-rule-strong);
+  scroll-margin-top: 64px;
+}
+
+.tr-section-head {
+  margin-bottom: 16px;
+}
+
+.tr-section-head h2,
+.tr-col-head h2 {
+  font-size: clamp(26px, 3vw, 34px);
+}
+
+.tr-section-head p,
+.tr-col-head p {
+  margin-top: 3px;
+  font-size: 14px;
+  color: var(--tr-muted);
+}
+
+.tr-controls-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding-bottom: 16px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--tr-rule);
+}
+
+.tr-split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px;
+  align-items: start;
+}
+
+.tr-col {
+  min-width: 0;
+}
+
+.tr-col-ruled {
+  padding-left: 28px;
+  border-left: 1px solid var(--tr-rule);
+}
+
+.tr-col-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px 14px;
+  margin-bottom: 14px;
+}
+
+.tr-note {
+  margin-top: 10px;
+  font-size: 13.5px;
+  color: var(--tr-muted);
+}
+
+.tr-chart-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: var(--tr-sheet);
+  border-top: 1px solid var(--tr-rule-strong);
+  border-bottom: 1px solid var(--tr-rule);
+}
+
+.tr-grid-line {
+  stroke: var(--tr-track);
+  stroke-width: 1;
+}
+
+.tr-grid-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  fill: var(--tr-muted);
+}
+
+/* ── 2A. Matriz Visual 3×2 (Porte × Economia) ── */
+
+.tr-matrix-grid {
+  background: var(--tr-sheet);
+  border-top: 1px solid var(--tr-rule-strong);
+}
+
+.tr-matrix-head,
+.tr-matrix-row {
+  display: grid;
+  grid-template-columns: 1.15fr repeat(2, minmax(0, 1fr));
+  border-bottom: 1px solid var(--tr-rule);
+}
+
+.tr-matrix-head {
+  background: var(--tr-tint);
+}
+
+.tr-matrix-head span {
+  padding: 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--tr-muted);
+  text-align: center;
+}
+
+.tr-matrix-head span:first-child {
+  text-align: left;
+}
+
+.tr-row-link {
+  display: flex;
+  align-items: center;
+  padding: 14px 10px;
+  border: 0;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--tr-rule);
+  text-underline-offset: 3px;
+}
+
+.tr-row-link:hover {
+  color: var(--tr-blue);
+  text-decoration-color: currentColor;
+}
+
+.tr-matrix-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 12px 14px;
+  border-left: 1px solid var(--tr-rule);
+  text-align: center;
+}
+
+.tr-matrix-cell strong {
+  font-family: var(--tr-display);
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.tr-cell-meter {
+  display: block;
+  width: 78%;
+  height: 5px;
+  background: rgba(23, 43, 42, 0.12);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.tr-cell-meter i {
+  display: block;
+  height: 100%;
+  background: var(--tr-terracotta);
+}
+
+.tr-matrix-cell small {
+  font-size: 12px;
+  color: var(--tr-muted);
+}
+
+.tr-heat-0 {
+  background: var(--tr-sheet);
+}
+
+.tr-heat-1 {
+  background: var(--tr-heat-bg-1);
+}
+
+.tr-heat-2 {
+  background: var(--tr-heat-bg-2);
+}
+
+.tr-heat-3 {
+  background: var(--tr-heat-bg-3);
+}
+
+.tr-heat-4 {
+  background: var(--tr-heat-bg-4);
+}
+
+/* ── 2B. Setas Diretas 2022 → 2024 por Estado ── */
+
+.tr-arrow-row {
+  cursor: pointer;
+}
+
+.tr-arrow-row:hover .tr-arc-uf {
+  fill: var(--tr-blue);
+}
+
+.tr-arc-baseline {
+  stroke: var(--tr-track);
+  stroke-width: 1.2;
+}
+
+.tr-arc-uf {
+  font-family: var(--tr-display);
+  font-size: 21px;
+  font-weight: 800;
+  fill: var(--tr-ink);
+}
+
+.tr-start-dot {
+  fill: var(--tr-sheet);
+  stroke: var(--tr-muted);
+  stroke-width: 2;
+}
+
+.tr-arrow-line {
+  stroke-width: 3;
+}
+
+.tr-arrow-line.is-down {
+  stroke: var(--tr-green);
+}
+
+.tr-arrow-line.is-up {
+  stroke: var(--tr-terracotta);
+}
+
+.tr-marker-down {
+  fill: var(--tr-green);
+}
+
+.tr-marker-up {
+  fill: var(--tr-terracotta);
+}
+
+.tr-tag-bg.is-down {
+  fill: var(--tr-green);
+}
+
+.tr-tag-bg.is-up {
+  fill: var(--tr-terracotta);
+}
+
+.tr-tag-txt {
+  fill: var(--tr-sheet);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.tr-arrow-nums {
+  font-size: 12px;
+  font-weight: 700;
+  fill: var(--tr-ink);
+}
+
+/* ── 3. Placar Conectado dos Partidos (1º ao 6º Lugar nas 3 Faixas) ── */
+
+.tr-flow-svg {
+  padding: 6px 0;
+}
+
+.tr-flow-colhead {
+  font-family: var(--tr-display);
+  font-size: 20px;
+  font-weight: 800;
+  fill: var(--tr-ink);
+}
+
+.tr-alluvial-ribbon {
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+.tr-alluvial-ribbon.is-muted {
+  opacity: 0.18;
+}
+
+.tr-alluvial-ribbon.is-muted:hover {
+  opacity: 0.45;
+}
+
+.tr-alluvial-ribbon.is-active {
+  opacity: 0.72;
+}
+
+.tr-plaque-node {
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+.tr-plaque-node rect {
+  fill: var(--party-color, var(--tr-blue));
+}
+
+.tr-plaque-node.is-unselected {
+  opacity: 0.86;
+}
+
+.tr-plaque-node.is-active rect {
+  stroke: var(--tr-rule-strong);
+  stroke-width: 2;
+}
+
+.tr-plaque-party,
+.tr-plaque-pct {
+  fill: var(--party-ink, #fffcf5);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.tr-plaque-party {
+  font-family: var(--tr-display);
+  font-size: 16.5px;
+  font-weight: 800;
+}
+
+/* Resumo Horizontal do Partido Selecionado */
+.tr-party-summary {
+  margin-top: 16px;
+  padding: 16px 20px;
+  background: var(--tr-sheet);
+  border-top: 3px solid var(--party-color, var(--tr-blue));
+  border-bottom: 1px solid var(--tr-rule);
+}
+
+.tr-party-sum-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--tr-rule);
+}
+
+.tr-party-id {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 14.5px;
+}
+
+.tr-party-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 3px;
+  background: var(--party-color, var(--tr-blue));
+  color: var(--party-ink, #fffcf5);
+  font-family: var(--tr-display);
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.tr-inline-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  color: var(--tr-muted);
+}
+
+.tr-party-sum-cols {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  padding-top: 14px;
+}
+
+.tr-party-sum-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tr-party-sum-cell + .tr-party-sum-cell {
+  padding-left: 18px;
+  border-left: 1px solid var(--tr-rule);
+}
+
+.tr-party-sum-cell span {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--tr-muted);
+}
+
+.tr-party-sum-cell strong {
+  font-family: var(--tr-display);
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.05;
+}
+
+.tr-party-sum-cell small {
+  font-size: 12.5px;
+  color: var(--tr-muted);
+}
+
+/* ── 4A. Mapa + Ficha Sintética do Município ── */
+
+.tr-map-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 8px;
+  font-size: 13.5px;
+  color: var(--tr-muted);
+}
+
+.tr-text-btn {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--tr-blue);
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.tr-map-frame {
+  background: var(--tr-sheet);
+  border: 1px solid var(--tr-rule);
+  border-radius: 4px;
+  padding: 6px;
+  min-height: 310px;
+  display: grid;
+  place-items: center;
+}
+
+.tr-map-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.tr-map-svg path.is-clickable {
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+.tr-map-svg path.is-clickable:hover {
+  opacity: 0.82;
+}
+
+.tr-map-loading {
+  font-size: 14px;
+  color: var(--tr-muted);
+}
+
+.tr-map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--tr-muted);
+}
+
+.tr-map-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.tr-map-legend i {
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+}
+
+.tr-city-readout {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 2px solid var(--tr-rule-strong);
+}
+
+.tr-city-title {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px 14px;
+  margin-bottom: 14px;
+}
+
+.tr-city-title h3 {
+  font-size: 28px;
+}
+
+.tr-city-title span {
+  font-size: 13.5px;
+  color: var(--tr-muted);
+}
+
+.tr-city-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tr-primary-btn,
+.tr-secondary-btn {
+  padding: 7px 12px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.tr-primary-btn {
+  border: 1px solid var(--tr-blue);
+  background: var(--tr-blue);
+  color: var(--tr-sheet);
+}
+
+.tr-secondary-btn {
+  border: 1px solid var(--tr-rule-strong);
+  background: var(--tr-sheet);
+  color: var(--tr-ink);
+}
+
+.tr-city-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 12px 0;
+  border-top: 1px solid var(--tr-rule);
+  border-bottom: 1px solid var(--tr-rule);
+}
+
+.tr-city-metrics dt {
+  font-size: 12px;
+  color: var(--tr-muted);
+}
+
+.tr-city-metrics dd {
+  margin: 2px 0 0;
+  font-family: var(--tr-display);
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.05;
+}
+
+/* ── 4B. Ranking Direto e Limpo de Municípios ── */
+
+.tr-rank-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 10px;
+  margin-bottom: 10px;
+}
+
+.tr-rank-controls .tr-search-input {
+  flex: 1 1 190px;
+}
+
+.tr-rank-meta {
+  font-size: 13px;
+  color: var(--tr-muted);
+  margin-bottom: 8px;
+}
+
+.tr-rank-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--tr-rule-strong);
+}
+
+.tr-rank-list li {
+  border-bottom: 1px solid var(--tr-rule);
+}
+
+.tr-rank-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  padding: 10px 8px;
+  border: 0;
+  background: var(--tr-sheet);
+  text-align: left;
+  transition: background-color 0.15s ease;
+}
+
+.tr-rank-row:hover {
+  background: var(--tr-tint);
+}
+
+.tr-rank-row.is-selected {
+  background: var(--tr-tint);
+  box-shadow: inset 3px 0 0 var(--tr-red);
+}
+
+.tr-rank-pos {
+  font-family: var(--tr-display);
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--tr-muted);
+  padding-top: 1px;
+}
+
+.tr-rank-body {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.tr-rank-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.tr-rank-top strong {
+  font-size: 15px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tr-rank-val {
+  font-family: var(--tr-display);
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--tr-ink);
+  white-space: nowrap;
+}
+
+.tr-rank-bar {
+  display: block;
+  height: 5px;
+  background: var(--tr-track);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.tr-rank-bar i {
+  display: block;
+  height: 100%;
+  background: var(--tr-green);
+}
+
+.tr-rank-sub {
+  font-size: 12.5px;
+  color: var(--tr-muted);
+}
+
+.tr-empty {
+  padding: 20px 0;
+  font-size: 14px;
+  color: var(--tr-muted);
+}
+
+.tr-pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--tr-muted);
+}
+
+.tr-pagination button {
+  padding: 6px 12px;
+  border-radius: 4px;
+  border: 1px solid var(--tr-rule);
+  background: var(--tr-sheet);
+  font-weight: 600;
+}
+
+.tr-pagination button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* ── Trajetória 2002–2024, Balanço de Poder Partidário e Governos Estaduais ── */
+
+.tr-party-swatch {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: var(--party-color, var(--tr-blue));
+}
+
+.tr-line-dot {
+  stroke: var(--tr-sheet);
+  stroke-width: 1.5;
+}
+
+.tr-line-endlabel {
+  font-family: var(--tr-display);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.tr-band-trends {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.tr-trend-chip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px 12px;
+  padding: 8px 10px;
+  background: var(--tr-sheet);
+  border-bottom: 1px solid var(--tr-rule);
+}
+
+.tr-trend-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+}
+
+.tr-trend-head i {
+  width: 12px;
+  height: 4px;
+  border-radius: 2px;
+}
+
+.tr-trend-chip small {
+  font-size: 12.5px;
+  color: var(--tr-muted);
+}
+
+.tr-trend-chip em,
+.tr-council-chip em {
+  font-style: normal;
+  font-weight: 700;
+}
+
+.tr-trend-chip em.is-up {
+  color: var(--tr-terracotta);
+}
+
+.tr-trend-chip em.is-down {
+  color: var(--tr-green);
+}
+
+.tr-power-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--tr-rule-strong);
+}
+
+.tr-power-row {
+  border-bottom: 1px solid var(--tr-rule);
+}
+
+.tr-power-btn {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px 12px;
+  padding: 9px 8px;
+  border: 0;
+  background: var(--tr-sheet);
+  text-align: left;
+  transition: background-color 0.15s ease;
+}
+
+.tr-power-btn:hover {
+  background: var(--tr-tint);
+}
+
+.tr-power-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.tr-party-mini {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 3px;
+  background: var(--party-color, var(--tr-blue));
+  color: var(--party-ink, #fffcf5);
+  font-family: var(--tr-display);
+  font-size: 17px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.tr-power-main strong {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 700;
+}
+
+.tr-power-main small {
+  display: block;
+  font-size: 11.5px;
+  color: var(--tr-muted);
+}
+
+.tr-power-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.tr-mini-spark {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 26px;
+}
+
+.tr-mini-spark i {
+  display: block;
+  width: 6px;
+  border-radius: 1px 1px 0 0;
+  background: var(--party-color, var(--tr-blue));
+  opacity: 0.55;
+}
+
+.tr-mini-spark i:last-child {
+  opacity: 1;
+}
+
+.tr-delta-badge {
+  padding: 3px 8px;
+  border-radius: 3px;
+  background: var(--tr-track);
+  color: var(--tr-ink);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.tr-delta-badge.is-grew {
+  background: rgba(23, 107, 80, 0.14);
+  color: var(--tr-green);
+}
+
+.tr-delta-badge.is-fell {
+  background: rgba(200, 90, 50, 0.16);
+  color: var(--tr-terracotta);
+}
+
+/* Linha de Governadores Eleitos 2002–2022 */
+.tr-gov-strip {
+  margin-top: 26px;
+  padding-top: 20px;
+  border-top: 1px solid var(--tr-rule-strong);
+}
+
+.tr-gov-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px 16px;
+  margin-bottom: 14px;
+}
+
+.tr-gov-head h3 {
+  font-size: 24px;
+}
+
+.tr-gov-head span {
+  font-size: 13px;
+  color: var(--tr-muted);
+}
+
+.tr-gov-rows {
+  display: grid;
+  gap: 8px;
+}
+
+.tr-gov-row {
+  display: grid;
+  grid-template-columns: 118px minmax(0, 1fr);
+  align-items: stretch;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--tr-rule);
+}
+
+.tr-gov-uf {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.tr-gov-uf strong {
+  font-family: var(--tr-display);
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.tr-gov-uf small {
+  font-size: 12px;
+  color: var(--tr-muted);
+}
+
+.tr-gov-timeline {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 6px;
+}
+
+.tr-gov-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 7px 9px;
+  border-radius: 3px;
+  border: 1px solid var(--tr-rule);
+  border-left: 4px solid var(--party-color, var(--tr-blue));
+  background: var(--tr-sheet);
+  text-align: left;
+  transition: background-color 0.15s ease;
+}
+
+.tr-gov-card:hover {
+  background: var(--tr-tint);
+}
+
+.tr-gov-card.is-current {
+  border-color: var(--tr-rule-strong);
+  border-left-width: 5px;
+  background: var(--tr-tint);
+}
+
+.tr-gov-year {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--tr-muted);
+}
+
+.tr-gov-card strong {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.tr-gov-party {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--tr-ink);
+}
+
+/* Linha do Poder Municipal (Prefeitos e Câmara 2004–2024) */
+.tr-city-power-loading {
+  margin-top: 14px;
+  font-size: 13px;
+  color: var(--tr-muted);
+}
+
+.tr-city-power {
+  margin-top: 16px;
+  display: grid;
+  gap: 14px;
+}
+
+.tr-power-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--tr-muted);
+  margin-bottom: 6px;
+}
+
+.tr-mayor-now {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 12px 14px;
+  background: var(--tr-tint);
+  border-left: 4px solid var(--party-color, var(--tr-blue));
+}
+
+.tr-mayor-headline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.tr-mayor-headline strong {
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.tr-mayor-event {
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--tr-muted);
+}
+
+.tr-mayor-now small {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--tr-muted);
+}
+
+.tr-mayor-chain {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+  gap: 6px;
+}
+
+.tr-mayor-step {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 7px 8px;
+  border-radius: 3px;
+  border: 1px solid var(--tr-rule);
+  border-top: 3px solid var(--party-color, var(--tr-blue));
+  background: var(--tr-sheet);
+  text-align: left;
+  transition: background-color 0.15s ease;
+}
+
+.tr-mayor-step:hover {
+  background: var(--tr-tint);
+}
+
+.tr-mayor-step.is-current {
+  border-color: var(--tr-rule-strong);
+  background: var(--tr-tint);
+}
+
+.tr-ms-year {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--tr-muted);
+}
+
+.tr-mayor-step strong {
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.18;
+}
+
+.tr-ms-party {
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+.tr-council-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tr-council-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: 3px;
+  border: 1px solid var(--tr-rule);
+  background: var(--tr-sheet);
+  font-size: 12px;
+}
+
+.tr-council-chip em.is-up {
+  color: var(--tr-green);
+}
+
+.tr-council-chip em.is-down {
+  color: var(--tr-terracotta);
+}
+
+.tr-city-turnout-arc {
+  padding-top: 10px;
+  border-top: 1px solid var(--tr-rule);
+  font-size: 13px;
+  color: var(--tr-ink);
+}
+
+/* ── Rodapé Metodológico ── */
+
+.tr-footer {
+  margin-top: 36px;
+  padding-top: 16px;
+  border-top: 1px solid var(--tr-rule);
+  font-size: 13.5px;
+  color: var(--tr-muted);
+}
+
+.tr-footer summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.tr-footer p {
+  margin-top: 8px;
+  max-width: 76ch;
+}
+
+/* ── Responsivo ── */
+
+@media (max-width: 960px) {
+  .tr-columns-three,
+  .tr-split,
+  .tr-party-sum-cols,
+  .tr-gov-row {
+    grid-template-columns: 1fr;
+  }
+
+  .tr-band-col + .tr-band-col,
+  .tr-party-sum-cell + .tr-party-sum-cell {
+    border-left: 0;
+    padding-left: 0;
+    border-top: 1px solid var(--tr-rule);
+    padding-top: 14px;
+  }
+
+  .tr-col-ruled {
+    padding-left: 0;
+    padding-top: 22px;
+    border-left: 0;
+    border-top: 1px solid var(--tr-rule);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tr-page *,
+  .tr-page *::before,
+  .tr-page *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+.tr-general-cycle {min-width:0;padding:20px;background:var(--tr-sheet);border:1px solid var(--tr-rule);border-top:3px solid var(--tr-blue);}
+.tr-general-cycle:last-child {border-top-color:var(--tr-green);}
+.tr-general-cycle h3 {font-size:24px;}
+.tr-general-cycle small {color:var(--tr-muted);font-size:12px;}
+.tr-general-reading {font-size:16px;margin:10px 0!important;}
+.tr-general-value {display:flex;gap:16px;align-items:baseline;margin:16px 0;}
+.tr-general-value strong {font:800 42px/1 var(--tr-display);color:var(--tr-blue);}
+.tr-general-cycle:last-child .tr-general-value strong {color:var(--tr-green);}
+.tr-general-value span {font-size:16px;color:var(--tr-muted);}
+.tr-general .tr-footnote {font-size:12px;color:var(--tr-muted);margin-top:16px;}
+
+.tr-general {border-top:0;padding-top:20px;}
+.tr-general>.tr-split {grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;}
+.tr-election-heading {display:flex;align-items:baseline;gap:12px;border-bottom:1px solid var(--tr-rule);padding-bottom:14px;}
+.tr-election-heading>span {font:800 34px/1 var(--tr-display);color:var(--tr-blue);}
+.tr-general-cycle:last-child .tr-election-heading>span {color:var(--tr-green);}
+.tr-election-heading h3 {font-size:22px;}
+.tr-election-turnout {display:flex;align-items:center;gap:16px;margin:18px 0 10px;}
+.tr-election-turnout svg {width:100px;max-width:45%;flex-shrink:0;}
+.tr-turnout-number {font:800 19px var(--tr-display);fill:var(--tr-ink);}
+.tr-election-turnout>div {display:grid;gap:4px;}
+.tr-election-turnout strong {font-size:16px;}
+.tr-election-turnout span {font-size:12px;color:var(--tr-muted);}
+.tr-election-offices {margin-top:20px;}
+.tr-ballot-caption {font-size:12px;color:var(--tr-muted);margin-bottom:8px!important;}
+.tr-ballot-office {padding:12px 0;border-top:1px solid var(--tr-rule);}
+.tr-page .tr-office-pick {display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:36px;padding:0;border:0;background:none;text-align:left;color:var(--tr-ink);}
+.tr-office-pick strong {font-size:14px;}
+.tr-office-pick:hover strong {text-decoration:underline;text-underline-offset:4px;}
+.tr-office-votebar {display:flex;width:100%;height:9px;margin:9px 0;background:var(--tr-track);overflow:clip;}
+.tr-office-votebar i {display:block;height:100%;}
+.tr-office-parties {display:flex;flex-wrap:wrap;gap:5px 14px;margin-bottom:5px;}
+.tr-office-parties>span {display:flex;align-items:center;gap:4px;font-size:11px;}
+.tr-office-parties i {width:7px;height:7px;border-radius:1px;}
+.tr-ballot-office>small {font-size:10px;}
+@media(max-width:560px){.tr-general>.tr-split{grid-template-columns:minmax(0,1fr);}.tr-election-heading>span{font-size:30px;}}
+.tr-election-heading {min-height:70px;align-items:center;}

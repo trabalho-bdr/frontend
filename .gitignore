@@ -21,3 +21,21 @@ prototipo-fichario/
 /artifacts/exhibition_smoke.mjs
 /artifacts/live-validation.json
 /artifacts/scope-bdr-styles.mjs
+
+# Estudos, prototipos e verificacoes locais; preservar no disco.
+/.hallmark/
+/PLANO-PERGUNTAS-PESQUISA.md
+/prototipo-fichario/
+/prototipo-pixel/
+/artifacts/analise-voto-legenda/
+/artifacts/atlas-debug-*.png
+/artifacts/atlas-municipios-*.png
+/artifacts/atlas-workspace-*.png
+/artifacts/legenda-transfer/
+/artifacts/perguntas-da-pesquisa.html
+/artifacts/propostas-pesquisa/
+/artifacts/territorio-*.json
+/src/frontend-fixes.css
+/tests/atlas_browser.py
+/tests/atlas_workspace_browser.py
+/tests/information_layout_browser.py

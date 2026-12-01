@@ -553,3 +553,7 @@ app.include_router(catalogo_router)
 from pesquisa import router as pesquisa_router
 
 app.include_router(pesquisa_router)
+
+from local_brasil.router import router as local_brasil_router
+
+app.include_router(local_brasil_router)
