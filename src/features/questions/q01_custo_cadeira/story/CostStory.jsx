@@ -101,12 +101,11 @@ function StoryContent({ catalog, onGo }) {
           partido: saved.partido || '',
         };
   });
-  const [notice, setNotice] = useState('');
   const offices = Object.keys(catalog.anos_por_cargo);
   const cargo = offices.includes(selection.cargo) ? selection.cargo : offices[0];
   const electionRows = catalog.eleicoes.filter((entry) => entry.cargo === cargo);
-  const availableYears = [...new Set(electionRows.map((entry) => entry.ano))];
-  const years = catalog.anos_por_cargo[cargo];
+  const availableYears = catalog.anos_por_cargo[cargo] || [];
+  const years = catalog.anos_no_banco;
   const ano = electionYear(years, availableYears, selection.ano, catalog.anos_no_banco);
   const national = cargo === 'PRESIDENTE';
   const municipal = catalog.cargos_municipais.includes(cargo);
@@ -141,28 +140,16 @@ function StoryContent({ catalog, onGo }) {
     const next = { ...scope, ...patch };
     setSelection(next);
     saveStory(next);
-    setNotice('');
   };
   const changeCargo = (value) => {
-    const available = catalog.eleicoes
-      .filter((entry) => entry.cargo === value)
-      .map((entry) => entry.ano);
-    const nextYear = electionYear(
-      catalog.anos_por_cargo[value],
-      available,
-      ano,
-      catalog.anos_no_banco,
-    );
     const nextUf =
       value !== 'PRESIDENTE' &&
       catalog.eleicoes.some(
-        (entry) => entry.cargo === value && entry.ano === nextYear && entry.uf === uf,
+        (entry) => entry.cargo === value && entry.ano === ano && entry.uf === uf,
       )
         ? uf
         : '';
-    change({ cargo: value, ano: nextYear, uf: nextUf, municipio: '', partido: '' });
-    if (nextYear !== ano)
-      setNotice(`O ano foi ajustado de ${ano} para ${nextYear} para o cargo selecionado.`);
+    change({ cargo: value, uf: nextUf, municipio: '', partido: '' });
   };
   const territories = municipal ? data?.municipios : data?.estados;
 
@@ -217,7 +204,6 @@ function StoryContent({ catalog, onGo }) {
         />
         <QueryStatus result={facets} label="as opções do recorte" />
         <QueryStatus result={partyScope} label="as opções de partido" />
-        {notice && <p role="status">{notice}</p>}
       </fieldset>
       <QueryStatus result={investigation} label="as despesas do recorte" />
       {data && (
@@ -261,7 +247,7 @@ function StoryContent({ catalog, onGo }) {
           )}
           <Scene title="Chegar ao poder está ficando mais caro ou mais barato a cada eleição?">
             <PriceTags
-              years={years}
+              years={availableYears}
               rows={data.rows}
               available={availableYears}
               databaseYears={catalog.anos_no_banco}

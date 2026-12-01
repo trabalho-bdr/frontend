@@ -82,15 +82,13 @@ class CostDistributionTests(unittest.TestCase):
         self.assertIsNone(empty["summary"])
 
     def test_calendar_and_territory_for_each_office(self):
-        for office, years in service.STORY_YEARS.items():
-            for year in years:
+        for office in service.STORY_OFFICES:
+            for year in (2002, 2024, 2026):
                 with self.subTest(office=office, year=year):
                     scope = service.story_scope(year, office, "CE", "P", "10")
                     self.assertEqual(scope["ano"], year)
                     self.assertEqual(scope["uf"], "" if office == "PRESIDENTE" else "CE")
                     self.assertEqual(scope["municipio"], "10" if office in service.MUNICIPAL_OFFICES else "")
-            with self.assertRaises(HTTPException):
-                service.story_scope(2024 if 2024 not in years else 2026, office, "")
         for office in ("VICE-PRESIDENTE", "VICE-GOVERNADOR", "VICE-PREFEITO", "1º SUPLENTE SENADOR", "DEPUTADO DISTRITAL"):
             with self.assertRaises(HTTPException):
                 service.story_scope(2022, office, "")
@@ -120,7 +118,7 @@ class CostDistributionTests(unittest.TestCase):
                 ('v',2022,'VICE-PRESIDENTE','2022-10-30',2,'ORDINARIA'),
                 ('d',2022,'DEPUTADO FEDERAL','2022-10-02',1,'ORDINARIA');
             INSERT INTO {db}.Candidatura (id_candidatura,id_candidato,id_eleicao,uf,gastos_campanha_total) VALUES
-                ('1','p','a','BR',100),('2','p','b','BRASIL',150),('3','p','b','CE',999),
+                ('1','p','a','BR',100),('2','p','b','BRASIL',NULL),('3','p','b','CE',999),
                 ('4','outro','a','BR',50),('5','vice','v','BR',1000),
                 ('6','sp','d',' sp ',200),('7','df','d','DF',300),('8','sem_uf','d','BR',900);
             INSERT INTO {db}.Resultado_Candidatura VALUES
@@ -131,7 +129,8 @@ class CostDistributionTests(unittest.TestCase):
             options = service.story_options(None, "", "", "", self.context)
             nationwide = service.distribution(2022, "DEPUTADO FEDERAL", "", "", "", self.context)
             state = service.distribution(2022, "DEPUTADO FEDERAL", " sp ", "", "", self.context)
-        self.assertEqual((result["summary"]["candidaturas"], result["summary"]["eleitos"], result["summary"]["valor"]), (2, 1, 200))
+        self.assertEqual((result["summary"]["candidaturas"], result["summary"]["eleitos"], result["summary"]["valor"]), (2, 1, 150))
+        self.assertEqual(result["summary"]["gasto_eleitos"], 100)
         self.assertEqual(result["municipios"] + result["estados"], [])
         self.assertEqual(
             {item["uf"] for item in options["eleicoes"] if item["cargo"] == "DEPUTADO FEDERAL"},

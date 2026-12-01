@@ -31,15 +31,19 @@ export default function HundredDots({ row }) {
         ))}
       </svg>
       <div>
-        <p className="cs-big">
-          <strong>{pct(share(expenses[0], row.total))}</strong> de todo o dinheiro da campanha
-          esteve nas mãos de quem conquistou uma cadeira.
-        </p>
+        {row.gasto_eleitos == null ? (
+          <p className="cs-note">Sem despesas conhecidas de candidaturas eleitas neste recorte.</p>
+        ) : (
+          <p className="cs-big">
+            <strong>{pct(share(row.gasto_eleitos, row.total))}</strong> das despesas conhecidas
+            foram declaradas por candidaturas eleitas.
+          </p>
+        )}
         <ul className="cs-legend">
           {groups.map(([key, label], index) => (
             <li key={key}>
               <i className={`cs-group-${index}`} aria-hidden="true" />
-              {label} <strong>{pct(share(expenses[index], row.total))}</strong>
+              {label} <strong>{pct(share(row[key], row.total))}</strong>
             </li>
           ))}
         </ul>

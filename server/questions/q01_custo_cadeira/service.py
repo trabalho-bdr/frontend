@@ -8,31 +8,32 @@ from questions.shared.scope import candidate_scope
 
 MUNICIPAL_OFFICES = ("PREFEITO", "VEREADOR")
 EXECUTIVE_OFFICES = ("PRESIDENTE", "GOVERNADOR", "PREFEITO")
-STORY_YEARS = {
-    **dict.fromkeys(
-        ("PRESIDENTE", "GOVERNADOR", "SENADOR", "DEPUTADO FEDERAL", "DEPUTADO ESTADUAL"),
-        (2018, 2022, 2026),
-    ),
-    **dict.fromkeys(MUNICIPAL_OFFICES, (2020, 2024)),
-}
+STORY_OFFICES = (
+    "PRESIDENTE", "GOVERNADOR", "SENADOR", "DEPUTADO FEDERAL", "DEPUTADO ESTADUAL",
+    *MUNICIPAL_OFFICES,
+)
 SQL = "questions/q01_custo_cadeira/sql/"
 STATE_UF = "UPPER(TRIM(c.uf))"
 STATE_UF_FILTER = f"regexp_full_match({STATE_UF}, '[A-Z]{{2}}') AND {STATE_UF} <> 'BR'"
-STORY_LAST_YEAR = max(year for years in STORY_YEARS.values() for year in years)
 if DB == SAMPLE_DB:
     STORY_BASE = query_sql(
-        SQL + "sample_base.sql", db=DB, last_year=STORY_LAST_YEAR,
+        SQL + "sample_base.sql", db=DB,
         state_uf=STATE_UF, state_uf_filter=STATE_UF_FILTER,
     )
 else:
     STORY_BASE = catalog_base(
-        last_year=STORY_LAST_YEAR,
+        last_year=None,
         territory=(
             f"(UPPER(e.cargo) <> 'PRESIDENTE' AND {STATE_UF_FILTER}) OR "
             f"(UPPER(e.cargo) = 'PRESIDENTE' AND {STATE_UF} IN ('BR','BRASIL'))"
         ),
         contest_uf=f"CASE WHEN UPPER(e.cargo) = 'PRESIDENTE' THEN 'BR' ELSE {STATE_UF} END",
         result_uf=f"CASE WHEN c.cargo = 'PRESIDENTE' THEN 'BR' ELSE {STATE_UF} END",
+        contest_gastos=(
+            "FIRST_VALUE(CASE WHEN c.gastos_campanha_total >= 0 "
+            "AND isfinite(c.gastos_campanha_total) THEN c.gastos_campanha_total END IGNORE NULLS) "
+            "OVER contest"
+        ),
     )
 
 
@@ -83,8 +84,8 @@ def municipalities(f, context):
 def story_scope(ano, cargo, uf, partido="", municipio=""):
     cargo = cargo.strip().upper()
     uf = uf.strip().upper()
-    if cargo not in STORY_YEARS or (ano is not None and ano not in STORY_YEARS[cargo]):
-        raise HTTPException(422, "Escolha um cargo e um ano eleitoral compatível.")
+    if cargo not in STORY_OFFICES:
+        raise HTTPException(422, "Escolha um cargo válido.")
     if cargo == "PRESIDENTE":
         uf, municipio = "", ""
     elif uf and (not re.fullmatch(r"[A-Z]{2}", uf) or uf == "BR"):
@@ -103,9 +104,15 @@ def story_query(f, context, name):
 
 def story_options(ano, cargo, uf, municipio, context):
     if not cargo:
-        elections = story_query({}, context, "story_elections")
+        elections = [
+            row for row in story_query({}, context, "story_elections")
+            if row["cargo"] in STORY_OFFICES
+        ]
+        years_by_office = {office: set() for office in STORY_OFFICES}
+        for row in elections:
+            years_by_office[row["cargo"]].add(row["ano"])
         return {
-            "anos_por_cargo": STORY_YEARS,
+            "anos_por_cargo": {office: sorted(years) for office, years in years_by_office.items()},
             "cargos_municipais": MUNICIPAL_OFFICES,
             "cargos_executivos": EXECUTIVE_OFFICES,
             "anos_no_banco": [
@@ -114,7 +121,7 @@ def story_options(ano, cargo, uf, municipio, context):
                     query_sql(SQL + "story_database_years.sql", fragment_0=DB), ()
                 )
             ],
-            "eleicoes": [row for row in elections if row["ano"] in STORY_YEARS.get(row["cargo"], ())],
+            "eleicoes": elections,
         }
     f = story_scope(ano, cargo, uf, municipio=municipio)
     rows = (
@@ -138,10 +145,7 @@ def ratio(total, count):
 
 def distribution(ano, cargo, uf, partido, municipio, context):
     f = story_scope(ano, cargo, uf, partido, municipio)
-    series = [
-        row for row in story_query({**f, "ano": None}, context, "service_distribution_01")
-        if row["ano"] in STORY_YEARS[f["cargo"]]
-    ]
+    series = story_query({**f, "ano": None}, context, "service_distribution_01")
     for row in series:
         row["valor"] = ratio(row["total"], row["eleitos"])
         row["apenas_eleitos"] = ratio(row["gasto_eleitos"], row["eleitos"])
